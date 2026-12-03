@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+- Keep Hunter's Field Guide welcome controls inside the journal and use compact actions with a
+  subdued border.
+- Reserve a visible gap above BugSack's navigation. Brighten dim text on styled buttons and keep
+  disabled actions readable.
+- Remove added borders from OneForAll's main tabs and the Journal's gear and WoW logo.
+- Remove the Altoholic skin and its options row.
+
+- Give modern Auctionator tabs one EllesmereUI backdrop and clear the stale native tab highlight.
+
+- Rebuilt the addon runtime around shared event delivery, skin sessions, native options and
+  an owned-border service. Ported the existing skins and kept their target-specific layout rules.
+- Rebuilt the Field Guide adapters and the DBM timer border on the shared services.
+
+- Give Naowh Forever windows a neutral black-to-gray-to-black background inside their native
+  rounded borders.
+- Removed the LagBuddy skin and its options row.
+- Removed Additional Skinning's override for Blizzard and EllesmereUI windows, including its
+  fallback toggle and slash command. Retained the independent EllesmereUI Bags outer border.
+- Use the published EllesmereUI options for third-party shells, panels, inputs and icon quality.
+  Field Guide notifications use the host's bordered panel. Auctionator styles its own tabs and panels.
+- Start Naowh Forever skinning only once EllesmereUI dispatches its skin callback.
+- Use the host item-slot and sort-header primitives for standard Auctionator controls.
+- Use the skinning facade for Naowh's panel color, accent, font and live theme changes.
+- Scope options refreshes to the plugin's own page and invalidate its cache when another module is
+  active.
+- Preserve the native rounded edges on Naowh Forever 1.7 windows. Keep the existing border
+  settings for custom HUD elements and fallback windows.
+
 ## 2.3.2 - 2026-11-20
 
 - Added source-verified Angler's Field Guide skinning for its classic/Forever journal, export

@@ -126,8 +126,8 @@ assert(window.detailBg.gqParchment.alpha == 0, 'parchment not faded')
 assert(lore.textColor[1] == 1 and lore.textColor[2] == 1, 'black detail text left unreadable on the dark shell')
 assert(epic.textColor[1] == 0.64 and epic.textColor[3] == 0.93, 'rarity colour changed')
 for _, panel in ipairs({window.listInset, window.detailBg}) do
-    assert(panel.backdrop and panel.backdrop.edgeSize == 1 and panel.backdrop.bgFile == nil and not panel.skin.Panel,
-        'metal edge not a flat edge, or a fill added (it could cover the content)')
+    assert(not panel.backdrop and panel.skin.Panel.noBg,
+        'metal edge was not replaced by a native edge without a fill')
 end
 assert(window.gqOuterBorder.backdrop == nil, 'the fallback window border kept beside the shell')
 assert(menu.backdrop.edgeSize == 1 and menu.backdrop.bgFile, 'menu not given a flat edge with its fill')
@@ -202,6 +202,11 @@ assert(thumb.width == 8 and thumb.height == 14, 'horizontal slider not styled')
 _G.GearQuest.Log.Refresh(); _G.GearQuest.Preview.EnsureDialog()
 assert(calls.Refresh == 1 and calls.EnsureDialog == 1 and #T.timers > 0, 'a hook replaced the original or queued nothing')
 T.Flush()
+window.listInset:SetBackdrop({edgeFile = METAL, edgeSize = 12})
+T.Flush()
+assert(not window.listInset.backdrop and window.listInset.skin.Panel.noBg,
+    're-applying the target backdrop brought its metal edge back')
+
 -- The dialog re-applies its backdrop each time it opens: removed again on the next pass.
 dialog.backdrop = {bgFile = 'Interface/DialogFrame/UI-DialogBox-Background'}
 T.Refresh('GearQuestForever')

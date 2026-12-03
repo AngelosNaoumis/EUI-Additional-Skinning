@@ -1,5 +1,8 @@
 # Hunter's Field Guide
 
+Floating panels use EllesmereUI's public bordered panel style and keep their own
+show and fade behavior.
+
 `Skins/HuntersFieldGuide.lua` · tests: `huntersfieldguide_spec`
 
 The Field Guide's spellbook-style journal in EllesmereUI's look, the way EllesmereUI treats the
@@ -15,10 +18,10 @@ Built from Hunter's Field Guide 0.8.7's source (installed copy). **Not yet check
 | --- | --- |
 | `FieldGuideFrame` (both the "Forever spellbook" and "classic" looks) | EUI shell; portrait kept inside the top-left corner; header backplate faded; text readable |
 | `FieldGuideExport` | EUI shell |
-| `FieldGuideTargetPanel` | Dark EUI panel fill; native parchment/ornate edge suppressed; configured EUIAdditionalSkinning border |
-| `FieldGuideToast` | Dark EUI panel fill; native parchment/ornate edge suppressed; configured EUIAdditionalSkinning border |
+| `FieldGuideTargetPanel` | Dark EUI panel fill; native parchment/ornate edge suppressed; the native EUI panel border |
+| `FieldGuideToast` | Dark EUI panel fill; native parchment/ornate edge suppressed; the native EUI panel border |
 | `FieldGuideFilterMenu`, icon slots | Fill kept, 1px flat edge |
-| Buttons, the search box, checkboxes, scroll bars | EUI controls |
+| Buttons, the search box, checkboxes, scroll bars | EUI controls, with a shorter Filter button and welcome navigation |
 | Beast entries, icon tabs, the portrait home button, page arrows, models, map pins | Unchanged |
 | Minimap button, gamepad UI, its Blizzard settings panel | Unchanged |
 
@@ -45,25 +48,12 @@ Built from Hunter's Field Guide 0.8.7's source (installed copy). **Not yet check
 - **The page art** is a region on the window, so the shell fades it like any window art.
 - **Portrait:** only `PortraitContainer` is re-anchored to `(8, -8)` inside the Forever window.
   The masked portrait and the home button anchored to it keep their original art, click and tooltip.
-- **Movable panels:** both fade BackdropTemplate's parchment `Center` and receive
-  `S.Panel(..., {noBorder = true})` for the active dark EUI fill. Both alpha-lock the eight
-  native edge textures. One shared configured border is attached directly to each panel, so it
-  follows dragging, height changes, strata changes, alpha fading, showing and hiding without hooks
-  on those frequent lifecycle operations. Frame Stack's generated `FieldGuideToast.<suffix>` child
-  is that border renderer, not a second notification; it is claimed by `ns.OwnFrames` and never
-  scanned as Hunter's Field Guide content.
-
-## Performance
-
-Passes run only from hooked methods and the scan's event-driven show/click hooks: no recurring timers or polling.
-The portrait anchor is compared before writing. The text check also compares before writing;
-backdrops and the header are handled once (`H.Once`). Configured-border ownership and native-edge
-fades are idempotent.
-
-## Known limits
-
+- **Movable panels:** `S.Panel` supplies the fill and edge. The native parchment and eight edges
+  are alpha-locked. Both panels keep their drag, strata, fade, visibility and reuse behavior.
 - The classic look's already-contained portrait stays at its native position; the Forever
   `PortraitFrameTemplate` container receives the corrective anchor.
+- The welcome page moves up only enough to fit its visible footer controls inside the shell.
+  Filter and welcome navigation use an 18px face with a subdued edge.
 - The minimap button keeps the journal's look.
 
 ## History

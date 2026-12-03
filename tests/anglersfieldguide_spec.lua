@@ -1,4 +1,4 @@
--- Angler's Field Guide: journal/export shells; dark singleton toast, configured border and native
+-- Angler's Field Guide: journal/export shells; dark singleton toast, native panel border and native
 -- suppression; preserved entries, tabs, map/page controls, movement, notification lifecycle and gates.
 local T = dofile('tests/support.lua')
 local BasePanel = T.S.Panel
@@ -17,24 +17,7 @@ T.S.Panel = function(frame, options)
     end
 end
 
-local applied = setmetatable({}, {__mode = 'k'})
-EllesmereUI.ApplyBorderStyle = function(frame, ...)
-    applied[frame] = {calls = applied[frame] and applied[frame].calls + 1 or 1, args = {...}}
-    EllesmereUI._bdBorderData = EllesmereUI._bdBorderData or setmetatable({}, {__mode = 'k'})
-    if not EllesmereUI._bdBorderData[frame] then
-        local border = T.Frame('Frame', frame)
-        border.backdrop = {edgeFile = 'test-border', edgeSize = select(1, ...)}
-        border.Center = T.Texture(border, 'BACKGROUND')
-        EllesmereUI._bdBorderData[frame] = border
-    end
-    frame:Show()
-end
-
 local ns = T.Load('Skins/AnglersFieldGuide.lua')
-ns.SetConfiguredBorderStyleProvider(function()
-    return {size = 3, px = 4, texture = 'test-border', r = 0.1, g = 0.2, b = 0.3, a = 0.4,
-        offX = 5, offY = 6, shiftX = 7, shiftY = 8, sizeKey = 'heavy'}
-end)
 
 local nativeBorder = {'TopEdge', 'BottomEdge', 'LeftEdge', 'RightEdge', 'TopLeftCorner',
     'TopRightCorner', 'BottomLeftCorner', 'BottomRightCorner'}
@@ -152,28 +135,20 @@ export:GetScript('OnDragStop')(export); assert(not export.dragging, 'export drag
 
 -- Toast creation during combat defers every visual write to the existing combat-end pass.
 T.combat = true; guide.CreateToast(); T.Flush()
-assert(not applied[toast] and toast.TopEdge:GetAlpha() == 1, 'toast creation modified UI during combat')
+assert(not panelCalls[toast] and toast.TopEdge:GetAlpha() == 1, 'toast creation modified UI during combat')
 T.combat = false; T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
-assert(applied[toast] and applied[toast].calls == 1, 'toast did not receive exactly one configured border')
-local args = applied[toast].args
-assert(args[1] == 3 and args[2] == 0.1 and args[5] == 0.4 and args[6] == 'test-border'
-    and args[7] == 5 and args[8] == 6 and args[9] == 7 and args[10] == 8
-    and args[11] == 'actionbars' and args[12] == 'heavy' and args[14] == 4,
-    'toast border did not receive the configured style')
 for _, key in ipairs(nativeBorder) do
     assert(toast[key]:GetAlpha() == 0, 'native toast edge remained visible: ' .. key)
     toast[key]:SetAlpha(1)
     assert(toast[key]:GetAlpha() == 0, 'native toast edge reappeared: ' .. key)
 end
-assert(panelCalls[toast] == 1 and toast.Center:GetAlpha() == 0,
+assert(toast.skin.Panel == true and panelCalls[toast] == 1 and toast.Center:GetAlpha() == 0,
     'toast did not replace its inset parchment with one EUI fill')
 toast.Center:SetAlpha(1)
 assert(toast.Center:GetAlpha() == 0, 'toast parchment reappeared')
 local dark = toast.euiasTestPanelBackground
 assert(dark and dark.all == toast and dark.color[1] == 0.07 and dark.color[4] == 0.97,
     'toast background does not fill the owner with the active EUI panel colour')
-assert(ns.OwnFrames[EllesmereUI._bdBorderData[toast]],
-    'generated border child was exposed as Angler content')
 assert(not toast:IsShown(), 'border creation showed the hidden toast')
 assert(toast.slot.backdrop.edgeSize == 1, 'toast icon slot was not styled')
 
@@ -190,7 +165,7 @@ assert(toast:GetScript('OnEnter') == onEnter and toast:GetScript('OnLeave') == o
 local counts = {#window.regions, #window.children, #toast.regions, #toast.children}
 T.Refresh('AnglersFieldGuide'); T.Refresh('AnglersFieldGuide')
 assert(#window.regions == counts[1] and #window.children == counts[2]
-    and #toast.regions == counts[3] and #toast.children == counts[4] and applied[toast].calls == 1,
+    and #toast.regions == counts[3] and #toast.children == counts[4],
     'warm pass created objects or a duplicate toast border')
 
 -- The target addon missing or this skin disabled leaves native UI untouched.
@@ -217,4 +192,4 @@ T3.registered[T3.PREFIX .. entry3.label](T3.S); T3.Flush()
 assert(#ns3.modules == 0 and disabledBorders == 0 and disabled.TopEdge:GetAlpha() == 1,
     "switched-off Angler's Field Guide skin changed a frame")
 
-print("PASS: Angler's Field Guide shells, dark singleton toast, configured border, preserved fishing art/lifecycle, combat, hooks, idempotence and gates")
+print("PASS: Angler's Field Guide shells, dark singleton toast, native panel border, preserved fishing art/lifecycle, combat, hooks, idempotence and gates")

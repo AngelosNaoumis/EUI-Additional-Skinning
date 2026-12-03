@@ -12,6 +12,17 @@ for _, name in ipairs({'BugSackTabAll', 'BugSackTabSession', 'BugSackTabLast'}) 
     local tab = T.Frame('Button', window, name); tab.label = T.FontString(tab, name); tabs[#tabs + 1] = tab
 end
 local next = T.Frame('Button', window, 'BugSackNextButton'); next.label = T.FontString(next, 'Next')
+next.label:SetTextColor(0.15, 0.15, 0.15, 0.3)
+local viewport = T.Frame('ScrollFrame', window)
+viewport:SetPoint('TOPLEFT', window, 'TOPLEFT', 8, -42)
+viewport:SetPoint('BOTTOMRIGHT', next, 'TOPRIGHT', -20, 2)
+viewport.SetPoint = function(self, point, ...)
+    self.points[point == 'TOPLEFT' and 1 or 2] = {point, ...}
+end
+local text = T.Frame('EditBox', viewport, 'BugSackScrollText')
+text.IsMultiLine = function() return true end
+text.SetTextColor = function(self, ...) self.textColor = {...} end
+T.S.White = function(f) f:SetTextColor(1, 1, 1, 1) end
 
 local geometry = 0
 local function WatchGeometry(control)
@@ -26,10 +37,20 @@ end
 for _, control in ipairs({tabs[1], tabs[2], tabs[3], next}) do WatchGeometry(control) end
 
 T.Install('BugSack')
-assert(window.skin.Shell and window.skin.Shell.bottomBar == 76 and window.skin.Shell.noAccent, 'window shell options')
-for _, r in ipairs(window.regions) do assert(r.height ~= 2, 'accent bar attached despite noAccent') end
+assert(window.skin.Shell and window.skin.Shell.bottomBar == 76, 'window shell options')
+for _, r in ipairs(window.regions) do assert(r.height ~= 2, 'accent bar was added') end
 assert(tabs[1].skin.Tab, 'tabs not styled')
-assert(next.skin.Button and next.width == 110 and next.height == 28, 'nav button not flat or laid out')
+assert(next.skin.Button and next.width == 110 and next.height == 24, 'nav button not flat or laid out')
+local point, relative, anchor, x, y = viewport:GetPoint(2)
+assert(point == 'BOTTOMRIGHT' and relative == next and anchor == 'TOPRIGHT' and x == -20 and y == 8,
+    'viewport retained no safe gap above the buttons or lost its native horizontal alignment')
+assert(text.textColor[1] == 1 and #viewport.points == 2 and not text.skin.EditBox,
+    'log text lost contrast, native scroll anchors or edit geometry')
+assert(next.label.textColor[1] >= 0.75, 'enabled nav label became unreadable')
+next:Disable()
+next.label:SetTextColor(0.05, 0.05, 0.05, 0.2)
+assert(next.label.textColor[1] >= 0.62 and next.label.textColor[1] < 0.75 and next.label.textColor[4] == 1,
+    'disabled nav label lost contrast or read as enabled')
 
 -- A tab created after the first pass is laid out once after the existing chain.
 local options = T.Frame('Button', window, 'BugSackTabOptions'); options.label = T.FontString(options, 'Options')

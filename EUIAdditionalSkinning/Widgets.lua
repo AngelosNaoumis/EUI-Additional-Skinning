@@ -120,8 +120,7 @@ function ns.CreateSkinHelper(S, module)
         -- Some addons store an asset ID in .icon and the Texture in .Icon.
         return H.Texture(f.icon) or H.Texture(f.Icon)
     end
-    -- Themed window shell, once; refresh queued on show. AttachAccent is a compatibility no-op:
-    -- Additional Skinning windows deliberately have no top-edge accent line.
+    -- Themed window shell, once; refresh queued on show.
     function H.Shell(f, refresh, options)
         if not H.Allowed(f) then return end
         if not shells[f] then
@@ -136,7 +135,6 @@ function ns.CreateSkinHelper(S, module)
                 end
             end
             S.Shell(f, options)
-            if not (options and options.noAccent) then ns.AttachAccent(S, f) end
             for region, alpha in pairs(icons) do region:SetAlpha(alpha) end
             -- BackdropTemplate backgrounds are separate from the engine's new shell.
             if f.SetBackdrop then f:SetBackdrop(nil) end
@@ -151,84 +149,118 @@ function ns.CreateSkinHelper(S, module)
         if S.SetTabSelection then S.SetTabSelection(f, selected) end
         return true
     end
-    -- Walk root's tree: auto-style controls by kind, call visit(f, kind), hook refreshes.
-    function H.Scan(root, refresh, visit, exclude)
-        -- Update existing scroll contexts even when an ancestor becomes excluded.
-        for _, context in pairs(scrolls) do
-            if context.root == root then
-                context.refresh, context.visit, context.exclude = refresh, visit, exclude
-            end
-        end
-        local function walk(f, depth)
-            if depth > 16 or not H.Allowed(f) or (exclude and exclude[f]) then return end
-            local kind = f:GetObjectType()
-            if kind == "GameTooltip" or kind == "PlayerModel" or kind == "ModelScene" then return end
-            if kind == "ScrollFrame" then
-                local context = scrolls[f]
-                if not context then
-                    context = {root = root}; scrolls[f] = context
-                    context.apply = function() H.Scan(f, context.refresh, context.visit, context.exclude) end
-                    H.Script(f, "OnVerticalScroll", function()
-                        -- Exclusions can belong to ancestors outside this subtree.
-                        if context.exclude then context.refresh() else H.Queue(f, context.apply) end
-                    end)
-                end
-                context.refresh, context.visit, context.exclude = refresh, visit, exclude
-            end
-            local handled = visit and visit(f, kind)
-            if not known[f] then
-                known[f] = true
-                if handled then -- The skin's visit styled it.
-                elseif kind == "StatusBar" and S.ApplyBarFill then
-                    S.ApplyBarFill(f)
-                    local painting = false
-                    H.Hook(f, "SetStatusBarColor", function()
-                        if painting then return end
-                        painting = true; S.ApplyBarFill(f); painting = false
-                    end)
-                elseif kind == "CheckButton" then S.Checkbox(f)
-                elseif kind == "EditBox" then S.EditBox(f, {padInput = true})
-                elseif kind == "DropdownButton" then S.Dropdown(f)
-                elseif kind == "Slider" and f.GetThumbTexture and f.GetOrientation and f:GetOrientation() == "VERTICAL" then S.ScrollBar(f)
-                elseif kind == "Button" then
-                    local label = f.GetFontString and f:GetFontString()
-                    -- A real template label identifies an ordinary text button.
-                    -- Custom icon/item/quest rows are left to the skin's visit.
-                    if label and not f.icon and not f.Icon then
-                        S.Button(f); if S.StateButtonLabel then S.StateButtonLabel(f) end
-                    elseif f.GetNormalTexture then
-                        local t = f:GetNormalTexture()
-                        local path = t and t.GetTexture and t:GetTexture()
-                        if type(path) == "string" and path:find("UI%-Panel%-MinimizeButton") then S.CloseButton(f) end
-                    end
-                end
-                -- A button the skin's visit claimed is styled already (a faded plus/minus art keyed
-                -- Icon must not get a square crop and border box around it; local change).
-                local icon = kind == "Button" and not handled and H.Icon(f)
-                if S.SquareIcon and icon then
-                    -- The optional border surrounds the supplied frame. Only
-                    -- use it for square icon controls, never full-width item rows.
-                    local square = f.GetWidth and f.GetHeight and f:GetWidth() == f:GetHeight()
-                    S.SquareIcon(icon, square and f or nil)
-                end
-                for _, region in ipairs(H.Regions(f)) do
-                    if region:GetObjectType() == "FontString" then S.Font(region) end
-                end
-                if kind == "Button" or kind == "CheckButton" then
-                    H.Script(f, "OnClick", refresh)
-                    H.Script(f, "OnEnable", refresh)
-                    H.Script(f, "OnDisable", refresh)
-                end
-                H.Script(f, "OnShow", refresh)
-                if kind == "ScrollFrame" then
-                    if f.ScrollBar then S.ScrollBar(f.ScrollBar) end
-                end
-            end
-            if S.SortHeaderBar and f.HeaderContainer and f.HeaderContainer.GetChildren then S.SortHeaderBar(f) end
+    local scanRoots = setmetatable({}, {__mode = "k"})
+    local ignoredKinds = {GameTooltip = true, PlayerModel = true, ModelScene = true}
+    local MAX_DEPTH = 16
 
-            for _, child in ipairs(H.Children(f)) do walk(child, depth + 1) end
+    local function Plain(value)
+        return not (issecretvalue and issecretvalue(value))
+    end
+
+    local function PaintButton(frame)
+        local label = frame.GetFontString and frame:GetFontString()
+        if label and not frame.icon and not frame.Icon then
+            S.Button(frame)
+            if S.StateButtonLabel then S.StateButtonLabel(frame) end
+            return
         end
-        if ns.IsEnabled(module) then walk(root, 0) end
+        local art = frame.GetNormalTexture and frame:GetNormalTexture()
+        local path = art and art.GetTexture and art:GetTexture()
+        if type(path) == "string" and Plain(path) and path:find("UI%-Panel%-MinimizeButton") then
+            S.CloseButton(frame)
+        end
+    end
+
+    local function PaintBar(frame)
+        if not S.ApplyBarFill then return end
+        S.ApplyBarFill(frame)
+        local repainting = false
+        H.Hook(frame, "SetStatusBarColor", function()
+            if repainting then return end
+            repainting = true
+            S.ApplyBarFill(frame)
+            repainting = false
+        end)
+    end
+
+    local paint = {
+        StatusBar = PaintBar,
+        Button = PaintButton,
+        CheckButton = function(frame) S.Checkbox(frame) end,
+        DropdownButton = function(frame) S.Dropdown(frame) end,
+        EditBox = function(frame) S.EditBox(frame, {padInput = true}) end,
+        Slider = function(frame)
+            if frame.GetThumbTexture and frame.GetOrientation and frame:GetOrientation() == "VERTICAL" then
+                S.ScrollBar(frame)
+            end
+        end,
+    }
+
+    local function Initialize(frame, kind, claimed, refresh)
+        if not claimed then
+            local primitive = paint[kind]
+            if primitive then primitive(frame) end
+            local icon = kind == "Button" and H.Icon(frame)
+            if icon and S.SquareIcon then
+                local width = frame.GetWidth and frame:GetWidth()
+                local height = frame.GetHeight and frame:GetHeight()
+                local square = Plain(width) and Plain(height) and width ~= nil and width == height
+                S.SquareIcon(icon, square and frame or nil)
+            end
+        end
+        for _, region in ipairs(H.Regions(frame)) do
+            if region:GetObjectType() == "FontString" then S.Font(region) end
+        end
+        if kind == "Button" or kind == "CheckButton" then
+            H.Script(frame, "OnClick", refresh)
+            H.Script(frame, "OnEnable", refresh)
+            H.Script(frame, "OnDisable", refresh)
+        end
+        H.Script(frame, "OnShow", refresh)
+        if kind == "ScrollFrame" and frame.ScrollBar then S.ScrollBar(frame.ScrollBar) end
+    end
+
+    local function AttachScroll(frame, scan)
+        local context = scrolls[frame]
+        if context then
+            if scan.root ~= frame then context.scan = scan end
+            return
+        end
+        context = {scan = scan}
+        scrolls[frame] = context
+        local function Restyle()
+            local owner = context.scan
+            H.Scan(frame, owner.refresh, owner.visit, owner.exclude)
+        end
+        H.Script(frame, "OnVerticalScroll", function()
+            local owner = context.scan
+            if owner.exclude then owner.refresh() else H.Queue(frame, Restyle) end
+        end)
+    end
+
+    local function VisitTree(frame, scan, depth)
+        if depth > MAX_DEPTH or not H.Allowed(frame) or (scan.exclude and scan.exclude[frame]) then return end
+        local kind = frame:GetObjectType()
+        if ignoredKinds[kind] then return end
+        if kind == "ScrollFrame" then AttachScroll(frame, scan) end
+        local claimed = scan.visit and scan.visit(frame, kind)
+        if not known[frame] then
+            known[frame] = true
+            Initialize(frame, kind, claimed, scan.refresh)
+        end
+        if S.SortHeaderBar and frame.HeaderContainer and frame.HeaderContainer.GetChildren then
+            S.SortHeaderBar(frame)
+        end
+        for _, child in ipairs(H.Children(frame)) do VisitTree(child, scan, depth + 1) end
+    end
+
+    -- Paint only the supplied frame tree. Scroll callbacks share its current visitor and exclusions.
+    function H.Scan(root, refresh, visit, exclude)
+        if not root or not ns.IsEnabled(module) then return end
+        local scan = scanRoots[root]
+        if not scan then scan = {root = root}; scanRoots[root] = scan end
+        scan.refresh, scan.visit, scan.exclude = refresh, visit, exclude
+        VisitTree(root, scan, 0)
     end
     -- Legacy controls (backdrop buttons, classic sliders). Preserve actions.
     local actions, sliders = {}, {}
@@ -288,6 +320,7 @@ end
 function ns.CreateSoftSkin(S, module, borderless)
     local H = ns.CreateSkinHelper(S, module)
     local proxy, inspected, paints = {}, {}, {}
+    local native = (S.apiVersion or 0) >= 4
     local function Options(options, inset)
         local out = {}
         for k, v in pairs(options or {}) do out[k] = v end
@@ -296,7 +329,7 @@ function ns.CreateSoftSkin(S, module, borderless)
         return out
     end
     for _, name in ipairs({"Shell", "Panel", "EditBox"}) do
-        if S[name] then
+        if S[name] and not native then
             proxy[name] = function(f, options) return S[name](f, Options(options, name == "Panel")) end
         end
     end
@@ -305,6 +338,7 @@ function ns.CreateSoftSkin(S, module, borderless)
         if S[method] then
             proxy[name] = function(f, ...)
                 if not H.Allowed(f) then return end
+                if native and not (borderless and borderless(f)) then return S[method](f, ...) end
                 local before
                 if not inspected[f] then
                     before = {}
@@ -347,8 +381,8 @@ function ns.CreateSoftSkin(S, module, borderless)
         end
     end
     if borderless and S.SquareIcon then
-        proxy.SquareIcon = function(icon, parent)
-            return S.SquareIcon(icon, parent and not borderless(parent) and parent or nil)
+        proxy.SquareIcon = function(icon, parent, quality)
+            return S.SquareIcon(icon, parent and not borderless(parent) and parent or nil, quality)
         end
     end
     function proxy.RefreshSoftBorders()
@@ -729,12 +763,24 @@ local function ButtonParts(btn)
     return E, data and data.bg, E and (E.PanelPP or E.PP), data and data.hover
 end
 
+local borderlessButtons = setmetatable({}, {__mode = "k"})
+
+-- Keep the native button face and hover while letting an adapter draw its own selection edge.
+function ns.SkipButtonBorder(button)
+    borderlessButtons[button] = true
+end
+
 local function PaintButton(btn)
-    local E, fill, pp, hover = ButtonParts(btn)
-    local menu = ns.ButtonStyle(buttonOwners[btn]) == "gamemenu" and E and E._applyBlizzardConfiguredBorder ~= nil
+    local E = _G.EllesmereUI
+    local menu = not borderlessButtons[btn] and ns.ButtonStyle(buttonOwners[btn]) == "gamemenu" and E and E._applyBlizzardConfiguredBorder ~= nil
     local style = menu and "gamemenu" or "window"
     if buttonState[btn] == style then return end
     local inset = buttonInsets[btn]
+    if not (menu or inset) then
+        buttonState[btn] = style
+        return
+    end
+    local _, fill, pp, hover = ButtonParts(btn)
     if menu then
         if not inset then
             -- A new child of a protected button can't be made in combat; the next pass does it.
@@ -761,19 +807,65 @@ local function PaintButton(btn)
         if fill then fill:SetAlpha(0) end
         if pp and pp.HideBorder then pp.HideBorder(btn) end
     else
-        if inset then inset:Hide() end
-        if hover and inset then hover:ClearAllPoints(); hover:SetAllPoints(btn) end
-        if fill then fill:SetAlpha(1) end
-        if pp and pp.ShowBorder and buttonState[btn] then pp.ShowBorder(btn) end
+        if inset then
+            inset:Hide()
+            if hover then hover:ClearAllPoints(); hover:SetAllPoints(btn) end
+            if fill then fill:SetAlpha(1) end
+            if pp and pp.ShowBorder then pp.ShowBorder(btn) end
+        end
     end
     buttonState[btn] = style
+end
+
+local labelContrast = setmetatable({}, {__mode = "kv"})
+
+local function EnsureButtonContrast(btn, S, id)
+    local label = ButtonLabel(btn)
+    if not (label and label.GetTextColor and label.SetTextColor) then return end
+    local paint = labelContrast[label]
+    if not paint then
+        local painting
+        paint = function()
+            if painting or not ns.IsEnabled() or (id and ns.IsSwitchedOn and not ns.IsSwitchedOn(id))
+                or (S.IsEnabled and not S.IsEnabled()) or (label.IsForbidden and label:IsForbidden())
+                or (btn.IsForbidden and btn:IsForbidden()) or (btn.IsProtected and btn:IsProtected())
+                or (InCombatLockdown and InCombatLockdown()) then return end
+            local r, g, b, a = label:GetTextColor()
+            if not (PlainNumber(r) and PlainNumber(g) and PlainNumber(b) and PlainNumber(a) and a > 0) then return end
+            local enabled = not btn.IsEnabled or btn:IsEnabled()
+            if issecretvalue and issecretvalue(enabled) then return end
+            local minimum = enabled and 0.76 or 0.63
+            local light = 0.2126 * r + 0.7152 * g + 0.0722 * b
+            local chroma = math.max(r, g, b) - math.min(r, g, b)
+            if (light >= minimum and a >= 0.9) or (chroma > 0.18 and light * a >= 0.44) then return end
+            local mix = light < minimum and (minimum - light) / (1 - light) or 0
+            painting = true
+            label:SetTextColor(r + (1 - r) * mix, g + (1 - g) * mix, b + (1 - b) * mix, 1)
+            painting = false
+        end
+        labelContrast[label] = paint
+        HookFit(label, "SetTextColor", paint)
+        HookFit(label, "SetFontObject", paint)
+        if btn.HookScript then
+            for _, script in ipairs({"OnEnable", "OnDisable"}) do
+                if not btn.HasScript or btn:HasScript(script) then btn:HookScript(script, paint) end
+            end
+        end
+    end
+    paint()
 end
 
 -- The facade skin id receives, with S.Button drawing that skin's button style afterwards.
 function ns.StyledFacade(S, id)
     if type(S) ~= "table" or type(S.Button) ~= "function" then return S end
     local button, font = S.Button, S.Font
-    return setmetatable({Button = function(btn, ...)
+    local shell = (S.apiVersion or 0) >= 4 and S.Shell or nil
+    return setmetatable({Shell = shell and function(frame, opts)
+        local result = shell(frame, opts)
+        local border = ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
+        if border then ns.OwnFrames[border] = true end
+        return result
+    end, Button = function(btn, ...)
         local managed = ns.SupportsButtonTypography and ns.SupportsButtonTypography(id)
             and CaptureButtonTypography(btn, id)
         local fitted = managed and fittedLabels[managed.label]
@@ -783,7 +875,9 @@ function ns.StyledFacade(S, id)
         if type(btn) == "table" and btn.GetObjectType then
             buttonOwners[btn] = id
             PaintButton(btn)
+            if borderlessButtons[btn] and ns.SetNativeButtonBorderAlpha then ns.SetNativeButtonBorderAlpha(btn, 0) end
             if managed then ns.ApplyButtonTypography(btn, id) end
+            EnsureButtonContrast(btn, S, id)
         end
         return result
     end, Font = font and function(text, ...)

@@ -1,6 +1,5 @@
 local ADDON, ns = ...
 -- Auctionator. What is skinned, the frame map and the reasoning: docs/skins/Auctionator.md.
-local Headers -- set in build; the style below routes S.SortHeaderBar to it
 local RELEVANT_LOADS = {
     Blizzard_AuctionUI = true,
     Blizzard_CraftingOrders = true,
@@ -15,7 +14,9 @@ ns.Skin("Auctionator", {
     -- Bordered controls inside the modern auction house, soft ones on AuctionFrame.
     style = function(S, module)
         local raw, soft = S, ns.CreateSoftSkin(S, module)
-        return setmetatable({SortHeaderBar = function(list) Headers(list) end, RefreshSoftBorders = soft.RefreshSoftBorders},
+        -- Auctionator chooses the header primitive after inspecting the list's own layout.
+        return setmetatable({SortHeaderBar = false, NativeSortHeaderBar = raw.SortHeaderBar,
+            RefreshSoftBorders = soft.RefreshSoftBorders},
             {__index = function(_, key) if _G.AuctionHouseFrame then return raw[key] end return soft[key] end})
     end,
     build = function(C)
@@ -24,8 +25,8 @@ ns.Skin("Auctionator", {
 
         -- 1. State, keyed by frame (one-off work is marked with H.Once instead)
         local headers, panels, stripAt, itemBorders, radioMarks = {}, {}, {}, {}, {}
+        local headerStyle, nativeColumns, fittedColumns = {}, {}, {}
         local rowWidths, refreshes, refreshHosts, coppers = {}, {}, {}, {}
-        local zoneHost
         local discoveryDirty = true
 
         -- 2. Context
@@ -57,10 +58,6 @@ ns.Skin("Auctionator", {
                 for region, alpha in pairs(panels[f]) do region:SetAlpha(alpha) end
             end
         end
-        local function Zone(f, wash)
-            H.Strip(f)
-            if wash then H.Wash(f) end
-        end
         local function Row(row)
             if H.Once(row, "row") then
                 if row.NormalTexture then H.Fade(row.NormalTexture) end
@@ -76,22 +73,93 @@ ns.Skin("Auctionator", {
             end
         end
         local function RowIfCells(row) if row.cells then Row(row) end end
-        -- Header strip spanning the table's row area, so header and wash share corners.
-        Headers = function(list)
-            local container = list.HeaderContainer
-            if not H.Allowed(container) or not container.CreateTexture then return end
+        local function PlainNumber(value)
+            return type(value) == "number" and not (issecretvalue and issecretvalue(value))
+        end
+
+        local function HorizontalAnchor(area, index, list)
+            local point, parent, relative, x = area:GetPoint(index)
+            if issecretvalue and (issecretvalue(point) or issecretvalue(parent) or issecretvalue(relative)
+                or issecretvalue(x)) then return end
+            if parent == list and point == relative and (x or 0) == 0 then return point end
+        end
+
+        local function FillsListWidth(area, list)
+            if area == list then return true end
+            if not (area.GetNumPoints and area.GetPoint) then return false end
+            local points = area:GetNumPoints()
+            if not PlainNumber(points) or points ~= 2 then return false end
+            local first, second = HorizontalAnchor(area, 1, list), HorizontalAnchor(area, 2, list)
+            return (first == "TOPLEFT" and second == "BOTTOMRIGHT")
+                or (first == "BOTTOMRIGHT" and second == "TOPLEFT")
+        end
+
+        local function UseNativeHeader(list, container, area)
+            if not (Modern() and S.NativeSortHeaderBar and list.GetLeft and list.GetRight
+                and container.GetHeight and container.GetLeft and FillsListWidth(area, list)) then return false end
+            -- The host strip is 24px high and starts 2px above the header.
+            local NATIVE_DEPTH = 22
+            local height = container:GetHeight()
+            if not PlainNumber(height) or height < NATIVE_DEPTH then return false end
+            return true
+        end
+
+        local function NativeHeaderArt(frame, key)
+            local engine = ns.GetNativeWindowEngine and ns.GetNativeWindowEngine()
+            local data = engine and engine.FFD[frame]
+            return data and data[key]
+        end
+
+        local function NativeHeader(list, container, state)
+            local blocked
+            for _, column in ipairs(H.Children(container)) do
+                if not H.Allowed(column) then
+                    blocked = true
+                elseif column:GetObjectType() == "Button" and nativeColumns[column] ~= container then
+                    nativeColumns[column] = container
+                    headers[column] = true
+                    state.dirty = true
+                end
+            end
+            if blocked then return end
+            local left, right, headerLeft = list:GetLeft(), list:GetRight(), container:GetLeft()
+            if not (PlainNumber(left) and PlainNumber(right) and PlainNumber(headerLeft) and right > left) then return end
+            local top = container.GetTop and container:GetTop()
+            local bottom = container.GetBottom and container:GetBottom()
+            top, bottom = PlainNumber(top) and top or nil, PlainNumber(bottom) and bottom or nil
+            if state.dirty or state.container ~= container or state.left ~= left or state.right ~= right
+                or state.headerLeft ~= headerLeft or state.top ~= top or state.bottom ~= bottom then
+                S.NativeSortHeaderBar(list)
+                local fitted = headers[container]
+                if fitted then fitted:SetAlpha(0) end
+                for _, column in ipairs(H.Children(container)) do
+                    local hover = NativeHeaderArt(column, "hover")
+                    if hover then hover:SetAlpha(1) end
+                    if fittedColumns[column] then fittedColumns[column]:SetAlpha(0) end
+                end
+                state.dirty, state.container = nil, container
+                state.left, state.right, state.headerLeft, state.top, state.bottom = left, right, headerLeft, top, bottom
+            end
+        end
+
+        -- Header strip spanning a narrower or wider scroll area, so the wash and headers align.
+        local function CustomHeader(list, container, area, switched)
+            if switched then
+                local nativeStrip = NativeHeaderArt(list, "strip")
+                if nativeStrip then nativeStrip:SetAlpha(0) end
+            end
             if not headers[container] then
                 local strip = container:CreateTexture(nil, "BACKGROUND", nil, 1)
                 strip:SetColorTexture(0.02, 0.02, 0.02, 0.5); strip:SetAllPoints(container)
                 headers[container] = strip
             end
-            local area = H.Allowed(list.ScrollArea) and list.ScrollArea or list
+            if switched then headers[container]:SetAlpha(1) end
             local left, right, rowLeft, rowRight
             if area.GetLeft and container.GetLeft then
                 left, right, rowLeft, rowRight = area:GetLeft(), area:GetRight(), container:GetLeft(), container:GetRight()
             end
             local at = stripAt[container]
-            if left and right and rowLeft and rowRight
+            if PlainNumber(left) and PlainNumber(right) and PlainNumber(rowLeft) and PlainNumber(rowRight)
                 and not (at and at[1] == left - rowLeft and at[2] == right - rowRight) then
                 if not at then at = {}; stripAt[container] = at end
                 at[1], at[2] = left - rowLeft, right - rowRight
@@ -102,18 +170,56 @@ ns.Skin("Auctionator", {
             end
             for _, column in ipairs(H.Children(container)) do
                 if H.Allowed(column) and column:GetObjectType() == "Button" then
-                    if not headers[column] and column.CreateTexture then
+                    local new = not fittedColumns[column] and column.CreateTexture
+                    local nativeHover = (new or switched) and NativeHeaderArt(column, "hover")
+                    if new then
                         for _, key in ipairs({"Left", "Middle", "Right"}) do H.Fade(column[key]) end
-                        for _, region in ipairs(H.Regions(column)) do if H.Texture(region) then H.Fade(region) end end
+                        for _, region in ipairs(H.Regions(column)) do
+                            if region ~= nativeHover and H.Texture(region) then H.Fade(region) end
+                        end
                         local hover = column:CreateTexture(nil, "HIGHLIGHT")
                         hover:SetColorTexture(1, 1, 1, 0.1); hover:SetAllPoints(column)
-                        headers[column] = hover
+                        fittedColumns[column] = hover
+                        headers[column] = true
+                    end
+                    if switched or new then
+                        if nativeHover then nativeHover:SetAlpha(0) end
+                        if fittedColumns[column] then fittedColumns[column]:SetAlpha(1) end
                     end
                     local label = column.GetFontString and column:GetFontString()
                     if label and S.White then S.White(label) end
                 end
             end
-            H.Pooled(list.ScrollArea and list.ScrollArea.ScrollBox, RowIfCells)
+        end
+
+        local function StyleList(list, container)
+            if not H.Allowed(container) or not container.CreateTexture then return end
+            local area = H.Allowed(list.ScrollArea) and list.ScrollArea or list
+            local state = headerStyle[list]
+            if not state then
+                state = {}
+                headerStyle[list] = state
+                H.Script(list, "OnSizeChanged", refresh)
+            end
+            local native = UseNativeHeader(list, container, area)
+            local replaced = state.previousContainer ~= container
+            if replaced then
+                H.Script(container, "OnSizeChanged", refresh)
+                local strip = headers[state.previousContainer]
+                if strip then strip:SetAlpha(0) end
+            end
+            if state.area ~= area then
+                if area ~= list then H.Script(area, "OnSizeChanged", refresh) end
+                state.area = area
+            end
+            if native then
+                if not state.native then state.dirty = true end
+                NativeHeader(list, container, state)
+            else
+                CustomHeader(list, container, area, replaced or state.native ~= native)
+            end
+            state.native, state.previousContainer = native, container
+            H.Pooled(list.ScrollArea and list.ScrollArea.ScrollBox or list.ScrollBox, RowIfCells)
         end
 
         -- 4. Controls
@@ -151,6 +257,14 @@ ns.Skin("Auctionator", {
         end
         -- Item buttons: square icon plus a 1px ring in the item's quality colour.
         local function Item(f, icon)
+            -- The public item primitive assumes a Blizzard item slot. Custom Auctionator
+            -- buttons still need their own ring and direct colour-update hooks.
+            if S.ItemButton and icon == (f.Icon or f.icon)
+                and type(f.SetItemButtonTexture) == "function" and type(f.SetItemButtonQuality) == "function" then
+                S.ItemButton(f)
+                H.Fade(f.EmptySlot)
+                return
+            end
             local modern = Modern()
             local border = H.Texture(f.IconBorder)
             if border and not itemBorders[f] and f.CreateTexture then
@@ -248,7 +362,7 @@ ns.Skin("Auctionator", {
                     for _, region in ipairs(H.Regions(tab)) do
                         if H.Texture(region) and region:GetDrawLayer() == "BACKGROUND" then H.Fade(region) end
                     end
-                else S.Tab(tab, {darkActive = true}) end
+                else S.Tab(tab) end
             end
             H.Tab(tab, selected or false)
             if tab.ActiveMarker then H.Fade(tab.ActiveMarker) end
@@ -410,36 +524,61 @@ ns.Skin("Auctionator", {
             return known
         end
 
-        -- 8. Modern tab row and EUI's zone seams
-        -- EUI's seams live on an unnamed auction house child: two 1px lines, two sub-frames.
-        local function Zones(host, hidden)
-            if not zoneHost then
-                for _, child in ipairs(H.Children(host)) do
-                    if child.GetName and not child:GetName() and child.GetNumRegions and child:GetNumRegions() == 2
-                        and child.GetNumChildren and child:GetNumChildren() == 2 then
-                        local seams = true
-                        for _, region in ipairs(H.Regions(child)) do
-                            local height = region.GetHeight and region:GetHeight()
-                            if not H.Texture(region) or not height or height > 2 then seams = false end
-                        end
-                        if seams then zoneHost = child; break end
-                    end
+        -- 8. Share the native shell and tab row with the three built-in views.
+        local NATIVE_TABS = {"AuctionHouseFrameBuyTab", "AuctionHouseFrameSellTab", "AuctionHouseFrameAuctionsTab"}
+        local suppressedZone, zoneAlpha
+
+        local function RestoreZone()
+            local alpha = H.Allowed(suppressedZone) and suppressedZone:GetAlpha()
+            if PlainNumber(alpha) and alpha == 0 then suppressedZone:SetAlpha(zoneAlpha) end
+            suppressedZone, zoneAlpha = nil, nil
+        end
+
+        local function NativeChrome(host, active)
+            if not active then
+                if suppressedZone then RestoreZone() end
+                return
+            end
+            local engine = ns.GetNativeWindowEngine and ns.GetNativeWindowEngine()
+            local frames = engine and engine.FFD
+            local data = frames and frames[host]
+            -- The public facade has no handle for the native auction-house dividers.
+            local zone = data and data.zoneHost
+            if suppressedZone and suppressedZone ~= zone then RestoreZone() end
+            if H.Allowed(zone) and zone:GetParent() == host then
+                local alpha = zone:GetAlpha()
+                if PlainNumber(alpha) and alpha ~= 0 then
+                    suppressedZone, zoneAlpha = zone, alpha
+                    zone:SetAlpha(0)
                 end
             end
-            if zoneHost and zoneHost:GetAlpha() ~= (hidden and 0 or 1) then zoneHost:SetAlpha(hidden and 0 or 1) end
+            if not (frames and S.SetTabSelection) then return end
+            -- EUI leaves the previous tab lit when LibAHTab clears the native display mode.
+            -- EUI resumes its normal selection as soon as a native display mode is set.
+            for _, name in ipairs(NATIVE_TABS) do
+                local tab = _G[name]
+                local state = tab and frames[tab]
+                if state and state.underline and state.selOverride ~= false and H.Allowed(tab) then
+                    S.SetTabSelection(tab, false)
+                end
+            end
         end
+
         local function ModernTabs()
             local host, container = _G.AuctionHouseFrame, _G.AuctionatorAHTabsContainer
             if not (Modern() and container and type(container.Tabs) == "table") then return end
             H.Hook(host, "SetDisplayMode", refresh)
+            H.Script(host, "OnHide", refresh)
+            H.Script(host, "OnShow", refresh)
             local previous = host.Tabs and host.Tabs[#host.Tabs]
             local active = false
             for _, tab in ipairs(container.Tabs) do
                 if H.Allowed(tab) then
                     local view = tab.frameRef
-                    local visible = view and view.IsShown and view:IsShown() or false
-                    active = active or visible
-                    H.Tab(tab, visible)
+                    local shown = H.Allowed(view) and view.IsVisible and view:IsVisible()
+                    local selected = not active and not (issecretvalue and issecretvalue(shown)) and shown == true
+                    if selected then active = true end
+                    H.Tab(tab, selected)
                     if previous and H.Once(tab, "chain") then
                         -- One physical pixel apart and 2px shorter, as EUI's own tab rows.
                         if tab.SetHitRectInsets then tab:SetHitRectInsets(0, 0, 0, 0) end
@@ -451,11 +590,7 @@ ns.Skin("Auctionator", {
                     if view then H.Script(view, "OnShow", refresh); H.Script(view, "OnHide", refresh) end
                 end
             end
-            -- Auctionator clears the display mode, which EUI's own tab sync skips.
-            if active and S.SetTabSelection then
-                for _, tab in ipairs(host.Tabs or {}) do if H.Allowed(tab) then S.SetTabSelection(tab, false) end end
-            end
-            Zones(host, active)
+            NativeChrome(host, active)
         end
 
         -- 9. Visit: every frame under a root, every pass (constant lists live outside it)
@@ -473,6 +608,7 @@ ns.Skin("Auctionator", {
             -- where Auctionator's settings canvas put it, so they get the plain one.
             if kind == "EditBox" and IsConfig(f) then S.EditBox(f); return true end
             if headers[f] then return true end
+            if f.HeaderContainer then StyleList(f, f.HeaderContainer) end
             if f.cells then Row(f); return true end
             if f.isAuctionatorRadio and H.Allowed(f.RadioButton) then Radio(f.RadioButton) end
             local dropdown = H.Allowed(f.DropDown) and f.DropDown:GetObjectType()
@@ -532,9 +668,9 @@ ns.Skin("Auctionator", {
             end
             SearchLayout(f)
             if modern then
-                -- Insets clear; each results table washes its own row area.
-                for _, key in ipairs(CLEAR_INSETS) do Zone(f[key]) end
-                Zone(f.ScrollArea, f.HeaderContainer ~= nil)
+                -- Let the native window backdrop show through every Auctionator pane.
+                for _, key in ipairs(CLEAR_INSETS) do H.Strip(f[key]) end
+                H.Strip(f.ScrollArea)
             else
                 for _, key in ipairs(LEGACY_PANELS) do Panel(f[key]) end
             end
@@ -549,7 +685,7 @@ ns.Skin("Auctionator", {
                     if region.GetTexture then H.Fade(region) end
                 end
             end
-            if modern and H.Allowed(f.Inset) then Zone(f.Inset)
+            if modern and H.Allowed(f.Inset) then H.Strip(f.Inset)
             elseif H.Allowed(f.Inset) and not panels[f.Inset] then
                 panels[f.Inset] = true
                 S.Panel(f.Inset)
@@ -565,29 +701,19 @@ ns.Skin("Auctionator", {
         local CRAFTING = {"AuctionatorCraftingInfo", "AuctionatorCraftingInfoObjectiveTrackerFrame", "AuctionatorCraftingInfoProfessionsFrame",
             "AuctionatorCraftingInfoProfessionsOrderFrame", "AuctionatorEnchantInfoFrame", "AuctionatorTradeSkillSearch"}
         local function Before()
-            local active = false
+            local modern = Modern()
             for _, details in ipairs(A.Tabs.State.knownTabs or {}) do
                 local f = _G[details.tabFrameName]
                 if f then C.AddRoot(f, ContentMode()) end
-                local tab = _G["AuctionatorTabs_" .. details.name]
+                local tab = not modern and _G["AuctionatorTabs_" .. details.name]
                 if H.Allowed(tab) then
                     local visible = f and f.IsShown and f:IsShown()
                         and (not tab.wrapperFrame or not tab.wrapperFrame.IsShown or tab.wrapperFrame:IsShown()) or false
-                    active = active or visible
                     H.Tab(tab, visible)
                     for _, method in ipairs(TAB_METHODS) do H.Hook(tab, method, refresh) end
                     H.Script(tab, "OnClick", refresh)
                     if tab.wrapperFrame then C.AddRoot(tab.wrapperFrame, ContentMode()) end
                     if f then H.Script(f, "OnHide", refresh); H.Script(f, "OnShow", refresh) end
-                end
-            end
-            -- Legacy AuctionFrame: its wrapper does not always update selectedTab.
-            if _G.AuctionFrame then
-                for index = 1, 3 do
-                    local tab = _G["AuctionFrameTab" .. index]
-                    if H.Allowed(tab) and S.SetTabSelection then
-                        if active then S.SetTabSelection(tab, false) else S.SetTabSelection(tab, nil) end
-                    end
                 end
             end
             ModernTabs()
@@ -654,7 +780,11 @@ ns.Skin("Auctionator", {
             before = Before,
             after = After,
             setup = Setup,
-            active = function() return not Stock() end,
+            active = function()
+                if not Stock() then return true end
+                if suppressedZone then RestoreZone() end
+                return false
+            end,
             event = function(_, event, name)
                 if event ~= "ADDON_LOADED" then return end
                 if type(name) == "string" and name:find("^Auctionator") then
@@ -667,4 +797,5 @@ ns.Skin("Auctionator", {
     end,
 })
 end
-if ns.RegisterSkinDefinition then ns.RegisterSkinDefinition("Auctionator", DefineSkin) else DefineSkin() end
+local register = ns.DefineSkin or ns.RegisterSkinDefinition
+if register then register("Auctionator", DefineSkin) else DefineSkin() end

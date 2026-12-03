@@ -1,8 +1,8 @@
--- Auctionator on the modern auction house: native tab row, EUI zone seams, results
--- washes, pooled rows/icons, money inputs, labels and warm idempotence.
+-- Auctionator on the modern auction house: unified backdrop, bottom-tab focus,
+-- result headers and rows, money inputs, labels and warm idempotence.
 local timers, modules, events, created = {}, {}, {}, 0
 local enabled, combat = true, false
-local ns = {IsEnabled = function() return enabled end, AttachAccent = function() end}
+local ns = {IsEnabled = function() return enabled end}
 function ns.RegisterModule(id, _, available, install) modules[id] = {available = available, install = install} end
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return combat end
@@ -125,9 +125,30 @@ function S.Tab(f, opts)
     if not f.tab then f.plate = f:CreateTexture(nil, 'BACKGROUND') end
     f.tab = true; if opts and opts.darkActive then f.darkActive = true end
 end
-function S.SetTabSelection(f, v) f.selected = v end
+local hostData = {}
+function S.SetTabSelection(f, v)
+    f.selected = v
+    if hostData[f] and hostData[f].underline then hostData[f].selOverride = v end
+end
 function S.EditBox(f, opts) f.input = (f.input or 0) + 1; f.soft = f.soft or (opts and opts.noBorder) end
 function S.Button(f) f.button = true end
+function S.ItemButton(f) f.nativeItemButton = true end
+function ns.GetNativeWindowEngine() return {FFD = hostData} end
+function S.SortHeaderBar(list)
+    list.nativeHeaderCalls = (list.nativeHeaderCalls or 0) + 1
+    local data = hostData[list]
+    if not data then
+        data = {strip = list:CreateTexture(nil, 'BACKGROUND')}
+        hostData[list] = data
+    end
+    data.strip:SetAlpha(1)
+    for _, column in ipairs(list.HeaderContainer.children) do
+        column.nativeHeader = true
+        if not hostData[column] then
+            hostData[column] = {hover = column:CreateTexture(nil, 'HIGHLIGHT')}
+        end
+    end
+end
 function S.ScrollBar(f) f.scroll = true end
 function S.SquareIcon(icon, owner) icon.square = (icon.square or 0) + 1; icon.owner = owner end
 function S.White(fs) fs.color = {1, 1, 1} end
@@ -142,15 +163,36 @@ assert(loadfile('EUIAdditionalSkinning/Skins/Auctionator.lua'))('EUIAdditionalSk
 -- Blizzard's modern host with its tab row and EUI's zone-seam host.
 AuctionHouseFrame = frame()
 local host = AuctionHouseFrame
-host.SetDisplayMode = function(self, mode) self.mode = mode end
-host.Tabs = {frame('Button', host), frame('Button', host), frame('Button', host)}
+local nativeNames = {'AuctionHouseFrameBuyTab', 'AuctionHouseFrameSellTab', 'AuctionHouseFrameAuctionsTab'}
+host.Tabs = {}
+local function PaintNativeMode(mode)
+    for index, tab in ipairs(host.Tabs) do
+        tab.selected = index == mode
+        hostData[tab].selOverride = tab.selected
+    end
+end
+for index, name in ipairs(nativeNames) do
+    local tab = frame('Button', host)
+    host.Tabs[index], _G[name] = tab, tab
+    hostData[tab] = {underline = true}
+end
+host.SetDisplayMode = function(self, mode)
+    self.mode = mode
+    if mode ~= nil then C_Timer.After(0, function() PaintNativeMode(mode) end) end
+end
+host.mode = 3
+PaintNativeMode(host.mode)
 local zone = frame('Frame', host)
+zone.alpha = 0.8
 zone.regions = {texture('ARTWORK', 900, 1), texture('ARTWORK', 900, 1)}
 frame('Frame', zone); frame('Frame', zone)
+hostData[host] = {zoneHost = zone}
+local unrelatedZone = frame('Frame', host)
 -- Auctionator's panels, tabs and controls.
 Auctionator = {Tabs = {State = {knownTabs = {{name = 'Shopping', tabFrameName = 'AuctionatorShoppingFrame'},
     {name = 'Selling', tabFrameName = 'AuctionatorSellingFrame'},
-    {name = 'Cancelling', tabFrameName = 'AuctionatorCancellingFrame'}}}}}
+    {name = 'Cancelling', tabFrameName = 'AuctionatorCancellingFrame'},
+    {name = 'Info', tabFrameName = 'AuctionatorInfoFrame'}}}}}
 AuctionatorSellingFrame = frame('Frame', host); local selling = AuctionatorSellingFrame
 AuctionatorShoppingFrame = frame('Frame', host); local shopping = AuctionatorShoppingFrame
 -- Cancelling's refresh: icon set by file ID (no name to match), Auctionator's own button art.
@@ -160,8 +202,9 @@ cancelRefresh.Icon = cancelRefresh:CreateTexture(nil, 'ARTWORK'); cancelRefresh.
 cancelRefresh.normal = cancelRefresh:CreateTexture(nil, 'BACKGROUND')
 -- An icon-only button elsewhere is not a refresh button.
 local listIcon = frame('Button', shopping); listIcon.Icon = listIcon:CreateTexture(nil, 'ARTWORK')
+AuctionatorInfoFrame = frame('Frame', host)
 AuctionatorAHTabsContainer = {Tabs = {}}
-for _, view in ipairs({shopping, selling}) do
+for _, view in ipairs({shopping, selling, AuctionatorCancellingFrame, AuctionatorInfoFrame}) do
     local tab = frame('Button'); tab.frameRef = view; view.shown = false
     table.insert(AuctionatorAHTabsContainer.Tabs, tab)
 end
@@ -185,6 +228,11 @@ local bag = frame('Button', selling); bag.Icon = bag:CreateTexture(nil, 'ARTWORK
 bag.IconBorder:SetVertexColor(0.12, 1, 0, 1); bag.Icon:AddMaskTexture({})
 local plain = frame('Button', selling); plain.Icon = plain:CreateTexture(nil, 'ARTWORK'); plain.IconBorder = plain:CreateTexture(nil, 'OVERLAY')
 plain.IconBorder:SetVertexColor(1, 1, 1, 1)
+local nativeSlot = frame('Button', selling)
+nativeSlot.Icon = nativeSlot:CreateTexture(nil, 'ARTWORK')
+nativeSlot.IconBorder = nativeSlot:CreateTexture(nil, 'OVERLAY')
+function nativeSlot:SetItemButtonTexture() end
+function nativeSlot:SetItemButtonQuality() end
 local listing = frame('Frame', selling); listing.HeaderContainer = frame('Frame', listing)
 listing.l, listing.r, listing.HeaderContainer.l, listing.HeaderContainer.r = 100, 600, 86, 600
 local prices = frame('Frame', selling); prices:SetPoint('BOTTOMLEFT', selling, 'BOTTOMLEFT', 20, 0)
@@ -202,6 +250,22 @@ local arrow = frame('Button', widget.DropDown); arrow:CreateTexture(nil, 'ARTWOR
 widget.ResetButton = frame('Button', widget); widget.ResetButton:CreateTexture(nil, 'BACKGROUND')
 widget.ResetButton.texture = widget.ResetButton:CreateTexture(nil, 'ARTWORK')
 widget.ResetButton.texture.SetDrawLayer = function(self, layer) self.layer = layer end
+-- A regular full-width list and a short header on the same kind of scroll area.
+local function StandardListing(height)
+    local f = frame('Frame', selling)
+    f.l, f.r = 160, 360
+    f.HeaderContainer = frame('Frame', f)
+    f.HeaderContainer.h = height
+    f.ScrollArea = frame('Frame', f)
+    f.ScrollArea.l, f.ScrollArea.r = 160, 360
+    f.ScrollArea:SetPoint('BOTTOMRIGHT', f, 'BOTTOMRIGHT', 0, 0)
+    f.ScrollArea:SetPoint('TOPLEFT', f, 'TOPLEFT', 0, -height)
+    local button = frame('Button', f.HeaderContainer)
+    button.label = fontString('Price')
+    return f, button
+end
+local standard, standardColumn = StandardListing(26)
+local compact = StandardListing(18)
 local pool = {}
 box.ForEachFrame = function(_, fn) for _, row in ipairs(pool) do fn(row) end end
 box.Update = function() end
@@ -225,24 +289,44 @@ shopping.ContainerTabs.ListsTab = frame('Button', shopping.ContainerTabs); shopp
 shopping.ContainerTabs.RecentsTab = frame('Button', shopping.ContainerTabs)
 
 modules.Auctionator.install(S, modules.Auctionator); flush()
--- Tabs: styled, chained a physical pixel after Blizzard's last tab, Blizzard row left alone.
+-- Auctionator tabs align with the host row. At first the native Auctions tab owns selection.
 assert(shoppingTab.tab and sellingTab.tab and shoppingTab.h == 22)
 assert(shoppingTab.points[1][2] == host.Tabs[3] and shoppingTab.points[1][4] == 0.5)
 assert(sellingTab.points[1][2] == shoppingTab and shoppingTab.hit[1] == 0)
-assert(shoppingTab.selected == false and host.Tabs[1].selected == nil and zone.alpha == 1)
--- Opening an Auctionator tab: it reads active, Blizzard's row and EUI's seams step aside.
-selling.shown = true; host:SetDisplayMode({}); flush()
-assert(sellingTab.selected and not shoppingTab.selected)
-assert(host.Tabs[1].selected == false and host.Tabs[3].selected == false and zone.alpha == 0)
-selling.shown = false; host:SetDisplayMode('buy'); flush()
-assert(sellingTab.selected == false and zone.alpha == 1, 'Blizzard tab did not restore seams')
--- Panels: tab content is not shelled; results zones washed and edged, side lists clear.
-assert(not selling.shell and not shopping.shell)
--- Insets stay clear (artwork kept); each table washes its own row area, edged on top and left.
+assert(shoppingTab.selected == false and host.Tabs[3].selected and zone.alpha == 0.8)
+local addedTabs = AuctionatorAHTabsContainer.Tabs
+local function View(active)
+    for _, tab in ipairs(addedTabs) do
+        local panel = tab.frameRef
+        local shown = tab == active
+        if panel.shown ~= shown then
+            panel.shown = shown
+            panel.scripts[shown and 'OnShow' or 'OnHide'](panel)
+        end
+    end
+end
+-- The native pack skips selection when there is no native display mode. Every add-on
+-- tab must clear that stale highlight, even when a switch only fires view show/hide.
+host:SetDisplayMode(nil)
+for _, active in ipairs(addedTabs) do
+    View(active); flush()
+    for _, tab in ipairs(addedTabs) do assert(tab.selected == (tab == active)) end
+    for _, tab in ipairs(host.Tabs) do assert(not tab.selected, 'stale native tab selection') end
+    assert(host.mode == nil and zone.alpha == 0 and unrelatedZone.alpha == 1, 'wrong chrome for Auctionator view')
+end
+-- Host hide restores its own divider even if the add-on view remains shown.
+host.shown = false; host.scripts.OnHide(host); flush()
+assert(zone.alpha == 0.8 and not addedTabs[4].selected)
+host.shown = true; host.scripts.OnShow(host); flush()
+assert(zone.alpha == 0 and addedTabs[4].selected)
+View(nil); host:SetDisplayMode(1); flush()
+assert(host.Tabs[1].selected and not host.Tabs[3].selected and zone.alpha == 0.8)
+assert(not sellingTab.selected and not addedTabs[4].selected and not unrelatedZone.tab, 'native tab return lost focus')
+-- Tab panels and inset art recede into the same background, while working content stays visible.
+assert(not selling.shell and not shopping.shell and not AuctionatorInfoFrame.shell)
 assert(selling.HistoricalPriceInset.inset and #selling.HistoricalPriceInset.children == 0 and spinner.alpha == 1)
 local area = listing.ScrollArea
-local wash = area.children[#area.children]
-assert(area.inset and wash ~= box and wash.regions[1].color[4] == 0.02 and wash.regions[2].h == 0.5 and wash.regions[3].w == 0.5)
+assert(area.inset and #area.children == 1 and area.children[1] == box, 'a separate results background was created')
 -- Option widgets: dropdown skinned and its arrow button cleared; reset icon kept above the block.
 assert(widget.DropDown.dropdown and arrow.regions[1].alpha == 0)
 local resetPlate = widget.ResetButton.regions[1] ~= widget.ResetButton.texture and widget.ResetButton.regions[1]
@@ -253,6 +337,45 @@ assert(selling.BagInset.inset and #selling.BagInset.children == 0 and shopping.S
 local strip = listing.HeaderContainer.regions[1]
 assert(strip.points[1][4] == 9 and strip.points[2][4] == 40 and strip.color[4] == 0.5)
 assert(column.Middle.alpha == 0 and not column.button and column.label.color[2] == 1)
+assert(not listing.nativeHeaderCalls and not compact.nativeHeaderCalls and #compact.HeaderContainer.regions == 1,
+    'an offset or short header used the fixed-size native strip')
+assert(not standardColumn.button and not standard.nativeHeaderCalls,
+    'a header visited before layout received generic button styling or an unanchored strip')
+standard.HeaderContainer.l = 160
+selling.shown = true
+modules.Auctionator.refresh(); flush()
+assert(standard.nativeHeaderCalls == 1 and standardColumn.nativeHeader and not standardColumn.button
+    and #standard.HeaderContainer.regions == 0, 'standard header did not use only the public primitive')
+modules.Auctionator.refresh(); flush()
+assert(standard.nativeHeaderCalls == 1, 'a warm pass repainted the native header')
+local lateColumn = frame('Button', standard.HeaderContainer); lateColumn.label = fontString('Quantity')
+modules.Auctionator.refresh(); flush()
+assert(standard.nativeHeaderCalls == 2 and lateColumn.nativeHeader and not lateColumn.button,
+    'late sort column missed the native header style')
+standard.r, standard.ScrollArea.r = 400, 400
+modules.Auctionator.refresh(); flush()
+assert(standard.nativeHeaderCalls == 3, 'a resized list did not re-anchor its native header')
+local standardHeader = standard.HeaderContainer
+standardHeader.h = 18
+standardHeader.scripts.OnSizeChanged(standardHeader)
+flush()
+local fitted = standardHeader.regions[1]
+assert(fitted.alpha == 1 and hostData[standard].strip.alpha == 0
+    and hostData[standardColumn].hover.alpha == 0, 'shortening the header left native chrome visible')
+standardHeader.h = 26
+standardHeader.scripts.OnSizeChanged(standardHeader)
+flush()
+assert(standard.nativeHeaderCalls == 4 and fitted.alpha == 0
+    and hostData[standard].strip.alpha == 1 and hostData[standardColumn].hover.alpha == 1,
+    'restoring the header height did not restore native chrome')
+standard.ScrollArea:ClearAllPoints()
+standard.ScrollArea:SetPoint('TOPLEFT', standard, 'TOPLEFT', 4, -26)
+standard.ScrollArea:SetPoint('BOTTOMRIGHT', standard, 'BOTTOMRIGHT', 0, 0)
+standard.ScrollArea.scripts.OnSizeChanged(standard.ScrollArea)
+flush()
+assert(fitted.alpha == 1 and hostData[standard].strip.alpha == 0
+    and #standardHeader.regions == 1, 'offset layout did not reuse the fitted strip')
+selling.shown = false
 -- Rows: Blizzard art faded, white washes, square cell icons; pooled rows on Update.
 assert(first.NormalTexture.alpha == 0 and first.HighlightTexture.color[4] == 0.1 and first.cells[1].Icon.square == 1)
 local second = row(); box:Update()
@@ -270,6 +393,8 @@ assert(cancelRefresh.Icon.alpha == 0 and cancelRefresh.normal.alpha == 0, 'panel
 assert(listIcon.Icon.alpha ~= 0 and listIcon.regions[#listIcon.regions] == listIcon.Icon, 'non-refresh icon button glyphed')
 assert(refreshButton.Icon.alpha == 0 and refreshButton.regions[2].atlas == 'UI-RefreshButton' and refreshButton.regions[2].desaturated)
 -- Bag icons: unmasked, inset, re-squared when the pooled button refills.
+assert(nativeSlot.nativeItemButton and not nativeSlot.euiQualityTop and not nativeSlot.button,
+    'stock item slot did not use just the public item button primitive')
 assert(#bag.Icon.masks == 0 and bag.Icon.points[1][2] == 2 and bag.euiQualityTop.alpha == 1 and plain.euiQualityTop.alpha == 0)
 bag.Icon:AddMaskTexture({}); bag.Icon:SetAllPoints(bag); bag.Icon:SetTexture('next-item')
 assert(#bag.Icon.masks == 0 and bag.Icon.points[1][2] == 2 and bag.Icon.square >= 2, 'pooled icon not re-squared')
@@ -301,12 +426,15 @@ assert(not lateButton.button, 'hidden panel walked on a warm refresh')
 shopping.shown = true; shopping.scripts.OnShow(shopping); flush()
 assert(lateButton.button, 'shown panel not skinned')
 shopping.shown = false; modules.Auctionator.refresh(); flush()
--- EUI's auction house on Blizzard art (off / Blizzard / Classic look): Auctionator stays stock too.
+-- Switching to stock releases the native divider and skips further styling.
+View(sellingTab); host:SetDisplayMode(nil); flush()
+assert(zone.alpha == 0, 'test did not start with the flattened Selling view')
 EllesmereUI = {GetBlizzWindowStyle = function(key) assert(key == 'auctionhouse'); return 'off' end}
 local lateTab = frame('Button'); lateTab.frameRef = frame('Frame', host); lateTab.frameRef.shown = false; table.insert(AuctionatorAHTabsContainer.Tabs, lateTab)
 local lateInset = frame('Frame', selling); selling.ShoppingResultsInset = lateInset
 modules.Auctionator.refresh(); flush()
-assert(not lateTab.tab and not lateInset.inset, 'skinned inside a stock auction house')
+assert(not lateTab.tab and not lateInset.inset and zone.alpha == 0.8,
+    'stock auction house received new styling or lost its native divider')
 EllesmereUI.GetBlizzWindowStyle = function() return 'blizzard' end; modules.Auctionator.refresh(); flush()
 assert(not lateTab.tab, 'skinned under the Blizzard window style')
 selling.shown = true
@@ -345,5 +473,5 @@ selling.shown = false; modules.Auctionator.refresh(); flush()
 S.GetFont, S.Font = nil, nil
 -- Disabled: no further work.
 enabled = false; selling.shown = true; host:SetDisplayMode({}); flush()
-assert(zone.alpha == 1 and sellingTab.selected == false, 'disabled skin repainted')
-print('PASS: Auctionator modern tab row/seams, zone washes, clipped header strip, pooled rows/icons, money/quantity/labels, copper gap, refresh glyph (named and by panel), even list buttons, flat aligned price tabs, search gap, bordered controls, warm idempotence, visible-only rescans, EUI auction house style gate and disable, Quantity.InputBox wrapper and number font')
+assert(zone.alpha == 0.8 and sellingTab.selected == false, 'disabled skin repainted')
+print('PASS: Auctionator modern tab focus and unified background, clipped header strip, pooled rows/icons, money/quantity/labels, copper gap, refresh glyph (named and by panel), even list buttons, flat aligned price tabs, search gap, bordered controls, warm idempotence, visible-only rescans, EUI auction house style gate and disable, Quantity.InputBox wrapper and number font')

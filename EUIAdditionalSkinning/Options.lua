@@ -1,10 +1,18 @@
 local ADDON, ns = ...
--- "Additional Skinning" in EUI's options sidebar (EllesmereUI's PLUGINS_API.md). The Skins page
--- holds the master switch and one compact toggle/cog row per catalog entry. Per-skin settings use
--- Settings.lua's registry and EllesmereUI's shared cog popup; OptionPages remains for genuinely
--- global future pages. EUI refuses section labels starting with "EUI".
 local LABEL = "Additional Skinning"
-ns.OptionPages = ns.OptionPages or {}
+local MODULE_KEY = "Skins"
+
+-- Re-read our visible widgets without rebuilding the options page or closing its settings cog.
+local function RefreshOptions()
+    local EUI = _G.EllesmereUI
+    if not (EUI and EUI.RefreshPage) then return end
+    local key = EUI.GetPluginModuleKey and EUI.GetPluginModuleKey(ADDON, MODULE_KEY)
+    if key and EUI.GetActiveModule and EUI:GetActiveModule() ~= key then
+        if EUI.InvalidateModulePageCache then EUI:InvalidateModulePageCache(key) end
+        return
+    end
+    EUI:RefreshPage()
+end
 
 local function MasterOff() return ns.DB().disabled and true or false end
 
@@ -23,20 +31,18 @@ local function QueueReload(message, confirmText)
 end
 
 function ns.SettingChanged(on, what)
-    local EUI = _G.EllesmereUI
     if on then ns.Apply() end
-    if EUI.RefreshPage then EUI:RefreshPage() end
+    RefreshOptions()
     QueueReload((on and "Applying " or "Removing ") .. what .. " requires a UI reload.")
 end
 
 function ns.RequestSettingReload(what)
-    local EUI = _G.EllesmereUI
-    if EUI.RefreshPage then EUI:RefreshPage() end
+    RefreshOptions()
     QueueReload("Changing " .. what .. " requires a UI reload.", "Reload UI")
 end
 
 -- Why a row is locked, or nil while it can be switched.
-local function Locked(entry)
+local function SkinLockReason(entry)
     if not ns.TargetLoaded(entry) then
         return entry.label .. " is not enabled. Enable it in the AddOns list and reload."
     end
@@ -46,8 +52,8 @@ end
 local function SkinRow(entry)
     return {type = "toggle", text = entry.label,
         tooltip = "Skin " .. entry.label .. " in the EllesmereUI style. It also needs its toggle on EUI's Window Skins page.",
-        disabled = function() return Locked(entry) ~= nil end,
-        disabledTooltip = function() return Locked(entry) end, rawTooltip = true,
+        disabled = function() return SkinLockReason(entry) ~= nil end,
+        disabledTooltip = function() return SkinLockReason(entry) end, rawTooltip = true,
         getValue = function() return ns.IsSwitchedOn(entry.id) end,
         setValue = function(on)
             local db = ns.DB()
@@ -57,20 +63,19 @@ local function SkinRow(entry)
         end}
 end
 
--- EllesmereUI's own windows and bags get the border style set in the Borders sections below. Independent of
--- Naowh Forever: it works without it installed, and with its row switched off.
-local function Locked()
+-- The EllesmereUI Bags overlay uses the shared border settings independently of the Naowh skin.
+local function BorderLockReason()
     if MasterOff() then return "Turn on Enable Skinning." end
 end
-local function SetEllesmere(key, on)
-    ns.DB()[key] = on and true or false
+local function SetBagBorders(on)
+    ns.DB().euiBags = on and true or false
     ns.SettingChanged(on, "this border")
 end
-local function EllesmereRow(text, key, tooltip)
-    return {type = "toggle", text = text, tooltip = tooltip,
-        disabled = function() return Locked() ~= nil end, disabledTooltip = Locked, rawTooltip = true,
-        getValue = function() return ns.EllesmereOption(key) end,
-        setValue = function(on) SetEllesmere(key, on) end}
+local function BagBorderRow()
+    return {type = "toggle", text = "Border EllesmereUI bags",
+        tooltip = "Adds the configured border to bags, reagent bags and bank windows.",
+        disabled = function() return BorderLockReason() ~= nil end, disabledTooltip = BorderLockReason, rawTooltip = true,
+        getValue = ns.BagBordersEnabled, setValue = SetBagBorders}
 end
 
 -- The global default stays on the page; each skin's override lives in its three-dot popup.
@@ -108,8 +113,7 @@ end
 local function SetTypography(entry, key, value, default)
     ns.SetSkinSetting(entry.id, key, value, default)
     ns.RefreshButtonTypography(entry.id)
-    local EUI = _G.EllesmereUI
-    if EUI.RefreshPage then EUI:RefreshPage() end
+    RefreshOptions()
 end
 
 
@@ -189,8 +193,7 @@ local function PopupSections(entry)
                 set = function(value)
                     ns.SetButtonFontSelection(entry.id, value)
                     ns.RefreshButtonTypography(entry.id)
-                    local EUI = _G.EllesmereUI
-                    if EUI.RefreshPage then EUI:RefreshPage() end
+                    RefreshOptions()
                 end},
             {type = "dropdown", label = "Button Text Wrapping",
                 values = {default = "Default", enabled = "Enabled", disabled = "Disabled"},
@@ -200,8 +203,7 @@ local function PopupSections(entry)
                 set = function(value)
                     ns.SetButtonTextWrappingSelection(entry.id, value)
                     ns.RefreshButtonTypography(entry.id)
-                    local EUI = _G.EllesmereUI
-                    if EUI.RefreshPage then EUI:RefreshPage() end
+                    RefreshOptions()
                 end},
             {type = "slider", label = "Minimum Auto Font Size", min = 4, max = 32, step = 1,
                 tooltip = "Smallest size automatic fitting may use.",
@@ -248,7 +250,7 @@ local function PopupSections(entry)
                         ns.RequestSettingReload(entry.label .. " automatic button text resizing")
                     elseif entry.features or registered and registered.reload then
                         ns.SettingChanged(true, entry.label .. " settings")
-                    elseif EUI.RefreshPage then EUI:RefreshPage() end
+                    else RefreshOptions() end
                 end
                 if EUI.ShowConfirmPopup then
                     EUI:ShowConfirmPopup({title = "Reset " .. entry.label,
@@ -261,60 +263,87 @@ local function PopupSections(entry)
     return sections
 end
 
--- Builds the Skins page; also run by EUI's search pre-build with a stub factory (no side effects).
-local function BuildSkins(_, parent, y)
-    local W = _G.EllesmereUI.Widgets
-    local _, h
-    _, h = W:SectionHeader(parent, "GENERAL", y); y = y - h
-    _, h = W:DualRow(parent, y, {type = "toggle", text = "Enable Skinning",
+local function MasterToggle()
+    return {
+        type = "toggle", text = "Enable Skinning",
         tooltip = "Master switch for every skin in " .. ns.TITLE .. ".",
         getValue = function() return not MasterOff() end,
-        setValue = function(on) ns.DB().disabled = (not on) or nil; ns.SettingChanged(on, "these skins") end},
-        -- Takes effect at once, no reload: it only gates the dev commands (Dev.lua).
-        {type = "toggle", text = "Enable Debug Mode",
-        tooltip = "Turns on the developer commands /eas dump, probe and perf. Off, they do nothing.",
+        setValue = function(on)
+            ns.DB().disabled = not on or nil
+            ns.SettingChanged(on, "these skins")
+        end,
+    }
+end
+
+local function DebugToggle()
+    return {
+        type = "toggle", text = "Enable Debug Mode",
+        tooltip = "Turns on the developer commands /eas dump, probe and perf.",
         getValue = ns.DebugMode,
         setValue = function(on)
             ns.DB().debug = on and true or nil
             if not on then ns.profiling = false end
-        end}); y = y - h
-    -- Button style: the default here; each addon's own choice is in its cog. Live, no reload.
-    _, h = W:DualRow(parent, y, ButtonDefaultRow(), DefaultFontSizeRow()); y = y - h
-    _, h = W:DualRow(parent, y, DisableButtonTextWrappingRow()); y = y - h
-    _, h = W:Spacer(parent, y, 10); y = y - h
-    _, h = W:SectionHeader(parent, "SKINS", y); y = y - h
+        end,
+    }
+end
+
+-- Construct the page through the native widget factory, including during search pre-build.
+local function BuildSkins(_, parent, y)
+    local host = _G.EllesmereUI
+    local W = host.Widgets
+
+    local function Section(title, gap)
+        if gap then
+            local _, height = W:Spacer(parent, y, gap)
+            y = y - height
+        end
+        local _, height = W:SectionHeader(parent, title, y)
+        y = y - height
+    end
+
+    local function AddRow(left, right)
+        local row, height = W:DualRow(parent, y, left, right)
+        y = y - height
+        return row
+    end
+
+    Section("GENERAL")
+    AddRow(MasterToggle(), DebugToggle())
+    AddRow(ButtonDefaultRow(), DefaultFontSizeRow())
+    AddRow(DisableButtonTextWrappingRow())
+
+    Section("SKINS", 10)
     for _, entry in ipairs(ns.skinCatalog) do
-        local row
-        row, h = W:DualRow(parent, y, SkinRow(entry)); y = y - h
-        if row and row._leftRegion and _G.EllesmereUI.BuildInlineCog then
-            _G.EllesmereUI.BuildInlineCog(row._leftRegion, {title = entry.label .. " Settings",
-                sections = PopupSections(entry), minWidth = 280, gap = 8})
+        local row = AddRow(SkinRow(entry))
+        if row and row._leftRegion and host.BuildInlineCog then
+            host.BuildInlineCog(row._leftRegion, {
+                title = entry.label .. " Settings",
+                sections = PopupSections(entry),
+                minWidth = 280,
+                gap = 8,
+            })
         end
     end
-    _, h = W:Spacer(parent, y, 10); y = y - h
-    _, h = W:SectionHeader(parent, "ELLESMEREUI", y); y = y - h
-    _, h = W:DualRow(parent, y, EllesmereRow("Border EllesmereUI windows", "euiWindows",
-        "The border style set below on every window EllesmereUI's window engine skins, its Friends window and loot popups."),
-        EllesmereRow("Border EllesmereUI bags", "euiBags", "The same border on EllesmereUI's bag, reagent bag and bank windows.")); y = y - h
+
+    Section("ELLESMEREUI", 10)
+    AddRow(BagBorderRow())
     return math.abs(y)
 end
 
 local EUI = _G.EllesmereUI
 if EUI and EUI.RegisterPlugin then
-    local modules = {{key = "Skins", title = "Skins",
+    EUI.RegisterPlugin(ADDON, {label = LABEL, modules = {{
+        key = MODULE_KEY, title = "Skins",
         description = "Turn skinning on or off, as a whole or per addon. /eas for status.",
-        pages = {"Skins"}, buildPage = BuildSkins}}
-    for _, page in ipairs(ns.OptionPages) do modules[#modules + 1] = page end
-    EUI.RegisterPlugin(ADDON, {label = LABEL, modules = modules})
+        pages = {"Skins"}, buildPage = BuildSkins,
+    }}})
 end
 
 ns.SlashCommands = ns.SlashCommands or {}
-for command, key in pairs({euiwindows = "euiWindows", euibags = "euiBags"}) do
-    ns.SlashCommands[command] = function(_, Print)
-        local on = not ns.EllesmereOption(key)
-        ns.DB()[key] = on
-        Print((on and "On" or "Off") .. ": EllesmereUI " .. (key == "euiBags" and "bag" or "window") .. " borders. Run /reload to apply.")
-    end
+ns.SlashCommands.euibags = function(_, Print)
+    local on = not ns.BagBordersEnabled()
+    ns.DB().euiBags = on
+    Print((on and "On" or "Off") .. ": EllesmereUI bag borders. Run /reload to apply.")
 end
 ns.SlashCommands.options = function(_, Print)
     if not (EUI and EUI.OpenPlugin and EUI.OpenPlugin(ADDON)) then Print("Options unavailable: update EllesmereUI.") end

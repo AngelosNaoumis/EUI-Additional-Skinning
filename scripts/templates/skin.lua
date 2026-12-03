@@ -18,4 +18,4 @@ ns.Skin("{{ADDON}}", {
 })
 end
 -- Runs once {{ADDON}} is enabled and loaded (Catalog.lua lists it).
-ns.RegisterSkinDefinition("{{ADDON}}", DefineSkin)
+ns.DefineSkin("{{ADDON}}", DefineSkin)

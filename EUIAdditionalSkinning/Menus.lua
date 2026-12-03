@@ -445,37 +445,80 @@ local function Style(f, binding, owner)
         end
     end
 end
-local MENU_PREFIXES = {"DropDownList", "L_DropDownList", "L_DropDownListQuestie"}
-local function Apply()
-    if InCombatLockdown and InCombatLockdown() then return end
-    for f, expected in pairs(extraLists) do
-        local owner = f.GetOwnerRegion and f:GetOwnerRegion() or f.dropdown
-        if f.IsShown and f:IsShown() and owner == expected then Style(f, owners[owner], owner) else Restore(f) end
+local LEGACY_MENU_PREFIXES = {"DropDownList", "L_DropDownList", "L_DropDownListQuestie"}
+local CHAIN_DEPTH = 8
+
+local function Shown(menu)
+    if not (menu and menu.IsShown) then return false end
+    local ok, visible = pcall(menu.IsShown, menu)
+    return ok and not (issecretvalue and issecretvalue(visible)) and visible
+end
+
+local function Launcher(list)
+    local owner
+    if list.GetOwnerRegion then
+        local ok, region = pcall(list.GetOwnerRegion, list)
+        if ok then owner = region end
     end
-    for _, prefix in ipairs(MENU_PREFIXES) do
+    if issecretvalue and issecretvalue(owner) then return end
+    owner = owner or list.dropdown
+    if not (issecretvalue and issecretvalue(owner)) then return owner end
+end
+
+local function RenderMenus()
+    if InCombatLockdown and InCombatLockdown() then return end
+    for menu, bound in pairs(extraLists) do
+        if Shown(menu) and Launcher(menu) == bound then Style(menu, owners[bound], bound)
+        else Restore(menu) end
+    end
+    for _, prefix in ipairs(LEGACY_MENU_PREFIXES) do
         local root = _G[prefix .. "1"]
         local owner = root and root.dropdown
-        local binding = owner and root.IsShown and root:IsShown() and owners[owner]
-        -- The root menu owns the entire submenu chain, even when submenu
-        -- dropdown fields refer to a row instead of the original launcher.
-        for level = 1, 8 do
-            local f = _G[prefix .. level]
-            if f then
-                if f.IsShown and f:IsShown() and Enabled(binding) then Style(f, binding)
-                else Restore(f) end
+        local binding = not (issecretvalue and issecretvalue(owner)) and owner and Shown(root) and owners[owner]
+        local enabled = Enabled(binding)
+        for level = 1, CHAIN_DEPTH do
+            local menu = _G[prefix .. level]
+            if menu then
+                if enabled and Shown(menu) then Style(menu, binding) else Restore(menu) end
             end
         end
     end
 end
--- Render-completion hooks must paint in this frame, before the next screen draw.
+
+-- Renderer hooks must paint in the same frame so a recycled list never shows another skin.
 function ns.RefreshPopupMenusNow()
     if applying then return end
     applying = true
-    local ok, err = pcall(Apply)
+    local ok, errorMessage = pcall(RenderMenus)
     applying = false
-    if not ok then geterrorhandler()(ADDON .. " / popup menus: " .. tostring(err)) end
+    if not ok then geterrorhandler()(ADDON .. " / popup menus: " .. tostring(errorMessage)) end
 end
+
+local function RenderQueued()
+    queued = false
+    ns.RefreshPopupMenusNow()
+end
+
+function ns.RefreshPopupMenus()
+    if queued then return end
+    queued = true
+    C_Timer.After(0, RenderQueued)
+end
+
 local EnsureHooks
+function ns.BindPopupOwner(S, module, owner, options)
+    if not owner then return end
+    EnsureHooks()
+    if not lookHooks[module] and S.OnLooksChanged then
+        lookHooks[module] = true
+        S.OnLooksChanged(ns.RefreshPopupMenus)
+    end
+    local previous = owners[owner]
+    if previous and previous.module == module and previous.S == S and previous.options == options then return end
+    owners[owner] = {S = S, module = module, options = options}
+    ns.RefreshPopupMenusNow()
+end
+
 function ns.BindPopupList(S, module, owner, list)
     if not Allowed(list) then return end
     ns.BindPopupOwner(S, module, owner)
@@ -483,47 +526,22 @@ function ns.BindPopupList(S, module, owner, list)
     Hook(list, "Toggle", ns.RefreshPopupMenusNow)
     ns.RefreshPopupMenusNow()
 end
-function ns.RefreshPopupMenus()
-    if queued then return end
-    queued = true
-    C_Timer.After(0, function()
-        queued = false
-        local ok, err = pcall(Apply)
-        if not ok then geterrorhandler()(ADDON .. " / popup menus: " .. tostring(err)) end
-    end)
-end
-function ns.BindPopupOwner(S, module, owner, options)
-    if not owner then return end
-    EnsureHooks()
-    local binding = owners[owner]
-    local changed = not binding or binding.module ~= module or binding.S ~= S or binding.options ~= options
-    if changed then
-        binding = {S = S, module = module, options = options}; owners[owner] = binding
-    end
-    if not lookHooks[module] and S.OnLooksChanged then
-        lookHooks[module] = true
-        S.OnLooksChanged(ns.RefreshPopupMenus)
-    end
-    if changed then ns.RefreshPopupMenusNow() end
-end
--- The shared renderers below run for every dropdown in the UI,
--- and UIDropDownMenu_AddButton once per row. Apply is a no-op unless a bound menu is shown or one
--- of ours still needs restoring, so the hooks return at once otherwise.
+
 local function Needed()
-    for list, expected in pairs(extraLists) do
-        local binding = owners[expected]
-        if Enabled(binding) and list.IsShown and list:IsShown() then
-            local owner = list.GetOwnerRegion and list:GetOwnerRegion() or list.dropdown
-            if owner == expected then return true end
-        end
+    for menu, bound in pairs(extraLists) do
+        if Enabled(owners[bound]) and Shown(menu) and Launcher(menu) == bound then return true end
     end
-    for _, prefix in ipairs(MENU_PREFIXES) do
+    for _, prefix in ipairs(LEGACY_MENU_PREFIXES) do
         local root = _G[prefix .. "1"]
-        if root and root.dropdown and owners[root.dropdown] and root.IsShown and root:IsShown() then return true end
+        local owner = root and root.dropdown
+        if not (issecretvalue and issecretvalue(owner)) and owner and owners[owner] and Shown(root) then return true end
     end
-    for _, r in pairs(records) do if r.active then return true end end
+    for _, record in pairs(records) do
+        if record.active then return true end
+    end
     return false
 end
+
 local function OnRender()
     if Needed() then ns.RefreshPopupMenusNow() end
 end
@@ -543,15 +561,22 @@ local function InstallHooks()
 end
 -- Nothing is hooked until a skin binds its first menu, so the
 -- addon costs nothing on dropdowns while no bound target addon is in use.
-local events
+local listening
 EnsureHooks = function()
-    if events then return end
-    events = CreateFrame("Frame")
-    events:RegisterEvent("ADDON_LOADED")
-    events:RegisterEvent("PLAYER_REGEN_ENABLED")
-    events:SetScript("OnEvent", function()
+    if listening then return end
+    listening = true
+    local function RefreshHooks()
         InstallHooks()
         if Needed() then ns.RefreshPopupMenus() end
-    end)
+    end
+    if ns.OnEvent then
+        ns.OnEvent("ADDON_LOADED", RefreshHooks)
+        ns.OnEvent("PLAYER_REGEN_ENABLED", RefreshHooks)
+    else
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("ADDON_LOADED")
+        frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        frame:SetScript("OnEvent", RefreshHooks)
+    end
     InstallHooks()
 end

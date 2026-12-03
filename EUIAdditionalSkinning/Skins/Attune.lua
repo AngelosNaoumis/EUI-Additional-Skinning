@@ -33,7 +33,7 @@ ns.RegisterScopedSkin("Attune", "Attune", {
             if f.CloseButton then S.CloseButton(f.CloseButton) end
             -- 16px, in the gap Attune leaves for the portrait left of its list/grid view toggle (the
             -- band under the title strip), anchored to the toggle so it follows it (local change).
-            local icon = H.Portrait(f, false, false, 16)
+            local icon = H.Portrait(f, false, 16)
             local host = f.GetParent and f:GetParent()
             local toggle = host and host.obj and host.obj.attuneViewToggle
             if icon and toggle and C.portraitAnchor ~= toggle then
@@ -90,5 +90,5 @@ ns.RegisterScopedSkin("Attune", "Attune", {
 })
 
 end
-if ns.RegisterSkinDefinition then ns.RegisterSkinDefinition("Attune", DefineSkin)
-else DefineSkin() end
+local register = ns.DefineSkin or ns.RegisterSkinDefinition
+if register then register("Attune", DefineSkin) else DefineSkin() end

@@ -1,6 +1,6 @@
 -- Auctionator on the legacy AuctionFrame: wrappers, controls, pooled inventory rows and accents.
 local enabled, combat, accent, timers, events = true, false, 0.4, {}, {}
-local ns = {IsEnabled = function() return enabled end, AttachAccent = function(_, f) f.accent = true end}
+local ns = {IsEnabled = function() return enabled end}
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return combat end
 geterrorhandler = function() return function(e) error(e) end end
@@ -143,7 +143,7 @@ modules.Auctionator.install(S, modules.Auctionator); flush()
 assert(shopping.shellOptions.noBorder and shopping.ListsContainer.panelOptions.noBorder and shopping.ListsContainer.panelOptions.inset)
 assert(options.SearchString.inputOptions.noBorder and options.SearchString.inputOptions.padInput)
 assert(shopping.Refresh() == 'native-refresh-result')
-assert(tab.selected and AuctionFrameTab1.selected == false and AuctionFrame.selectedTab == 1)
+assert(tab.selected and AuctionFrameTab1.selected == nil and AuctionFrame.selectedTab == 1)
 assert(options.SearchButton.points[1][1] == 'LEFT' and shopping.ListsContainer.points[1][5] == -84)
 assert(mini.RecentsTab.selected and not mini.ListsTab.selected and cap.alpha == 0 and results.ScrollBar.scroll)
 assert(radio.RadioButton.checkbox and radio.RadioButton.regions[1].shown and radio.RadioButton.action() == 'native-duration')

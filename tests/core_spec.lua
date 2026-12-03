@@ -46,6 +46,21 @@ Foo = {}
 T.Fire('ADDON_LOADED', 'Foo'); T.Fire('ADDON_LOADED', 'Foo')
 assert(installs == 1 and T.Module('Foo').active and ns.Status(entry) == 'active', 'single install')
 
+-- A factory may already exist when its target finishes creating frames in combat.
+local canInstall, lateInstalls = false, 0
+local late = {id = 'LateFrames', label = 'Late Frames', targets = {'Foo'}, skin = T.S}
+ns.skinCatalog[#ns.skinCatalog + 1] = late
+ns.skinCatalogByID.LateFrames = late
+ns.RegisterSkinDefinition('LateFrames', function()
+    ns.RegisterModule('LateFrames', 'Late Frames', function() return canInstall end,
+        function() lateInstalls = lateInstalls + 1 end)
+end)
+canInstall = true
+T.combat = true; T.Fire('ADDON_LOADED', 'Unrelated')
+assert(lateInstalls == 0, 'a pending module installed in combat')
+T.combat = false; T.Fire('PLAYER_REGEN_ENABLED')
+assert(lateInstalls == 1, 'a pending module did not install when combat ended')
+
 -- The modern enable-state API is asked with the player's GUID, never the name.
 local seen
 C_AddOns.GetAddOnEnableState = function(name, character) seen = character; return 2 end

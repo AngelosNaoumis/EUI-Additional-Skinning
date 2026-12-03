@@ -20,6 +20,9 @@ assert(not pcall(ns.RegisterSkinSettings, 'FutureSkin', {}), 'duplicate registra
 assert(not pcall(ns.RegisterSkinSettings, 'MissingSkin', {}), 'unknown skin registration was accepted')
 
 assert(ns.SkinSetting('FutureSkin', 'amount', 8) == 8, 'default setting not returned')
+ns.SetSkinSetting('FutureSkin', 'enabledPart', false, true)
+assert(ns.SkinSetting('FutureSkin', 'enabledPart', true) == false, 'an explicit false override was lost')
+ns.SetSkinSetting('FutureSkin', 'enabledPart', true, true)
 ns.SetSkinSetting('FutureSkin', 'amount', 12, 8)
 assert(ns.SkinSetting('FutureSkin', 'amount', 8) == 12
     and EUIAdditionalSkinningDB.skinSettings.FutureSkin.amount == 12, 'non-default setting not persisted')

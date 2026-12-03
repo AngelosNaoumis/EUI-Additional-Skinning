@@ -27,9 +27,30 @@ assert(#T.timers > 0, 'worker hide queued no refresh'); T.Flush()
 local T2 = dofile('tests/support.lua')
 local ns2 = T2.Load('Skins/ForeverDungeonJournal.lua')
 local worker2 = T2.Frame('Frame')
-ForeverDungeonJournal_NS = {ToggleJournal = function() end, questRefreshWorker = worker2,
+ForeverDungeonJournal_NS = {ToggleJournal = function() end, questRefreshWorker = worker2, THEMES = {current = {}},
     RefreshQuestList = function() end, RefreshQuestDetail = function() end}
+local journal = T2.Frame('Frame', nil, 'ForeverDungeonJournalFrame')
+journal.optionsCogButton = T2.Frame('Button', journal)
+journal.optionsCogButton:SetSize(16, 16)
+journal.optionsCogButton.Icon = T2.Texture(journal.optionsCogButton, 'ARTWORK')
+journal.foreverFilterButton = T2.Frame('Button', journal)
+journal.foreverFilterButton:SetSize(36, 36)
+journal.foreverFilterButton.icon = T2.Texture(journal.foreverFilterButton, 'ARTWORK')
+local ordinaryIcon = T2.Frame('Button', journal); ordinaryIcon:SetSize(32, 32)
+ordinaryIcon.icon = T2.Texture(ordinaryIcon, 'ARTWORK')
+journal.lootFilterWindow = T2.Frame('Frame', journal)
+local filterInput = T2.Frame('EditBox', journal.lootFilterWindow)
+T2.S.apiVersion = 4
 T2.Install('ForeverDungeonJournal')
+assert(filterInput.skin.EditBox and not filterInput.skin.EditBox.noBorder and #filterInput.children == 0,
+    'loot filter field missed the native edit-box border')
+assert(not journal.optionsCogButton.Icon.skin and not journal.foreverFilterButton.icon.skin
+    and ordinaryIcon.icon.skin.SquareIcon, 'border exemptions spread beyond the gear and WoW logo')
 assert(T2.Module('ForeverDungeonJournal').active and not worker2.scripts.OnHide and not worker2.scripts.OnUpdate,
     'worker hooked although the renderers are exported')
+T2.S.GetPanelColor = function() return 0.12, 0.09, 0.07, 0.85 end
+for _, callback in ipairs(T2.looks) do callback() end
+local content = ForeverDungeonJournal_NS.THEMES.current.content
+assert(content[1] == 0.12 and content[2] == 0.09 and content[3] == 0.07 and content[4] == 0.85,
+    'Journal palette did not adopt the current EllesmereUI panel color')
 print('PASS: Forever Dungeon Journal namespace wait, single install, post-hooked exports, worker repaint on hide only for legacy journals')

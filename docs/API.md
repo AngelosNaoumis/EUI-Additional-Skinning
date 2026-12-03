@@ -7,51 +7,53 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.Print(message)` | - | `Core.lua:10` |
-| `ns.DB()` | - | `Core.lua:49` |
-| `ns.AddOnLoaded(name)` | An addon folder is loaded in this session. | `Core.lua:58` |
-| `ns.EllesmereOption(key)` | The EllesmereUI window and bag borders (Skins page): "euiWindows" or "euiBags", on unless switched off. | `Core.lua:63` |
-| `ns.DebugMode()` | Debug Mode (Skins page): the dev commands (/eas dump, probe, perf) work only while it is on. Off by default. | `Core.lua:69` |
-| `ns.IsSwitchedOn(id)` | True unless the integration was switched off on this addon's options page. | `Core.lua:75` |
-| `ns.SkinFeature(id, key)` | Optional parts of a skin are on unless explicitly disabled. Keeping only false values makes older saved-variable tables inherit new components without a migration. | `Core.lua:82` |
-| `ns.IsEnabled(module)` | Skinning on overall (no module), or for one module: switched on here and in EUI. | `Core.lua:89` |
-| `ns.TargetEnabled(entry)` | One of the entry's target addons is enabled for this character (it loads, or will load). | `Core.lua:103` |
-| `ns.TargetLoaded(entry)` | One of the entry's target addons is loaded in this session. | `Core.lua:129` |
-| `ns.LoadSkin(entry)` | Run the entry's skin factory once every condition holds; it then registers its module. | `Core.lua:141` |
-| `ns.RegisterSkinDefinition(id, factory)` | A skin file hands over its factory; it runs once its target is loaded (ns.LoadSkin). | `Core.lua:159` |
-| `ns.RegisterModule(id, label, available, install)` | A skin's factory calls this. available() says the target's frames exist; install runs once, with the S facade EUI handed over for its catalog entry. | `Core.lua:201` |
-| `ns.Apply()` | Install skins that can install now and refresh the active ones. Switching one on applies here; switching one off needs a reload, since a skin's hooks stay until then. | `Core.lua:213` |
-| `ns.Status(entry)` |  Status and commands  One phrase for a catalog entry's state, as /eas and the options page show it. | `Core.lua:258` |
+| `ns.Print(message)` | - | `Core.lua:11` |
+| `ns.DB()` | - | `Core.lua:44` |
+| `ns.AddOnLoaded(name)` | Returns whether a target folder has finished loading in this session. | `Core.lua:55` |
+| `ns.BagBordersEnabled()` | The optional EllesmereUI Bags outer edge is on by default. | `Core.lua:61` |
+| `ns.DebugMode()` | Debug tools are opt-in. | `Core.lua:67` |
+| `ns.IsSwitchedOn(id)` | An unset value follows the default on state. | `Core.lua:73` |
+| `ns.SkinFeature(id, key)` | A disabled component stores false, leaving unset components on. | `Core.lua:79` |
+| `ns.IsEnabled(module)` | - | `Core.lua:85` |
+| `ns.TargetEnabled(entry)` | The modern add-on API uses character GUIDs. Older hosts use the character name. | `Core.lua:105` |
+| `ns.TargetLoaded(entry)` | - | `Core.lua:122` |
+| `ns.LoadSkin(entry)` | A queued factory stays eligible until the host facade and target are both ready. | `Core.lua:149` |
+| `ns.DefineSkin(id, factory)` | Store a lazy adapter without running any target-specific code. | `Core.lua:165` |
+| `ns.RegisterModule(id, label, available, install)` | - | `Core.lua:174` |
+| `ns.Apply()` | - | `Core.lua:207` |
+| `ns.OnEvent(event, callback)` | - | `Core.lua:227` |
+| `ns.Status(entry)` | - | `Core.lua:264` |
 
 ## Settings.lua
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.SupportsButtonTypography(id)` | - | `Settings.lua:29` |
-| `ns.RegisterSkinSettings(id, sections, options)` | Register sections for a skin's three-dot popup. A section is {title = "TYPOGRAPHY", settings = {...}}; rows may use the native EllesmereUI cog types. | `Settings.lua:36` |
-| `ns.SkinSetting(id, key, default)` | A simple registered setting's saved value, or its default. Custom rows may keep their existing SavedVariables by supplying get/set functions instead. | `Settings.lua:45` |
-| `ns.SetSkinSetting(id, key, value, default)` | Save only values that differ from the default, so new defaults and old SavedVariables remain independent per skin and empty tables disappear. | `Settings.lua:54` |
-| `ns.DefaultButtonFontSize()` | Global default plus the per-skin inheritance choice. An absent per-skin value means Default; existing numeric values remain explicit overrides, including a deliberately selected 8. | `Settings.lua:66` |
-| `ns.SetDefaultButtonFontSize(value)` | - | `Settings.lua:70` |
-| `ns.ButtonFontSelection(id)` | - | `Settings.lua:75` |
-| `ns.SetButtonFontSelection(id, value)` | - | `Settings.lua:83` |
-| `ns.ResolveButtonFontSize(id, originalSize)` | - | `Settings.lua:90` |
-| `ns.DisableButtonTextWrapping()` | Global wrapping opt-out, off when absent. | `Settings.lua:98` |
-| `ns.SetDisableButtonTextWrapping(on)` | Persist the global wrapping opt-out compactly. | `Settings.lua:103` |
-| `ns.ButtonTextWrappingSelection(id)` | A typography-capable skin's Default, Enabled or Disabled selection. | `Settings.lua:108` |
-| `ns.SetButtonTextWrappingSelection(id, value)` | Save one wrapping selection; invalid values become Default. | `Settings.lua:117` |
-| `ns.ButtonTextWrappingDisabled(id)` | Resolve Default through the global opt-out; ineligible skins always remain native. | `Settings.lua:124` |
-| `ns.ConfiguredAutoResizeButtonText(id)` | - | `Settings.lua:145` |
-| `ns.AutoResizeButtonText(id)` | - | `Settings.lua:149` |
-| `ns.ButtonFontSelectionLocked(id)` | - | `Settings.lua:157` |
-| `ns.MinimumAutoFontSize(id)` | - | `Settings.lua:161` |
-| `ns.ResetSkinSettings(id)` | Clear only this skin's options. Legacy button-style/component tables are retained in their old locations for compatibility, but participate in the same reset action. | `Settings.lua:167` |
+| `ns.SupportsButtonTypography(id)` | - | `Settings.lua:26` |
+| `ns.RegisterSkinSettings(id, sections, options)` | Associate declarative option sections with a known skin. | `Settings.lua:32` |
+| `ns.SkinSetting(id, key, default)` | Read one typed setting and use its default if the stored value is absent or invalid. | `Settings.lua:43` |
+| `ns.SetSkinSetting(id, key, value, default)` | Persist only an override. False is a valid override for a default-on setting. | `Settings.lua:50` |
+| `ns.DefaultButtonFontSize()` | - | `Settings.lua:67` |
+| `ns.SetDefaultButtonFontSize(value)` | - | `Settings.lua:71` |
+| `ns.ButtonFontSelection(id)` | - | `Settings.lua:76` |
+| `ns.SetButtonFontSelection(id, value)` | - | `Settings.lua:84` |
+| `ns.ResolveButtonFontSize(id, originalSize)` | - | `Settings.lua:92` |
+| `ns.DisableButtonTextWrapping()` | The global wrapping preference applies when a skin inherits the default. | `Settings.lua:100` |
+| `ns.SetDisableButtonTextWrapping(on)` | - | `Settings.lua:104` |
+| `ns.ButtonTextWrappingSelection(id)` | - | `Settings.lua:108` |
+| `ns.SetButtonTextWrappingSelection(id, value)` | - | `Settings.lua:115` |
+| `ns.ButtonTextWrappingDisabled(id)` | - | `Settings.lua:121` |
+| `ns.ConfiguredAutoResizeButtonText(id)` | - | `Settings.lua:128` |
+| `ns.AutoResizeButtonText(id)` | - | `Settings.lua:137` |
+| `ns.ButtonFontSelectionLocked(id)` | - | `Settings.lua:143` |
+| `ns.MinimumAutoFontSize(id)` | - | `Settings.lua:147` |
+| `ns.ResetSkinSettings(id)` | Reset just this skin's preferences, including its legacy style and component tables. | `Settings.lua:152` |
 
 ## Skin.lua
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.Skin(id, spec)` | - | `Skin.lua:13` |
+| `ns.StartSkinSession(id, S, module, define)` | Start one rendering session with a coalesced queue, a combat barrier and owned roots. | `Skin.lua:25` |
+| `ns.Skin(id, spec)` | Register a window adapter using shared root, control and lifecycle handling. | `Skin.lua:125` |
 
 ## Widgets.lua
 
@@ -70,21 +72,22 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `H.FitButtonText(button, options)` | Fit the label of a styled text button without changing its geometry. | `Widgets.lua:109` |
 | `H.Texture(value)` | value when it is a Texture region, else nil. | `Widgets.lua:113` |
 | `H.Icon(f)` | A button's icon Texture (.icon or .Icon), else nil. | `Widgets.lua:119` |
-| `H.Shell(f, refresh, options)` | Themed window shell, once; refresh queued on show. AttachAccent is a compatibility no-op: Additional Skinning windows deliberately have no top-edge accent line. | `Widgets.lua:125` |
-| `H.Tab(f, selected)` | House tab with an explicit selected state (true, false, or nil for native). | `Widgets.lua:148` |
-| `H.Scan(root, refresh, visit, exclude)` | Walk root's tree: auto-style controls by kind, call visit(f, kind), hook refreshes. | `Widgets.lua:155` |
-| `H.Action(f, keep)` | Flat button for backdrop-template buttons, keeping the named regions. | `Widgets.lua:236` |
-| `H.LegacySlider(f, keep)` | Classic Slider scroll bar: thin track, accent thumb, page arrows. | `Widgets.lua:251` |
-| `ns.CreateSoftSkin(S, module, borderless)` | Opt-in treatment for owned addon controls. Keep EUI primitives and their fills/hover states; soften only their newly created pixel-border containers. borderless(f): true for controls whose soft edge (and square-icon edge) stays hidden. | `Widgets.lua:288` |
-| `ns.FitButtonText(button, options)` | Set or fit a styled button label without changing its geometry. Options: padding (horizontal, default 8), verticalPadding (default 2), minSize (default 8), icon, iconGap, basePath, baseSize, baseFlags, baseWordWrap, baseMaxLines, disableWrap and enabled (false applies baseSize without measuring). | `Widgets.lua:508` |
-| `ns.ButtonStyle(id)` | The style for a skin's buttons (id), or the default (no id). | `Widgets.lua:583` |
-| `ns.SkinButtonSetting(id)` | A skin's own setting: "gamemenu", "window", or "default" (follows the default style). | `Widgets.lua:590` |
-| `ns.ApplyButtonTypography(btn, id)` | Apply one skin's fixed/automatic button type setting. Automatic mode never grows past the target's original size; fixed mode may do so only when the user explicitly chooses it. | `Widgets.lua:633` |
-| `ns.RefreshInheritedButtonTypography()` | A global default change touches only buttons that actually inherit it. Explicit sizes and the native-font mode do no work and retain their current fonts. | `Widgets.lua:698` |
-| `ns.RefreshButtonTypography(id)` | Repaint only the already-owned buttons of one skin (or all skins) after a typography change. | `Widgets.lua:708` |
-| `ns.FlushButtonTypography()` | Apply only protected button-font updates that were skipped in combat. Core calls this on the existing PLAYER_REGEN_ENABLED event, so no typography-specific event frame or polling exists. | `Widgets.lua:717` |
-| `ns.StyledFacade(S, id)` | The facade skin id receives, with S.Button drawing that skin's button style afterwards. | `Widgets.lua:773` |
-| `ns.RefreshButtonStyle(id)` | Re-draws every styled button in the current style (the Skins page's Button style setting). | `Widgets.lua:803` |
+| `H.Shell(f, refresh, options)` | Themed window shell, once; refresh queued on show. | `Widgets.lua:124` |
+| `H.Tab(f, selected)` | House tab with an explicit selected state (true, false, or nil for native). | `Widgets.lua:146` |
+| `H.Scan(root, refresh, visit, exclude)` | Paint only the supplied frame tree. Scroll callbacks share its current visitor and exclusions. | `Widgets.lua:258` |
+| `H.Action(f, keep)` | Flat button for backdrop-template buttons, keeping the named regions. | `Widgets.lua:268` |
+| `H.LegacySlider(f, keep)` | Classic Slider scroll bar: thin track, accent thumb, page arrows. | `Widgets.lua:283` |
+| `ns.CreateSoftSkin(S, module, borderless)` | Opt-in treatment for owned addon controls. Keep EUI primitives and their fills/hover states; soften only their newly created pixel-border containers. borderless(f): true for controls whose soft edge (and square-icon edge) stays hidden. | `Widgets.lua:320` |
+| `ns.FitButtonText(button, options)` | Set or fit a styled button label without changing its geometry. Options: padding (horizontal, default 8), verticalPadding (default 2), minSize (default 8), icon, iconGap, basePath, baseSize, baseFlags, baseWordWrap, baseMaxLines, disableWrap and enabled (false applies baseSize without measuring). | `Widgets.lua:542` |
+| `ns.ButtonStyle(id)` | The style for a skin's buttons (id), or the default (no id). | `Widgets.lua:617` |
+| `ns.SkinButtonSetting(id)` | A skin's own setting: "gamemenu", "window", or "default" (follows the default style). | `Widgets.lua:624` |
+| `ns.ApplyButtonTypography(btn, id)` | Apply one skin's fixed/automatic button type setting. Automatic mode never grows past the target's original size; fixed mode may do so only when the user explicitly chooses it. | `Widgets.lua:667` |
+| `ns.RefreshInheritedButtonTypography()` | A global default change touches only buttons that actually inherit it. Explicit sizes and the native-font mode do no work and retain their current fonts. | `Widgets.lua:732` |
+| `ns.RefreshButtonTypography(id)` | Repaint only the already-owned buttons of one skin (or all skins) after a typography change. | `Widgets.lua:742` |
+| `ns.FlushButtonTypography()` | Apply only protected button-font updates that were skipped in combat. Core calls this on the existing PLAYER_REGEN_ENABLED event, so no typography-specific event frame or polling exists. | `Widgets.lua:751` |
+| `ns.SkipButtonBorder(button)` | Keep the native button face and hover while letting an adapter draw its own selection edge. | `Widgets.lua:769` |
+| `ns.StyledFacade(S, id)` | The facade skin id receives, with S.Button drawing that skin's button style afterwards. | `Widgets.lua:859` |
+| `ns.RefreshButtonStyle(id)` | Re-draws every styled button in the current style (the Skins page's Button style setting). | `Widgets.lua:897` |
 
 ## Helpers.lua
 
@@ -106,14 +109,10 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `H.ThinBackdrop(f)` | Re-draw a backdrop frame with a 1px flat edge, keeping its colours (and again if the addon resets it). | `Helpers.lua:176` |
 | `H.Selection(f, selected)` | A flat button with an accent fill while selected (tree rows, list entries). | `Helpers.lua:195` |
 | `H.Toggle(f, expanded)` | An expand/collapse button drawn as a "+" or "-" glyph over its faded art. | `Helpers.lua:208` |
-| `H.Portrait(f, player, noAccent, size)` | A window's round portrait replaced by a square one (player = the player's portrait); returns the icon. size: its side in pixels (default 28), centred in EUI's 25px title strip when it fits. | `Helpers.lua:227` |
-| `H.Resize(f, force)` | A size-grabber's art faded and replaced by a small "+" (force: fade every texture). | `Helpers.lua:256` |
-
-## Accent.lua
-
-| Function | What it does | Where |
-| --- | --- | --- |
-| `ns.AttachAccent(S, frame)` | Additional Skinning deliberately does not add a top-edge accent to its windows. Keeping the entry point as a no-op lets older skin call sites remain compatible without allocating a texture or a look-change callback. Accent colours elsewhere (text, selections, bars) remain. | `Accent.lua:6` |
+| `H.Portrait(f, player, size)` | A window's round portrait replaced by a square one (player = the player's portrait); returns the icon. size: its side in pixels (default 28), centred in EUI's 25px title strip when it fits. | `Helpers.lua:227` |
+| `H.FloatingPanel(frame)` | Style a BackdropTemplate popup in place without adding window motion to its own fade. | `Helpers.lua:255` |
+| `H.InsetPortraitContainer(frame)` | Move a Field Guide portrait container in as a unit, preserving its art and home hit target. | `Helpers.lua:263` |
+| `H.Resize(f, force)` | A size-grabber's art faded and replaced by a small "+" (force: fade every texture). | `Helpers.lua:276` |
 
 ## Dev.lua
 

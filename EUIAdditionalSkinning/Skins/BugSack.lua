@@ -17,7 +17,7 @@ end
 ns.RegisterScopedSkin("BugSack", "BugSack", {
     softBorders = true, immediateShow = true,
     available = function() return _G.BugSack ~= nil end,
-    roots = function() return ns.SkinRoots({"BugSackFrame"}, {bottomBar = 76, noAccent = true}) end,
+    roots = function() return ns.SkinRoots({"BugSackFrame"}, {bottomBar = 76}) end,
     hooks = function(C, refresh)
         C.H.Hook(_G, "PanelTemplates_SelectTab", function(tab)
             if not Owned(tab) then return end
@@ -35,7 +35,7 @@ ns.RegisterScopedSkin("BugSack", "BugSack", {
         local H, S = C.H, C.S
         local name = f.GetName and f:GetName() or ""
         if name == "BugSackFrame" then
-            H.Portrait(f, false, true)
+            H.Portrait(f, false)
             local previous
             for _, tabName in ipairs(tabNames) do
                 local tab = _G[tabName]
@@ -48,6 +48,21 @@ ns.RegisterScopedSkin("BugSack", "BugSack", {
                     previous = tab
                 end
             end
+        end
+        if f == _G.BugSackScrollText then
+            local scroll = f:GetParent()
+            local nextButton = _G.BugSackNextButton
+            if H.Allowed(scroll) and H.Allowed(nextButton) and scroll.GetPoint then
+                local point, relative, anchor, x, y = scroll:GetPoint(2)
+                local secret = issecretvalue and (issecretvalue(point) or issecretvalue(relative)
+                    or issecretvalue(anchor) or issecretvalue(x) or issecretvalue(y))
+                if not secret and point == "BOTTOMRIGHT" and relative == nextButton and anchor == "TOPRIGHT"
+                    and type(y) == "number" and y < 8 then
+                    scroll:SetPoint(point, relative, anchor, x, 8)
+                end
+            end
+            if S.White then S.White(f) elseif f.SetTextColor then f:SetTextColor(1, 1, 1, 1) end
+            return
         end
         if kind == "Button" then
             if Owned(f) then return H.Tab(f, selected[name]) end
@@ -63,16 +78,12 @@ ns.RegisterScopedSkin("BugSack", "BugSack", {
                 if f.ClearAllPoints and f.SetPoint and f.SetSize and H.Once(f, "layout") then
                     f:ClearAllPoints()
                     if name == "BugSackPrevButton" then
-                        f:SetPoint("BOTTOMLEFT", BugSackFrame, "BOTTOMLEFT", 12, 44); f:SetSize(110, 28)
+                        f:SetPoint("BOTTOMLEFT", BugSackFrame, "BOTTOMLEFT", 12, 44); f:SetSize(110, 24)
                     elseif name == "BugSackNextButton" then
-                        f:SetPoint("BOTTOMRIGHT", BugSackFrame, "BOTTOMRIGHT", -12, 44); f:SetSize(110, 28)
+                        f:SetPoint("BOTTOMRIGHT", BugSackFrame, "BOTTOMRIGHT", -12, 44); f:SetSize(110, 24)
                     else
-                        f:SetPoint("BOTTOM", BugSackFrame, "BOTTOM", 0, 44); f:SetSize(160, 28)
+                        f:SetPoint("BOTTOM", BugSackFrame, "BOTTOM", 0, 44); f:SetSize(160, 24)
                     end
-                end
-                Label(C, f)
-                for _, method in ipairs({"Enable", "Disable", "SetEnabled"}) do
-                    H.Hook(f, method, function() Label(C, f) end)
                 end
                 return true
             end
@@ -88,5 +99,5 @@ ns.RegisterScopedSkin("BugSack", "BugSack", {
 })
 
 end
-if ns.RegisterSkinDefinition then ns.RegisterSkinDefinition("BugSack", DefineSkin)
-else DefineSkin() end
+local register = ns.DefineSkin or ns.RegisterSkinDefinition
+if register then register("BugSack", DefineSkin) else DefineSkin() end

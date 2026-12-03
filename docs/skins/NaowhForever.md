@@ -1,25 +1,44 @@
 # Naowh Forever
 
-`Integrations/NaowhForever/` · tests: `naowh_spec`
+With **Use EllesmereUI Window Shells** enabled, Naowh windows use EllesmereUI's native
+backdrop and follow the selected third-party window style. Standard windows keep Naowh's
+corner mask and opacity. With **Window Borders** enabled, they also use the native
+EllesmereUI window edge when available.
+
+The standard EllesmereUI backdrop uses a muted gray-brown tint. Main settings, module
+settings and standard window headers have black title strips sized to their controls.
+The Market, Junk List, Shopping List, Instance Tracker and Training Planner also have black footer strips.
+The Modern backdrop still follows the color selected in EllesmereUI.
+
+`Integrations/NaowhForever/` | tests: `naowh_spec`
+
+## Window coverage
+
+| Surface | Skin behavior | Source path checked |
+| --- | --- | --- |
+| The Market and its auction-house dock | Native navigation tabs, search fields and category dropdowns. Result panes use the same light wash as the EllesmereUI Friends panes. The main window keeps its Naowh layout and gains the native edge. | `Market/UI/Window.lua`, `UI/Dock.lua`, `UI/Tabs.lua`, `View/Browse.lua`, `View/Finder.lua` |
+| Professions and recipe view | The replacement `NaowhForeverProfessions` gets EllesmereUI's window shell, a 36px title strip sized for Naowh's header, search and buttons. Recipe category fills and selections follow the host panel and accent colors live. Crafting buttons and quantity fields use the native control styles. Book cards use a light pane wash and skill bars use the host fill. Docked Blizzard buttons still belong to Naowh and Blizzard. | `Professions/UI/Window.lua`, `UI/Book.lua`, `UI/Takeover.lua` |
+| Junk List, Shopping List, Instance Tracker and Training Planner | Share the native edge and close glyph. Shared search boxes and navigation tabs use native styling. Shopping and Junk List cards and Training Planner cards use the shared subdued pane wash. Junk and Shopping List actions, and Training Planner Skip/Restore, use the native button face. | `Shared/UI/Window.lua`, `Shared/UI/Tabs.lua`, the modules' window builders |
+| Home, PvP, Threat Meter and other settings windows | Native window backdrop, edge and close glyph. Home Open and Reload UI use the native button face, including the pending-reload accent. Naowh owns their tabs, switches and layout. | `Core/Options/Window.lua` |
+| HUD, aura buttons and toasts | Continue through their specific border and safety paths. They are outside the window control hooks. | `Runtime.lua`, `Auras.lua` |
 
 ## Scope
 
 Naowh Forever's flat "Naowh" look in EllesmereUI's palette, accent and font; EllesmereUI window
 shells on Naowh windows; the border of the user's EllesmereUI Main Action Bar 1 (or the manual border)
 on item buttons, HUD elements, trackers, PvP and raid aura icons, GCD icons, the focus cast bar
-(one hull with a divider) and the top bar's groups; dark item plates. The EllesmereUI window and bag
-borders live in the same file and use this popup's border style, but are switched on the Skins page
-and work without Naowh Forever (ARCHITECTURE.md). Naowh's metal "Forever" look is left
+(one hull with a divider) and the top bar's groups; dark item plates. The optional EllesmereUI Bags outer edges use this popup's border style and have their own switch
+on the Skins page. They work without Naowh Forever (ARCHITECTURE.md). Naowh's metal "Forever" look is left
 alone (a chat line says so). No border on on-screen alerts or the minimap layer readout.
 
-Installed on Forever (Naowh Forever 1.2.32): check in game.
+Reference sources checked on Forever with Naowh Forever 1.7.1 and EllesmereUI 10.0.7.
 
 ## Frame map
 
 | Part | How it is reached |
 | --- | --- |
-| Palette | `ns.THEME` tables repainted in place after `ns.ApplyThemeColors` (post-hook); accent changes via `EllesmereUI.RegAccent` |
-| Font | `ns.UIFontPath` wrapped: EllesmereUI's font path |
+| Palette | `GetPanelColor` and `GetAccentColor` supply the palette. `OnLooksChanged` refreshes existing palette-bound labels, fills and item plates. |
+| Font | `ns.UIFontPath` uses `GetFont` and falls back to Naowh's own font. |
 | Buttons | `ns.Button` wrapped: brighter resting edge |
 | Text colours | `ns.Color` wrapped: string tokens resolve to the live theme table |
 | Outlines, windows | `ns.Border` wrapped: remembers outlines, watches top-level windows |
@@ -28,19 +47,20 @@ Installed on Forever (Naowh Forever 1.2.32): check in game.
 | HUD elements | `Shared.Parts.HudBackdrop` wrapped: border in every background mode |
 | Aura icons | `PvP.Icon.New`, `RaidDebuffs.Icon.New` post-hooked after `NaowhForever_Combat` loads (`Auras.lua`) |
 | Focus cast bar, top bar, GCD tracker | `NaowhForeverFocusCastBar`, `NaowhForeverTopBar`, `NaowhForeverGcdTracker` |
-| EllesmereUI windows | the window engine's `WSkin.Shell` post-hooked; `FriendsFrame`; `EUI_MainBagFrame`, `EUI_ReagentBagFrame`, `EUI_BankFrame` |
+| EllesmereUI Bags | `EUI_MainBagFrame`, `EUI_ReagentBagFrame`, `EUI_BankFrame` |
 
 ## Decisions
 
 - **Wrapping, not post-hooking,** for the factories that return a frame or value: the one
   exception to the addon's post-hook rule. Naowh's modules read these from the namespace at call
-  time, so wrapping them before the modules load reaches every frame without touching Naowh's files.
-- **Load order:** wrapped at NaowhForever's `ADDON_LOADED` (this folder sorts before it and depends
-  on nothing that depends on it). If Naowh loaded first the integration still activates.
+  time, so wrapping them reaches frames constructed after activation.
+- **Load order:** wrapping starts once Naowh is loaded and `RegisterSkin` grants the facade.
+  Either event may happen first. Both addons' skin switches gate activation.
 - **Restricted aura buttons** get one non-interactive child overlay during Blizzard's allowed
   `initializeFrame` phase; never a script, never a branch on their secret `IsShown()`.
 - **Hidden frames stay hidden:** applying a border never shows a frame Naowh built hidden.
-- Settings apply after `/reload`: the styling state is fixed for the session.
+- Integration switches and manual border settings apply after `/reload`. Live EllesmereUI
+  appearance changes update native shells, controls and tracked theme colors during the session.
 - **One settings popup:** appearance, component switches, copied/manual borders
   and bulk actions are registered through `A.RegisterSkinSettings` and rendered by the Naowh row's
   three-dot control. The old standalone page and expanded border sections were removed. Settings
@@ -65,7 +85,7 @@ Installed on Forever (Naowh Forever 1.2.32): check in game.
 | Show/hide/size hooks | Only on frames whose visibility or geometry really changes |
 | `UNIT_SPELLCAST_SUCCEEDED` | Registered for the player only; one child-count compare, a scan only when the GCD pool grew |
 | `C_Timer.After(0)` | One-shot, deduplicated deferrals while a factory finishes |
-| Border style | Resolved once after login and cached |
+| Border style | Cached between edits. When copying Main Action Bar 1, the host's per-bar apply method queues one repaint outside combat. |
 
 No `OnUpdate`, no repeating timer, no periodic or `UIParent` scan. Disabled features install
 nothing: there is no GCD ticker or extras poll.
@@ -77,15 +97,19 @@ the facade through the catalog, the player-only GCD event, and the declarative t
 
 ## Known limits
 
-- Reads EllesmereUI internals for the action-bar border and the window engine; guarded, falls
-  back to a plain edge.
+- Reads EllesmereUI internals for the action-bar border and the window engine, including
+  `WSkin.AtlasBorder` for standard windows. They keep their original edge when the native
+  window border is unavailable. The live Main Action Bar 1 copy observes the action-bar
+  module's guarded `ApplyBordersForBar` method. Host-specific border gradients are outside the
+  copied border style.
 - **Border Above Effects** (an action bar option) is not offered: it lifts a bar's border above
   the button's cooldown swipe and proc glow. Naowh's borders sit on frames without those effect
   layers and are already drawn above the element's content (Show Behind is the opposite choice).
 - The manual Border Size, offset and style controls are EllesmereUI's; if its options are not
   loaded when the page is built, only Style, Shift, Color, Class Color and Show Behind show.
-- Frames Naowh built before the integration activated (Naowh loaded first) keep their look until
-  a reload.
+- Naowh visuals created before the host's skin callback can retain their own styling until Naowh
+  rebuilds them. The public facade has no controls for Naowh's custom strip height or shell tint.
+  Those treatments read guarded window-engine data for Naowh frames.
 
 ## History
 

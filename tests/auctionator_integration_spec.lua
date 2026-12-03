@@ -1,8 +1,7 @@
 -- Auctionator integration: lazy AH controls, preserved constructors/callbacks, combat and global discovery.
 local timers, errors, modules, looks, events = {}, {}, {}, {}, {}
 local enabled, combat = true, false
-local ns = {IsEnabled = function() return enabled end,
-    AttachAccent = function(_, f) f.accent = true end}
+local ns = {IsEnabled = function() return enabled end}
 function ns.RegisterModule(id, _, available, install, options) modules[id] = {available = available, install = install} end
 C_Timer = {}
 C_Timer.After = function(_, fn) timers[#timers + 1] = fn end

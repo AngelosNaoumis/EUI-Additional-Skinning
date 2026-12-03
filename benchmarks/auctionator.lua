@@ -1,7 +1,7 @@
 -- Synthetic modern auction house with Auctionator; Lua 5.4 host CPU/heap, not WoW profiling.
 -- BENCH_ROOT points at the addon directory to measure.
 local timers, modules = {}, {}
-local ns = {IsEnabled = function() return true end, AttachAccent = function() end}
+local ns = {IsEnabled = function() return true end}
 function ns.RegisterModule(id, _, available, install) modules[id] = {available = available, install = install} end
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return false end

@@ -146,7 +146,7 @@ end
 -- Rows in pairs. A section's rows may be a function, built when the page is.
 local function CopyRow()
     local row = Toggle("Copy Main Action Bar 1 border", "edgeMode",
-        "Draw the border of your EllesmereUI Main Action Bar 1 on Naowh Forever and the EllesmereUI window and bag borders. Turn off to set the border below; those settings are kept either way.",
+        "Draw the border of your EllesmereUI Main Action Bar 1 on Naowh Forever and the optional EllesmereUI Bags outer edges. Turn off to set the border below; those settings are kept either way.",
         CopyOn,
         function(on) DB().edgeMode = on and "actionbars" or "solid"; Changed("this change") end)
     row.disabled, row.disabledTooltip = StyleDisabled, StyleLocked
@@ -165,11 +165,11 @@ local SECTIONS = {
     {"APPEARANCE", {
         Toggle("Use EllesmereUI font", "useFont", "Use EllesmereUI's selected font in Naowh Forever."),
         Toggle("Use EllesmereUI colors", "useColors", "Apply EllesmereUI's palette and accent colors."),
-        Toggle("Use EllesmereUI window shells", "useShell", "Apply EllesmereUI backdrops to supported Naowh windows."),
+        Toggle("Use EllesmereUI window shells", "useShell", "Use neutral window backgrounds while keeping native Naowh borders."),
         Toggle("Dark item-button plates", "itemPlates", "Place a dark slot behind supported item buttons."),
     }},
     {"SKINNED COMPONENTS", {
-        Toggle("Naowh window borders", "windowBorders", "Borders on Naowh windows that use the EllesmereUI shell."),
+        Toggle("Naowh window borders", "windowBorders", "Use the EllesmereUI window border on Naowh windows with a themed shell."),
         Toggle("General element borders", "genericBorders", "Other supported Naowh buttons, bars and outlined elements."),
         Toggle("Item-button borders", "itemBorders", "Borders on consumable and other item-bar buttons."),
         Toggle("HUD and tracker borders", "hudBorders", "Supported HUD cards, timers, trackers and status elements."),

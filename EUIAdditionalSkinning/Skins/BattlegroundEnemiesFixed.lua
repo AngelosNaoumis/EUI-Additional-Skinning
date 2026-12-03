@@ -7,7 +7,7 @@ local function DefineSkin()
         return addon and enemies and type(enemies.SetupButtonForNewPlayer) == "function"
             and type(enemies.PlayerList) == "table"
     end, function(S, module)
-        local H = ns.CreateSkinHelper(ns.StyledFacade(S, "BattlegroundEnemiesFixed"), module)
+        local H = ns.CreateSkinHelper(S, module)
         local addon = _G.BattleGroundEnemies
         local enemies = _G.BGEEnemies or addon.Enemies
         local bordered = setmetatable({}, {__mode = "k"})
@@ -325,5 +325,5 @@ local function DefineSkin()
     end)
 end
 
-if ns.RegisterSkinDefinition then ns.RegisterSkinDefinition("BattlegroundEnemiesFixed", DefineSkin)
-else DefineSkin() end
+local register = ns.DefineSkin or ns.RegisterSkinDefinition
+if register then register("BattlegroundEnemiesFixed", DefineSkin) else DefineSkin() end

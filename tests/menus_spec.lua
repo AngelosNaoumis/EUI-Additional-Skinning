@@ -1,8 +1,7 @@
 -- Popup menus: scoped legacy/library/modern menus, submenu ownership, native restoration, combat deferral, texture-only dialogs.
 local timers, errors, looks = {}, {}, {}
 local combat, accent = false, 0.4
-local ns = {IsEnabled = function(module) return module and module.enabled end,
-    AttachAccent = function() end}
+local ns = {IsEnabled = function(module) return module and module.enabled end}
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return combat end
 geterrorhandler = function() return function(e) errors[#errors + 1] = e end end

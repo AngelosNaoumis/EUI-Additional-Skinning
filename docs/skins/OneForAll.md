@@ -6,7 +6,7 @@
 
 OneForAll's main frame and its eight lazy sections, profile/confirm/bug-report/discord/craft-list/quest-chain/weight-editor/trainer/talent-code/welcome/what's-new/preview/quest-share windows: shells, rarity borders, flat controls, pooled rows.
 
-Not installed on Forever: mock-tested only (source-shaped specs, Retail and Forever API shapes).
+Tab construction was inspected in the installed OneForAll 6.7.1 source. In-game visuals remain unchecked.
 
 ## Frame map
 
@@ -16,6 +16,8 @@ Not installed on Forever: mock-tested only (source-shaped specs, Retail and Fore
 | Windows | `OneForAllFrame` and the `OneForAll*` secondary windows, inspected once on construction |
 
 ## Decisions
+
+- Main navigation tabs retain the native icons, hover and active underline. The shared button style suppresses the extra outline on these tabs.
 
 - Constructors are observed once; pooled widgets repaint through their own setters, so warm reopen/selection cycles create nothing and read no hierarchy (mock benchmark in `oneforall_spec`: 0 new objects, 0 discovery reads over 1000 cycles).
 

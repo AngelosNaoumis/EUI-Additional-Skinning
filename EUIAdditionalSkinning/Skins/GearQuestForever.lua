@@ -136,25 +136,28 @@ ns.Skin("GearQuestForever", {
         end
         -- The parchment under the detail text is faded: the panel shows the shell's dark fill.
         if f.gqParchment and H.Once(f, "parchment") then H.Fade(f.gqParchment) end
-        -- Metal-edged panels (list, detail, settings, simulator): the gold tooltip edge becomes a 1px
-        -- grey line (EUI's border colour); no fill is added, so nothing can cover the content. The
+        -- Metal-edged panels use the host's panel edge without a new fill. The
         -- window's own fallback border frame is dropped (the shell has one). Backdrop menus and
         -- panels with a fill keep their colours with a 1px flat edge.
-        if kind == "Frame" and f.GetBackdrop and H.Once(f, "backdrop") then
+        if kind == "Frame" and f.GetBackdrop then
             local backdrop = f:GetBackdrop()
             if backdrop and backdrop.bgFile then
                 H.ThinBackdrop(f)
             elseif backdrop and backdrop.edgeFile == METAL_EDGE then
-                if parent and parent.gqOuterBorder == f then
-                    f:SetBackdrop(nil)
-                else
-                    f:SetBackdrop({edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1})
-                    f:SetBackdropBorderColor(0.2, 0.2, 0.2, 1)
+                if not (parent and parent.gqOuterBorder == f) and H.Once(f, "nativeEdge") then
+                    local artwork = H.Artwork(f)
+                    S.Panel(f, {noBg = true})
+                    for region, alpha in pairs(artwork) do region:SetAlpha(alpha) end
                 end
+                f:SetBackdrop(nil)
+                H.Hook(f, "SetBackdrop", function(_, value)
+                    if value and value.edgeFile == METAL_EDGE then C.refresh() end
+                end)
             end
         end
     end,
 })
 end
 -- Runs once GearQuest Forever is enabled and loaded (Catalog.lua lists it).
-ns.RegisterSkinDefinition("GearQuestForever", DefineSkin)
+local register = ns.DefineSkin or ns.RegisterSkinDefinition
+if register then register("GearQuestForever", DefineSkin) else DefineSkin() end

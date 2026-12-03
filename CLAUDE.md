@@ -1,6 +1,6 @@
 # EUI Additional Skinning: project guide
 
-EllesmereUI skins for Altoholic, Attune, Auctionator, BugSack, Forever Dungeon Journal, GearQuest
+EllesmereUI skins for Attune, Auctionator, BugSack, Forever Dungeon Journal, GearQuest
 Forever, Hunter's Field Guide, OneForAll, What's Training? and Naowh Forever, in one addon (WoW Forever, interface 16001). Cosmetic only, so
 **runtime cost is the first priority**.
 
@@ -47,9 +47,9 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | No globals WoW Forever lacks (`GetItemInfo`, ...): use the `C_` form. | `lint.py` [forever-global] |
 | No `OnUpdate` scripts or repeating timers in skins; hooks and events only. | `lint.py` [polling] |
 | Skins don't handle combat themselves (`ns.Skin`/`Scoped` defer passes). | `lint.py` [combat] |
-| Visual only: post-hooks (`H.Hook`, `H.Script`), never `SetScript` on a target's frames, never replace a target's callbacks, fade art with alpha. **One documented exception:** the Naowh integration wraps Naowh Forever's shared factories because they must return values (ARCHITECTURE.md). | `lint.py` [setscript]; review |
-| Never touch protected or forbidden frames (`H.Allowed` first). | `H.Scan` skips them; review |
-| Every skin is a catalog entry plus `ns.RegisterSkinDefinition`; never add option rows by hand. | `tests/options_spec.lua` |
+| Visual only: post-hooks (`H.Hook`, `H.Script`), never `SetScript` on a target's frames, never replace a target's callbacks, fade art with alpha. **Factory exceptions:** Naowh Forever and OneForAll wrap selected factories and preserve their return values (ARCHITECTURE.md). | `lint.py` [setscript]; review |
+| Reject protected and forbidden frames (`H.Allowed` first). OneForAll handles inherited protection out of combat within target windows and skips explicitly protected controls. | `H.Scan` skips them; review |
+| Every skin is a catalog entry plus `ns.DefineSkin`; never add option rows by hand. | `tests/options_spec.lua` |
 | Every skin has `docs/skins/<Addon>.md` and a spec that loads it; `docs/API.md` matches the code. | `lint.py` [docs] |
 | Every behaviour has a spec assert, and breaking it once on purpose makes one fail. | Review |
 | No secret-value comparisons or arithmetic (12.x combat data). | Judgment |
@@ -69,6 +69,7 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
   Naowh module or any addon that depends on them in `Dependencies` or `OptionalDeps`: the Naowh
   factories are wrapped at NaowhForever's `ADDON_LOADED`, before its modules build frames.
 - `EllesmereUI` is the only hard dependency. Don't add target addons to `OptionalDeps`.
+- Register shared lifecycle listeners with `ns.OnEvent`. Keep client-filtered unit events on their own frame.
 - Keep every new entry point behind `ns.IsEnabled` (Naowh: `NS.Live()`). The replaced addons
   are not detected; they must be disabled.
 - Settings live in `EUIAdditionalSkinningDB` and apply after `/reload`; options pages say so.
@@ -101,12 +102,13 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
 - EllesmereUI internals: `_ModuleNS` and the action-bar profile (copied border), `PP.GetBorders`
   and `_bdBorderData` (border frames), the window engine's `WSkin.Shell` and frame data (window
   borders), `BorderPxSliderCfg`/`BorderOffsetRowCfgs` (manual border controls, options addon).
+  On EllesmereUI 10, read `WSkin.FFD` only to identify registered native window edges and keep
+  their generated frames out of our scans. Field Guide panels use the public `S.Panel` primitive.
 - The Game Menu button style: `EllesmereUI._applyBlizzardConfiguredBorder`, the `popupMenuButton*`
   settings, the window engine's `GetFFD(button).bg` and `PP.HideBorder`/`ShowBorder` (`Widgets.lua`).
 - Naowh Forever internals: the factories `Runtime.lua` wraps (ARCHITECTURE.md "Naowh Forever").
-- Attune's bronze chrome (`AttuneBronzeChrome`, `widget.attuneViewToggle`) and Altoholic's
-  AddonFactory templates are matched by key; a target update that renames them falls back to the
-  generic styling.
+- Attune's bronze chrome (`AttuneBronzeChrome`, `widget.attuneViewToggle`) is matched by key.
+  Renamed controls fall back to the generic styling.
 - `Dev.lua` (`/eas dump`, `probe`, `perf`) ships in the package; the commands work only with Debug
   Mode on (`ns.DebugMode()`, Skins page) and do no work otherwise.
 - Commands: `/eas` and `/easnf` (Naowh Forever) only; one handler each (`core_spec` checks).

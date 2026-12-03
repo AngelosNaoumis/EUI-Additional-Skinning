@@ -1,18 +1,17 @@
 ## Interface: 16001
 ## Title: EUI Additional Skinning
-## Notes: EllesmereUI skins for supported addons including BattlegroundEnemiesFixed, DBM timers, LagBuddy, GearQuest Forever and Naowh Forever.
+## Notes: EllesmereUI skins for supported addons including BattlegroundEnemiesFixed, DBM timers, GearQuest Forever and Naowh Forever.
 ## Author: AngelosNaoumis
 ## X-License: MIT
 ## Version: 2.3.2
 ## Dependencies: EllesmereUI
-## OptionalDeps: EllesmereUIBlizzardSkin, EllesmereUIActionBars, EllesmereUIFriends, EllesmereUIBags
+## OptionalDeps: EllesmereUIBlizzardSkin, EllesmereUIActionBars, EllesmereUIBags
 ## SavedVariables: EUIAdditionalSkinningDB
 
 Catalog.lua
 Core.lua
 Settings.lua
 Borders.lua
-Accent.lua
 Widgets.lua
 Helpers.lua
 Skin.lua
@@ -21,10 +20,13 @@ Menus.lua
 Dev.lua
 Integrations\NaowhForever\Config.lua
 Integrations\NaowhForever\Auras.lua
+Integrations\NaowhForever\WindowBorders.lua
+Integrations\NaowhForever\WindowBackdrops.lua
+Integrations\NaowhForever\WindowControls.lua
+Integrations\NaowhForever\Commands.lua
 Integrations\NaowhForever\Runtime.lua
 Integrations\NaowhForever\Options.lua
 Options.lua
-Skins\Altoholic.lua
 Skins\Attune.lua
 Skins\Auctionator.lua
 Skins\BugSack.lua
@@ -32,8 +34,8 @@ Skins\ForeverDungeonJournal.lua
 Skins\OneForAll.lua
 Skins\WhatsTraining.lua
 Skins\GearQuestForever.lua
+FieldGuides.lua
 Skins\AnglersFieldGuide.lua
 Skins\HuntersFieldGuide.lua
 Skins\BattlegroundEnemiesFixed.lua
 Skins\DeadlyBossMods.lua
-Skins\LagBuddy.lua

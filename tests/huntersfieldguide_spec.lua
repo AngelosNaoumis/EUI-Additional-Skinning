@@ -1,4 +1,4 @@
--- Hunter's Field Guide: journal/export shells; dark target/toast panels, configured borders and native suppression; movement, visibility and notification reuse; contained portrait; controls; hooks, idempotence and gates.
+-- Hunter's Field Guide: journal/export shells; dark target/toast panels, native panel borders and native suppression; movement, visibility and notification reuse; contained portrait; controls; hooks, idempotence and gates.
 local T = dofile('tests/support.lua')
 local BasePanel = T.S.Panel
 local panelCalls = setmetatable({}, {__mode = 'k'})
@@ -15,23 +15,7 @@ T.S.Panel = function(frame, options)
         frame.euiasTestPanelBackground = background
     end
 end
-local applied = setmetatable({}, {__mode = 'k'})
-EllesmereUI.ApplyBorderStyle = function(frame, ...)
-    applied[frame] = {calls = applied[frame] and applied[frame].calls + 1 or 1, args = {...}}
-    EllesmereUI._bdBorderData = EllesmereUI._bdBorderData or setmetatable({}, {__mode = 'k'})
-    if not EllesmereUI._bdBorderData[frame] then
-        local border = T.Frame('Frame', frame)
-        border.backdrop = {edgeFile = 'test-border', edgeSize = select(1, ...)}
-        border.Center = T.Texture(border, 'BACKGROUND')
-        EllesmereUI._bdBorderData[frame] = border
-    end
-    frame:Show() -- the solid-border renderer does this; Borders.lua must restore hidden owners
-end
 local ns = T.Load('Skins/HuntersFieldGuide.lua')
-ns.SetConfiguredBorderStyleProvider(function()
-    return {size = 3, px = 4, texture = 'test-border', r = 0.1, g = 0.2, b = 0.3, a = 0.4,
-        offX = 5, offY = 6, shiftX = 7, shiftY = 8, sizeKey = 'heavy'}
-end)
 
 local nativeBorder = {'TopEdge', 'BottomEdge', 'LeftEdge', 'RightEdge', 'TopLeftCorner',
     'TopRightCorner', 'BottomLeftCorner', 'BottomRightCorner'}
@@ -94,6 +78,24 @@ local entry = T.Frame('Button', window); entry.backplate = T.Texture(entry, 'BAC
 local tab = T.Frame('Button', window); tab.active = T.Texture(tab, 'ARTWORK')
 local back = T.Frame('Button', window); back.label = T.FontString(back, 'Back')
 local search = T.Frame('EditBox', window, 'FieldGuideSearch')
+window.filter = T.Frame('Button', window); window.filter:SetSize(60, 22)
+window.filter.label = T.FontString(window.filter, 'Filter')
+window.bottom, window.top = 100, 800
+local welcome = T.Frame('Frame', window); window.modeChoice = welcome
+welcome:SetPoint('TOPLEFT', window, 'TOPLEFT', 85, -104)
+local function Shift()
+    return select(5, welcome:GetPoint(1)) + 104
+end
+welcome.GetTop = function() return 696 + Shift() end
+welcome.step2 = T.Frame('Frame', welcome)
+welcome.next = T.Frame('Button', welcome.step2); welcome.next:SetSize(100, 22)
+welcome.next.label = T.FontString(welcome.next, 'Next')
+welcome.next.GetBottom = function() return 83 + Shift() end
+welcome.done = T.Frame('Button', welcome.step2)
+welcome.done.GetBottom = function() return 150 + Shift() end
+welcome.done:Hide()
+local nextClicks = 0
+welcome.next:SetScript('OnClick', function() nextClicks = nextClicks + 1 end)
 local slot = T.Frame('Frame', window); slot.backdrop = {bgFile = 'Interface\\Buttons\\WHITE8x8', edgeFile = 'Interface\\Buttons\\WHITE8x8', edgeSize = 2}
 local export = T.Frame('Frame', nil, 'FieldGuideExport')
 export.CloseButton = nil
@@ -118,6 +120,14 @@ assert(plate.alpha == 0 and divider.alpha ~= 0, 'header backplate kept, or the d
 assert(not entry.skin.Button and not (entry.icon.skin and entry.icon.skin.SquareIcon), 'beast entry restyled (its art carries the marks)')
 assert(not tab.skin.Button and not window.home.skin.Button, 'icon tab or home button restyled')
 assert(back.skin.Button and search.skin.EditBox, 'button or search box not styled')
+assert(window.filter:GetHeight() == 18 and welcome.next:GetHeight() == 18 and welcome.next:GetBottom() == 110,
+    'welcome footer extends below the window or the controls are oversized')
+welcome.next:GetScript('OnClick')(welcome.next)
+T.Refresh('HuntersFieldGuide')
+assert(nextClicks == 1 and Shift() == 27 and welcome:GetNumPoints() == 1,
+    'navigation was replaced or a warm refresh shifted the page again')
+welcome.next:Hide(); welcome.done:Show(); T.Refresh('HuntersFieldGuide')
+assert(Shift() == 0, 'spacious welcome page kept the previous page offset')
 assert(slot.backdrop.edgeSize == 1 and slot.backdrop.bgFile, 'icon slot not a flat edge with its fill')
 
 -- Core creates both panels after CreateUI. Their verified factory hooks discover and skin the
@@ -125,17 +135,11 @@ assert(slot.backdrop.edgeSize == 1 and slot.backdrop.bgFile, 'icon slot not a fl
 -- during combat is left untouched until the framework's existing combat-end event resumes the pass.
 T.combat = true
 guide.CreateTargetPanel(); guide.CreateToast(); T.Flush()
-assert(not applied[target] and not applied[toast] and target.TopEdge:GetAlpha() == 1
+assert(not panelCalls[target] and not panelCalls[toast] and target.TopEdge:GetAlpha() == 1
     and toast.TopEdge:GetAlpha() == 1, 'panel creation modified UI during combat')
 T.combat = false; T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
 
 for _, panel in ipairs({target, toast}) do
-    assert(applied[panel] and applied[panel].calls == 1, 'panel did not receive exactly one configured border')
-    local args = applied[panel].args
-    assert(args[1] == 3 and args[2] == 0.1 and args[5] == 0.4 and args[6] == 'test-border'
-        and args[7] == 5 and args[8] == 6 and args[9] == 7 and args[10] == 8
-        and args[11] == 'actionbars' and args[12] == 'heavy' and args[14] == 4,
-        'panel border did not receive the configured style, thickness, colour, opacity or offsets')
     assert(panel.backdrop.edgeSize == 16
         and panel.backdrop.edgeFile == 'Interface\\DialogFrame\\UI-DialogBox-Border',
         'native panel backdrop definition changed')
@@ -144,20 +148,18 @@ for _, panel in ipairs({target, toast}) do
         panel[key]:SetAlpha(1)
         assert(panel[key]:GetAlpha() == 0, 'native panel border reappeared: ' .. key)
     end
-    assert(ns.OwnFrames[EllesmereUI._bdBorderData[panel]],
-        'generated configured-border child was exposed as Hunter\'s Field Guide content')
     assert(not panel:IsShown(), 'border creation showed a hidden panel')
 end
-assert(target.skin.Panel and target.skin.Panel.noBorder and target.Center:GetAlpha() == 0
+assert(target.skin.Panel == true and target.Center:GetAlpha() == 0
     and panelCalls[target] == 1,
-    'target did not replace the tan native fill with one borderless EUI panel fill')
+    'target did not replace the tan native fill with one bordered EUI panel')
 target.Center:SetAlpha(1)
 assert(target.Center:GetAlpha() == 0, 'target native tan fill reappeared')
 local targetDark = target.euiasTestPanelBackground
 assert(targetDark and targetDark.all == target and targetDark.color[1] == 0.07
     and targetDark.color[4] == 0.97,
     'target dark background does not match the active EUI panel colour or owner geometry')
-assert(toast.skin.Panel and toast.skin.Panel.noBorder and toast.Center:GetAlpha() == 0
+assert(toast.skin.Panel == true and toast.Center:GetAlpha() == 0
     and panelCalls[toast] == 1,
     'toast dark background or existing one-panel treatment changed')
 toast.Center:SetAlpha(1)
@@ -193,10 +195,10 @@ guide.RefreshUI(); guide.ShowExport(); guide.ShowTargetPanel()
 assert(calls.RefreshUI == 1 and calls.ShowExport == 1 and calls.ShowTargetPanel == 1 and #T.timers > 0,
     'a hook replaced the original or queued nothing')
 T.Flush()
-local counts = {#window.regions, #window.children}
+local counts = {#window.regions, #window.children, #target.regions, #toast.regions}
 T.Refresh('HuntersFieldGuide'); T.Refresh('HuntersFieldGuide')
 assert(#window.regions == counts[1] and #window.children == counts[2]
-    and applied[target].calls == 1 and applied[toast].calls == 1,
+    and #target.regions == counts[3] and #toast.regions == counts[4],
     'warm pass created UI objects or duplicate panel borders')
 
 -- The addon not loaded: nothing installs.
@@ -223,4 +225,4 @@ assert(T3.registered[T3.PREFIX .. entry3.label], 'disabled skin was not register
 T3.registered[T3.PREFIX .. entry3.label](T3.S); T3.Flush()
 assert(#ns3.modules == 0 and disabledBorders == 0 and disabled.TopEdge:GetAlpha() == 1,
     'switched-off Hunter\'s Field Guide skin changed a panel')
-print("PASS: Hunter's Field Guide shells, dark target/toast panels, configured borders, preserved lifecycle, notification reuse, portrait, controls, hooks, idempotence and gates")
+print("PASS: Hunter's Field Guide shells, dark target/toast panels, native panel borders, preserved lifecycle, notification reuse, portrait, controls, hooks, idempotence and gates")

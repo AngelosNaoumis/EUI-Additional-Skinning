@@ -1,7 +1,7 @@
 # Skin development
 
 A skin is one file, `Skins/<Addon>.lua`, plus its catalog entry in `Catalog.lua`, a spec and a doc.
-The file hands a factory to `ns.RegisterSkinDefinition(id, factory)`; Core runs the factory only
+The file hands a factory to `ns.DefineSkin(id, factory)`; Core runs the factory only
 once the target addon is enabled for the character and loaded, so a skin costs nothing while its
 addon is absent (ARCHITECTURE.md, "Lifecycle").
 
@@ -12,7 +12,7 @@ Inside the factory a skin takes one of two shapes:
   hidden windows walked once then only while visible, refreshed when EUI's looks change.
   `Skins/Auctionator.lua` is the full worked example.
 - **`ns.RegisterScopedSkin(id, label, config)`** (`Scoped.lua`): the scoped shape, which the
-  skins Altoholic, Attune, BugSack and What's Training? are written in. Keep using it there; don't
+  skins Attune, BugSack and What's Training? are written in. Keep using it there; don't
   start new skins in it.
 
 OneForAll and Forever Dungeon Journal call `ns.RegisterModule` directly (the lowest level). The
@@ -45,6 +45,13 @@ ns.RegisterSkinSettings("Foo", {{
 Each skin's `docs/skins/<Addon>.md` keeps the rest: the frame map, the reasoning behind each
 decision, performance notes, known limits and history. Read it before changing a skin, and
 update it in the same change.
+
+Use the [EllesmereUI Skinning API](https://github.com/EllesmereGaming/EllesmereUI/blob/main/SKINNING_API.md)
+for third-party chrome. Run a skin on its target's controls through the facade granted by
+`RegisterSkin`. Standard primitives manage their own appearance changes. Use `OnLooksChanged`
+with the theme getters for custom fills, accents and fonts. Check the primitive or API version
+when using optional capabilities such as tab selection (2), edit-box options (3) and item slots (4).
+Leave the host window's tabs, panes and dividers under its own skin.
 
 ## The recipe
 
@@ -170,15 +177,13 @@ A window inside another skinned window (a tab panel) is `"controls"`.
 | `H.ThinBackdrop(f)` | A backdrop frame redrawn with a 1px flat edge, keeping its colours. |
 | `H.Selection(f, selected)` | Flat row with an accent fill while selected. |
 | `H.Toggle(f, expanded)` | Expand/collapse button drawn as a `+` / `-` glyph. |
-| `H.Portrait(f, player, noAccent)` | A window's round portrait replaced by a square one. |
+| `H.Portrait(f, player, size)` | A window's round portrait replaced by a square one. |
 | `H.Resize(f, force)` | A size grabber's art faded, replaced by a small `+`. |
 
 Also in `ns`:
 
 - `ns.CreateSoftSkin(S, module, borderless)`: the softer, borderless control variant;
   `borderless(f)` hides the soft edge on chosen controls.
-- `ns.AttachAccent(S, frame)`: compatibility no-op; Additional Skinning windows intentionally do
-  not add a class/accent-coloured line along their top edge.
 - `ns.BindPopupOwner(S, module, owner, options)` / `ns.BindPopupList(...)` (`Menus.lua`): skin the
   dropdown menus a target opens from `owner`. The shared menu hooks install on first use.
 

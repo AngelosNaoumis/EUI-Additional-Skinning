@@ -229,6 +229,9 @@ function S.PageButton(f,direction)S.Button(f);f.euiPageDirection=direction end
 function S.ScrollBar(f)f.euiScroll=true end
 function S.SquareIcon()end
 assert(loadfile('EUIAdditionalSkinning/Widgets.lua'))('EUIAdditionalSkinning',ns)
+local borderlessTabs = {}
+local markBorderless = ns.SkipButtonBorder
+ns.SkipButtonBorder = function(tab) borderlessTabs[tab] = true; markBorderless(tab) end
 local A={}
 local source=os.getenv('ONEFORALL_WIDGETS')
 if source then
@@ -345,6 +348,8 @@ if mainSource then
     OneForAllDB={window={alpha=.95}};OneForAllCharDB={}
     A.Refresh=function()end
     assert(loadfile(mainSource))('OneForAll',A)
+else
+    UI.LayoutTabs = function() end
 end
 local settingsSource=os.getenv('ONEFORALL_SETTINGS')
 local actualSettings
@@ -547,6 +552,7 @@ if mainSource or UI.testMainTab then
     local tested=0
     for _,b in ipairs(root.children)do
         if b.ContentWidth and b.SetActive then
+            assert(borderlessTabs[b], 'a main tab was not marked for a borderless face')
             b:SetActive(true)
             local glow
             for _,t in ipairs(b.regions)do
@@ -560,6 +566,17 @@ if mainSource or UI.testMainTab then
         end
     end
     assert(tested>0,'main tabs not exercised')
+end
+if not mainSource then
+    -- The native art factories expose an incomplete button before makeTab sets its final fields.
+    local lateTab = CreateFrame('Button', nil, root)
+    UI.RoundRect(lateTab, lateTab, 'BACKGROUND', 0, 8, 0, 0.21, 0.15, 0.08, 1)
+    assert(not lateTab.euiButton, 'incomplete tab was styled as an ordinary button')
+    lateTab._label = A.NewFS(lateTab, nil, 'OVERLAY', 'GameFontNormal')
+    lateTab.ContentWidth = function() return 130 end
+    lateTab.SetActive = function() end
+    UI.LayoutTabs()
+    assert(borderlessTabs[lateTab] and lateTab.euiButton, 'completed tab did not get a borderless face')
 end
 local p=pages.armory
 local function gearSlots(f)
@@ -784,7 +801,7 @@ local value
 local slider=UI.Slider(root,150,0,1,.1,function(v)value=v end)
 slider:SetValue(.4);flush();assert(value==.4 and slider:GetValue()==.4 and slider:GetThumbTexture().alpha==0)
 assert(slider:GetThumbTexture():GetWidth()==(source and 24 or 30),'native drag geometry changed')
-p.button:Disable();assert(p.button._label:GetTextColor()==.45)
+p.button:Disable();assert(p.button._label:GetTextColor()==.63)
 p.button:Enable();assert(p.button._label:GetTextColor()==.91,'enabled label stayed disabled grey');p.button:SetActive(true)
 if p.button.SetLook then p.button:SetLook(false);p.button:SetLook(true)end
 for _,t in ipairs(p.button.regions)do

@@ -6,10 +6,9 @@ Skins some EllesmereUI functions and additionally skins the addons below.
 
 | Addon | What changes |
 | --- | --- |
-| [Auctionator](docs/skins/Auctionator.md) | Modern auction house: Auctionator's tabs join the native tab row; results tables, headers, rows, bag icons and the sell form match EUI's own auction house skin. Follows EUI's auction house window style (stock under the Blizzard or Classic look); the legacy `AuctionFrame` keeps a softer style. |
+| [Auctionator](docs/skins/Auctionator.md) | Modern auction house: Auctionator's tabs join the native tab row; the four Auctionator tabs share the native backdrop with styled headers, rows, bag icons and sell controls. Follows EUI's auction house window style (stock under the Blizzard or Classic look); the legacy `AuctionFrame` keeps a softer style. |
 | [Naowh Forever](docs/skins/NaowhForever.md) | EllesmereUI's palette, accent and font; window shells; the border of your EllesmereUI main action bar on items, HUD elements, trackers, aura and GCD icons, the focus cast bar and the top bar; dark item plates. |
-| EllesmereUI windows and bags | The same border on every window EllesmereUI skins (loot roll and loot won popups included), its Friends window and its bags. Works without Naowh Forever. |
-| [Altoholic](docs/skins/Altoholic.md) | Shells, tabs, controls, grids, calendar and achievement rows, dropdown menus. |
+| EllesmereUI Bags | An optional outer border for the bag, reagent bag and bank. Works without Naowh Forever. |
 | [Attune](docs/skins/Attune.md) | Windows, graph nodes, tree rows. |
 | [BugSack](docs/skins/BugSack.md) | Window, tabs, buttons. |
 | [GearQuest Forever](docs/skins/GearQuestForever.md) | Log window and simulate dialog: EllesmereUI shell, readable text, thin panel edges, menus and controls; hunt rows, tabs, icons and rarity colours kept. |
@@ -17,7 +16,6 @@ Skins some EllesmereUI functions and additionally skins the addons below.
 | [Hunter's Field Guide](docs/skins/HuntersFieldGuide.md) | Journal and export window: EllesmereUI shell, readable text, panels and controls; beast entries, tabs and icons kept. |
 | [BattlegroundEnemiesFixed](docs/skins/BattlegroundEnemiesFixed.md) | Enemy unit-frame borders, Health/Power dividers, visible trinket/objective/respawn and CC/DR icon borders; target/focus recolour the existing outer border. Role, raid-target and castbar visuals remain native. |
 | [Deadly Boss Mods](docs/skins/DeadlyBossMods.md) | Timer bars only: one configured border around each pooled bar and its visible icons, with optional matching dividers; warnings and DBM options are untouched. |
-| [LagBuddy](docs/skins/LagBuddy.md) | Main analyzer with its Addons/Graphics views and the results dialog; panels, tabs, buttons and scroll controls without touching metric collection. |
 | [Forever Dungeon Journal](docs/skins/ForeverDungeonJournal.md) | Journal, settings, loot filter and favourites windows. |
 | [OneForAll](docs/skins/OneForAll.md) | Main frame, its sections and secondary windows, rarity borders. |
 | [What's Training?](docs/skins/WhatsTraining.md) | Window, spell icons, scroll bar. |
@@ -74,9 +72,12 @@ EUI's options panel has an **Additional Skinning** section (`/eas options`):
   are consolidated into the Naowh three-dot popup; the old separate settings page was removed.
   Its button typography remains entirely native and it exposes no shared font controls.
   **Enable All** / **Disable All** keep the manual border, while **Reset to Defaults** clears it.
-  The manual border style is still shared by Naowh and the EllesmereUI window/bag borders.
-- **EllesmereUI:** the main page retains only the independent **Border EllesmereUI windows** and
-  **Border EllesmereUI bags** switches.
+  The manual border style is shared by Naowh's custom elements and the optional bag borders.
+- **EllesmereUI 10 window borders:** use **Window Skins > Global Settings > Border Style** for
+  the character sheet, merchant, quest window, world map and third-party window shells.
+  Naowh Forever 1.7 windows keep their own edge, shadow and EllesmereUI corner radius.
+- **EllesmereUI Bags:** the independent **Border EllesmereUI bags** switch controls the optional
+  outer edge. Manage Blizzard windows and EllesmereUI Friends in EllesmereUI itself.
 
 **Button style** (takes effect at once): **EllesmereUI windows** (default) keeps the window skins'
 dark grey button; **Game Menu** draws the buttons like EllesmereUI's Game Menu buttons, in your
@@ -104,7 +105,7 @@ single-line labels from wrapping; intentional multiline controls remain unchange
 | `/eas options` | Open the options section |
 | `/eas on` / `off` | Master switch (reload for a clean result) |
 | `/eas refresh` | Re-apply the active skins |
-| `/eas euiwindows`, `/eas euibags` | Toggle the EllesmereUI window or bag borders (reload to apply) |
+| `/eas euibags` | Toggle the optional EllesmereUI Bags outer border (reload to apply) |
 | `/easnf <command>` | Naowh Forever: `font`, `colors`, `shell`, `slots`, `borders`, `edge bars|<0-4>` (a number sets a solid manual border of that size), `border <0-100>`, `button <0-100>`, `reset`, `debug [all]` |
 | `/eas dump <frame|mouse|clear>`, `/eas perf [off|reset]` | Debug Mode only. For writing skins: frame maps, in-game pass timings |
 | `/eas probe <frame|mouse>` | Debug Mode only. Diagnostic: the textures drawn over a window (or under the cursor), top first, with strata, level, layer, alpha, colour and owner; saved for `read_dump.py "probe <frame>"` |
@@ -116,12 +117,10 @@ out.
 
 - Visual only: post-hooks and alpha fades; protected and forbidden frames are never touched; work
   is deferred through combat. No `OnUpdate` scripts or repeating timers.
-- The Naowh Forever integration wraps Naowh Forever's shared drawing functions in place before its
-  modules load (its folder name sorts before `NaowhForever`); Naowh's own files are never changed.
-  Only Naowh's flat "Naowh" look is styled; its metal "Forever" look is left alone.
-- Copying the Main Action Bar 1 border, and finding the windows and bags EllesmereUI skins, use
-  EllesmereUI internals (guarded); if a future EllesmereUI changes them, the copied border falls back
-  to a plain edge and the window borders stop, without errors.
+- Naowh Forever skinning starts when the target is loaded and EllesmereUI grants its skin facade.
+  The integration wraps shared drawing functions for Naowh's flat "Naowh" look.
+- Custom borders use guarded EllesmereUI integration points for Main Action Bar 1 and the three
+  EllesmereUI Bags frames. Third-party windows use the documented skin facade.
 
 ## Development
 

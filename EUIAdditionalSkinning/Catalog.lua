@@ -5,7 +5,6 @@ local ADDON, ns = ...
 -- Integrations/<Id>/ installs it).
 ns.skinCatalog = {
     {id = "AnglersFieldGuide", label = "Angler's Field Guide", targets = {"AnglersFieldGuide"}, buttons = true, typography = true},
-    {id = "Altoholic", label = "Altoholic", targets = {"Altoholic"}, buttons = true, typography = true},
     {id = "Attune", label = "Attune", targets = {"Attune"}, buttons = true, typography = true},
     {id = "Auctionator", label = "Auctionator", targets = {"Auctionator"}, buttons = true, typography = true},
     {id = "BugSack", label = "BugSack", targets = {"BugSack"}, buttons = true, typography = true},
@@ -25,7 +24,6 @@ ns.skinCatalog = {
         {key = "bars", label = "Unified timer border", tooltip = "Draw one configured border around each DBM timer bar and its visible icons."},
         {key = "icons", label = "Icon/bar dividers", tooltip = "Draw matching dividers between visible DBM timer icons and the bar."},
     }},
-    {id = "LagBuddy", label = "LagBuddy", targets = {"LagBuddy"}, buttons = true, typography = true},
 }
 ns.skinCatalogByID = {}
 for _, entry in ipairs(ns.skinCatalog) do ns.skinCatalogByID[entry.id] = entry end

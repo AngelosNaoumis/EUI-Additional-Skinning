@@ -5,6 +5,7 @@ ns.RegisterModule("ForeverDungeonJournal", "Forever Dungeon Journal", function()
     local journal = _G.ForeverDungeonJournal_NS
     return journal and type(journal.ToggleJournal) == "function"
 end, function(S, module)
+    local nativeEditBox = S.EditBox
     S = ns.CreateSoftSkin(S, module)
     local journal = _G.ForeverDungeonJournal_NS
     local H = ns.CreateSkinHelper(S, module)
@@ -48,27 +49,35 @@ end, function(S, module)
     local function Busy()
         return InCombatLockdown and InCombatLockdown()
     end
+    local panelR, panelG, panelB, panelA = 0.055, 0.055, 0.06, 0.96
     local function Gradient(t, first, last)
+        local r, g, b = 0.15 + panelR * 0.85, 0.15 + panelG * 0.85, 0.15 + panelB * 0.85
         t:SetColorTexture(1, 1, 1, 1)
         if t.SetGradient and CreateColor then
-            t:SetGradient("HORIZONTAL", CreateColor(0.19, 0.19, 0.20, first), CreateColor(0.19, 0.19, 0.20, last))
-        elseif t.SetGradientAlpha then t:SetGradientAlpha("HORIZONTAL", 0.19, 0.19, 0.20, first, 0.19, 0.19, 0.20, last)
-        else t:SetColorTexture(0.12, 0.12, 0.13, 0.3) end
+            t:SetGradient("HORIZONTAL", CreateColor(r, g, b, first), CreateColor(r, g, b, last))
+        elseif t.SetGradientAlpha then t:SetGradientAlpha("HORIZONTAL", r, g, b, first, r, g, b, last)
+        else t:SetColorTexture(r, g, b, 0.3) end
     end
+
+    local function PaintCanvas(canvas)
+        local base, left, right = canvas[1], canvas[2], canvas[3]
+        base:SetColorTexture(panelR, panelG, panelB, panelA)
+        Gradient(left, 0, 0.48)
+        Gradient(right, 0.48, 0)
+    end
+
     local function Canvas(f)
         if not H.Allowed(f) or not f.CreateTexture or canvases[f] then return end
         local layer = CreateFrame("Frame", nil, f); visuals[layer] = true
         layer:SetAllPoints(f); layer:EnableMouse(false)
         if layer.SetFrameLevel and f.GetFrameLevel then layer:SetFrameLevel(f:GetFrameLevel()) end
         local base = layer:CreateTexture(nil, "BACKGROUND", nil, 1); base:SetAllPoints(layer)
-        base:SetColorTexture(0.055, 0.055, 0.06, 0.96)
         local left = layer:CreateTexture(nil, "BACKGROUND", nil, 2)
         left:SetPoint("TOPLEFT", f, "TOPLEFT"); left:SetPoint("BOTTOMRIGHT", f, "BOTTOM")
-        Gradient(left, 0, 0.48)
         local right = layer:CreateTexture(nil, "BACKGROUND", nil, 2)
         right:SetPoint("TOPLEFT", f, "TOP"); right:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT")
-        Gradient(right, 0.48, 0)
         canvases[f] = {base, left, right}
+        PaintCanvas(canvases[f])
     end
     local function Arrow(button, direction)
         if not H.Allowed(button) or not button.CreateTexture then return end
@@ -119,7 +128,7 @@ end, function(S, module)
         H.Action(button, {"euiCaret"})
         if button.euiCaret then button.euiCaret:SetAlpha(1); button.euiCaret:SetVertexColor(0.8, 0.8, 0.82, 1) end
     end
-    local inputEdges, favouriteIcons = {}, {}
+    local favouriteIcons = {}
     local function FilterOwner(f)
         local root = _G.ForeverDungeonJournalFrame
         local filter = root and root.lootFilterWindow or _G.ForeverDungeonJournalLootFilter
@@ -129,20 +138,6 @@ end, function(S, module)
             f = f.GetParent and f:GetParent()
         end
         return false
-    end
-    local function InputEdge(f)
-        if inputEdges[f] or not f.CreateTexture then return end
-        local layer = CreateFrame("Frame", nil, f); visuals[layer] = true
-        layer:SetAllPoints(f); layer:EnableMouse(false)
-        for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
-            local t = layer:CreateTexture(nil, "BORDER"); t:SetColorTexture(0.28, 0.28, 0.30, 0.45)
-            if side == "TOP" or side == "BOTTOM" then
-                t:SetPoint(side .. "LEFT", layer, side .. "LEFT"); t:SetPoint(side .. "RIGHT", layer, side .. "RIGHT"); t:SetHeight(1)
-            else
-                t:SetPoint("TOP" .. side, layer, "TOP" .. side); t:SetPoint("BOTTOM" .. side, layer, "BOTTOM" .. side); t:SetWidth(1)
-            end
-        end
-        inputEdges[f] = layer
     end
     local function FilterButton(f)
         local nativeArrow = H.Texture(f.arrow) or H.Texture(f.Arrow) or H.Texture(f.arrowTexture)
@@ -171,7 +166,7 @@ end, function(S, module)
             if ns.BindPopupOwner then ns.BindPopupOwner(S, module, f) end
             H.Font(f.title, r, g, b); H.Font(f.statsHeader, r, g, b)
             H.Font(f.statsHint, 0.68, 0.68, 0.71)
-            if H.Allowed(f.minBox) then S.EditBox(f.minBox, {padInput = false}); InputEdge(f.minBox) end
+            if H.Allowed(f.minBox) then nativeEditBox(f.minBox, {padInput = false}) end
             for _, key in ipairs({"show", "ok", "clear"}) do
                 local button = f[key]
                 if H.Allowed(button) then FilterButton(button); if button.SetHeight then button:SetHeight(24) end end
@@ -249,15 +244,20 @@ end, function(S, module)
     local function Palette()
         fontGeneration = fontGeneration + 1
         local r, g, b = S.GetAccentColor()
+        if S.GetPanelColor then
+            local pr, pg, pb, pa = S.GetPanelColor()
+            if pr and pg and pb then panelR, panelG, panelB, panelA = pr, pg, pb, pa or 0.96 end
+        end
+        for _, canvas in pairs(canvases) do PaintCanvas(canvas) end
         -- Journal.lua caches this table; recolor in place without changing saved settings.
         for _, theme in pairs(journal.THEMES or {}) do
-            theme.frame = {0.025, 0.025, 0.03, 0.98}
-            theme.content = {0.035, 0.035, 0.04, 0.96}
-            theme.header = {0.055, 0.055, 0.065, 0.96}
-            theme.left = {0.025, 0.025, 0.03, 0.96}
-            theme.right = {0.035, 0.035, 0.04, 0.96}
-            theme.row = {0.06, 0.06, 0.07, 0.92}
-            theme.lootRow = {0.06, 0.06, 0.07, 0.92}
+            theme.frame = {panelR * 0.5, panelG * 0.5, panelB * 0.5, panelA}
+            theme.content = {panelR, panelG, panelB, panelA}
+            theme.header = {panelR, panelG, panelB, panelA}
+            theme.left = {panelR * 0.5, panelG * 0.5, panelB * 0.5, panelA}
+            theme.right = {panelR, panelG, panelB, panelA}
+            theme.row = {panelR + 0.02, panelG + 0.02, panelB + 0.02, 0.92}
+            theme.lootRow = {panelR + 0.02, panelG + 0.02, panelB + 0.02, 0.92}
             theme.rowSelected = {r * 0.25, g * 0.25, b * 0.25, 0.95}
             theme.border = {0.055, 0.055, 0.055, 1}
             theme.title = {r, g, b}
@@ -297,7 +297,7 @@ end, function(S, module)
                 if d.role == "accent" then r, g, b = S.GetAccentColor()
                 elseif d.role == "muted" then r, g, b = 0.68, 0.68, 0.71
                 elseif d.role == "heading" then r, g, b = 0.94, 0.94, 0.96
-                elseif d.role == "action" and d.owner and d.owner.IsEnabled and not d.owner:IsEnabled() then r, g, b = 0.5, 0.5, 0.5 end
+                elseif d.role == "action" and d.owner and d.owner.IsEnabled and not d.owner:IsEnabled() then r, g, b = 0.63, 0.63, 0.63 end
                 H.Font(text)
                 local cr, cg, cb, ca = text:GetTextColor()
                 if cr ~= r or cg ~= g or cb ~= b or ca ~= 1 then text:SetTextColor(r, g, b, 1) end
@@ -384,6 +384,7 @@ end, function(S, module)
 
     local function Visit(f, kind)
         local root = _G.ForeverDungeonJournalFrame
+        if root and (f == root.optionsCogButton or f == root.foreverFilterButton) then return true end
         if root and f == root.languageSelectorButton then Language(f); return true end
         if root and (f == root.bossesTab or f == root.questsTab or f == root.mapTab or f == root.dungeonRouteButton or f == root.dungeonPrepButton) then
             -- FDJ disables the active mode button. Mirror that visual state,
@@ -425,7 +426,7 @@ end, function(S, module)
                 if icon then icon:SetAlpha(alpha) end
                 return true
             end
-            if kind == "EditBox" then S.EditBox(f, {padInput = false}); InputEdge(f); return true end
+            if kind == "EditBox" then nativeEditBox(f, {padInput = false}); return true end
             if kind == "Button" and not f.itemID and not f.itemId then
                 local label = (f.GetFontString and f:GetFontString()) or f.text or f.Text
                 if label then FilterButton(f); return true end
@@ -519,8 +520,7 @@ end, function(S, module)
         if not H.Allowed(f) or watchPass[f] then return end
         watchPass[f] = true
         local main = f == _G.ForeverDungeonJournalFrame
-        H.Shell(f, refresh, {noTopBar = true, noAccent = main})
-        if not main then ns.AttachAccent(S, f) end
+        H.Shell(f, refresh, {noTopBar = true})
         Popup(f)
         for _, key in ipairs({"fdjCloseButton", "CloseButton", "closeButton"}) do
             if H.Allowed(f[key]) then S.CloseButton(f[key]) end
@@ -571,7 +571,7 @@ end, function(S, module)
             for _, key in ipairs({"homeParchment", "contentParchment", "headerParchment", "leftParchment",
                 "rightParchment", "questLeftParchment", "questRightParchment", "questParchment", "atmosphere"}) do H.Fade(f[key]) end
             for _, edge in ipairs(f.questInsetEdges or {}) do
-                edge:SetColorTexture(0.055, 0.055, 0.055, 1)
+                edge:SetColorTexture(panelR, panelG, panelB, 1)
             end
             for _, key in ipairs({"questDetailText", "questTurninText", "questRewardSummary", "selectedQuestMeta",
                 "questStartsText", "questNotesText", "noQuestMessage", "selectedBossQuestion",
@@ -586,7 +586,7 @@ end, function(S, module)
             H.Font(f.dungeonTitle, r, g, b)
             if f.homePanel then
                 for _, t in ipairs(H.Regions(f.homePanel)) do
-                    if t.GetHeight and t:GetHeight() == 1 and t.SetColorTexture then t:SetColorTexture(0.2, 0.2, 0.22, 0.35) end
+                    if t.GetHeight and t:GetHeight() == 1 and t.SetColorTexture then t:SetColorTexture(0.15 + panelR * 0.85, 0.15 + panelG * 0.85, 0.15 + panelB * 0.85, 0.35) end
                 end
             end
             if f.languageMenu then Panel(f.languageMenu); H.Scan(f.languageMenu, refresh, Visit) end
@@ -642,10 +642,9 @@ end, function(S, module)
     if journal.questRefreshWorker and not (type(journal.RefreshQuestList) == "function" and type(journal.RefreshQuestDetail) == "function") then
         H.Script(journal.questRefreshWorker, "OnHide", refresh)
     end
-    local events = CreateFrame("Frame")
-    events:RegisterEvent("PLAYER_REGEN_ENABLED") -- lint-allow: combat by Claude: a module skin, not on ns.Skin; its own event frame retries after combat
-    -- lint-allow: setscript by Claude: this skin's own event frame, not a target frame
-    events:SetScript("OnEvent", function() if module.combatPending then refresh() end end)
+    ns.OnEvent("PLAYER_REGEN_ENABLED", function() -- lint-allow: combat by Angelos: resume the Journal's queued quest repaint
+        if module.combatPending then refresh() end
+    end)
     Palette()
     refresh()
     module.refresh = refresh
@@ -655,5 +654,5 @@ end, function(S, module)
 end)
 
 end
-if ns.RegisterSkinDefinition then ns.RegisterSkinDefinition("ForeverDungeonJournal", DefineSkin)
-else DefineSkin() end
+local register = ns.DefineSkin or ns.RegisterSkinDefinition
+if register then register("ForeverDungeonJournal", DefineSkin) else DefineSkin() end

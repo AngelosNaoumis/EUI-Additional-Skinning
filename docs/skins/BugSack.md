@@ -19,7 +19,9 @@ Audited against the installed BugSack source; the final look still needs an in-g
 
 ## Decisions
 
-- `immediateShow`: the sack repaints in the same frame it opens, so it never flashes unskinned.
+- `immediateShow` repaints the sack when it opens.
+- The error text viewport keeps an 8px gap above the compact navigation row. Its top anchor,
+  horizontal alignment, text selection and inline syntax colors keep their native behavior.
 
 ## Performance
 

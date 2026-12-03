@@ -1,14 +1,8 @@
--- Additional Skinning never adds a top accent texture or look-change callback; shells and all
--- other accent-coloured primitives remain available. The retained API entry point is idempotent.
+-- The shared shell adds no top accent texture or look-change callback.
 local T = dofile('tests/support.lua')
 local ns = T.Load()
 local frame = T.Frame('Frame', nil, 'AccentRegressionWindow')
 local regionCount, callbackCount = #frame.regions, #T.looks
-
-ns.AttachAccent(T.S, frame)
-ns.AttachAccent(T.S, frame)
-assert(#frame.regions == regionCount, 'top accent texture was allocated')
-assert(#T.looks == callbackCount, 'top accent registered a look-change callback')
 
 local H = ns.CreateSkinHelper(T.S, {})
 H.Shell(frame, function() end)
@@ -16,4 +10,49 @@ H.Shell(frame, function() end)
 assert(frame.skin.Shell, 'removing the accent also removed the window shell')
 assert(#frame.regions == regionCount, 'shell attached a top accent or duplicated a region')
 
+assert(#T.looks == callbackCount, 'shell added a look-change callback')
+
 print('PASS: shared shell adds no top accent texture/callback and remains idempotent')
+
+-- Soft skins keep their nested surfaces but use the native window edge when supported.
+local ffd, edges = {}, 0
+local function AtlasBorder(owner)
+    edges = edges + 1
+    local host = T.Frame('Frame', owner)
+    ffd[owner] = {atlasBorderFrame = host}
+    ffd[host] = {windowBorderBody = owner}
+end
+EllesmereUI._ModuleNS = {EllesmereUIBlizzardSkin = {WSkin = {
+    FFD = ffd, RegisterWindowBorder = function() end, AtlasBorder = AtlasBorder,
+}}}
+local iconCall
+local raw = {apiVersion = 4, Button = T.S.Button, Panel = T.S.Panel, EditBox = T.S.EditBox,
+    SquareIcon = function(...) iconCall = {...} end, Shell = function(owner, opts)
+    owner.skin.Shell = opts
+    if not opts.noBorder then AtlasBorder(owner) end
+end}
+local modern = ns.CreateSoftSkin(ns.StyledFacade(raw), {})
+local window = T.Frame('Frame')
+modern.Shell(window, {noTopBar = true})
+local host = ns.NativeWindowBorder(window)
+assert(window.skin.Shell.noTopBar and not window.skin.Shell.noBorder and host and ns.OwnFrames[host],
+    'soft skin suppressed the native window border or exposed its host to scans')
+
+local toast = T.Frame('Frame')
+toast.Center = T.Texture(toast, 'BACKGROUND')
+modern.Panel(window, {inset = true})
+modern.EditBox(window, {padInput = true})
+assert(window.skin.Panel.inset and not window.skin.Panel.noBorder,
+    'soft skin suppressed the panel border explicitly requested from EllesmereUI')
+assert(window.skin.EditBox.padInput and not window.skin.EditBox.noBorder,
+    'soft skin did not pass the documented edit box options to EllesmereUI')
+local icon = T.Texture(window, 'ARTWORK')
+local iconFacade = ns.CreateSoftSkin(raw, {}, function() return true end)
+iconFacade.SquareIcon(icon, window, 4)
+assert(iconCall[1] == icon and iconCall[2] == nil and iconCall[3] == 4,
+    'soft icon adapter lost the rarity when leaving a decorative slot border alone')
+
+T.S.apiVersion = 1
+ns.CreateSkinHelper(T.S, {}).FloatingPanel(toast)
+assert(toast.skin.Panel == true and not toast.skin.Shell and toast.Center:GetAlpha() == 0,
+    'animated panel did not use the public bordered panel primitive in place')

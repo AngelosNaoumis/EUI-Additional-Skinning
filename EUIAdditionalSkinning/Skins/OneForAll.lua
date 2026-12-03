@@ -25,7 +25,7 @@ end, function(S, module)
             and not (f.IsForbidden and f:IsForbidden())
     end
     H.Allowed = function(f)
-        if not Object(f) then return false end
+        if not Object(f) or ns.OwnFrames and ns.OwnFrames[f] then return false end
         if f.IsProtected then
             local _, explicit = f:IsProtected()
             -- Both false and nil mean "not explicitly protected". In
@@ -132,7 +132,7 @@ end, function(S, module)
                 -- class and status colour escapes and semantic fields stay native.
                 if d.control and d.control.IsEnabled and not d.control:IsEnabled() then
                     if not d.disabled then d.enabledColour = {t:GetTextColor()}; d.disabled = true end
-                    t:SetTextColor(.45, .45, .47)
+                    t:SetTextColor(.63, .63, .65)
                 elseif d.disabled then
                     d.disabled = nil
                     local c = d.enabledColour
@@ -342,6 +342,9 @@ end, function(S, module)
         elseif name == "window_ring" or name == "modern_frame" or name == "window_frame"
             or name == "corner_glow" or name == "edge_fade" or name == "line_cap" then H.Fade(t) end
     end
+    local function MainTab(f)
+        return f:GetParent() == UI.mainWindow and type(f.ContentWidth) == "function" and type(f.SetActive) == "function"
+    end
     local function Button(f)
         if not H.Allowed(f) then return end
         local d = State(f)
@@ -369,6 +372,9 @@ end, function(S, module)
             for _, key in ipairs(keys) do if f[key] then keep[f[key]] = true end end
             for _, t in ipairs(H.Regions(f)) do
                 if H.Texture(t) and not keep[t] then H.Fade(t) end
+            end
+            if MainTab(f) then
+                ns.SkipButtonBorder(f)
             end
             S.Button(f, keys)
             local label = f._label or f.text or (f.GetFontString and f:GetFontString())
@@ -791,6 +797,15 @@ end, function(S, module)
     end
     for _, spec in ipairs(UI.panels or {}) do Panel(spec) end
     H.Hook(UI, "RegisterPanel", function(spec) Panel(spec) end)
+    -- Main tabs define their label and selection methods after their art factories return.
+    -- The completed tab layout is the first point where every tab can be identified.
+    H.Hook(UI, "LayoutTabs", function()
+        local window = UI.mainWindow
+        if not (Ready() and H.Allowed(window)) then return end
+        for _, child in ipairs(H.Children(window)) do
+            if H.Allowed(child) and MainTab(child) and not State(child).button then Button(child) end
+        end
+    end)
     for _, name in ipairs({"ToggleUI", "OpenPanel", "SetWindowScale"}) do
         Wrap(A, name, function() Window(UI.mainWindow); Flush() end)
     end
@@ -803,10 +818,7 @@ end, function(S, module)
         local f = _G[name]
         if H.Allowed(f) then Window(f) end
     end
-    local events = CreateFrame("Frame")
-    events:RegisterEvent("PLAYER_REGEN_ENABLED") -- lint-allow: combat by Claude: a module skin, not on ns.Skin; its own event frame retries after combat
-    -- lint-allow: setscript by Claude: this skin's own event frame, not a target frame
-    events:SetScript("OnEvent", function()
+    local function ResumeFactories()
         if not busy then return end
         busy = false
         if Ready() then
@@ -818,7 +830,14 @@ end, function(S, module)
             end
             module.refresh(); Flush()
         end
-    end)
+    end
+    if ns.OnEvent then
+        ns.OnEvent("PLAYER_REGEN_ENABLED", ResumeFactories) -- lint-allow: combat by Angelos: resume cached factory results
+    else
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("PLAYER_REGEN_ENABLED") -- lint-allow: combat by Angelos: isolated adapter fixtures
+        frame:SetScript("OnEvent", ResumeFactories) -- lint-allow: setscript by Angelos: private event frame
+    end
     if S.OnLooksChanged then S.OnLooksChanged(function()
         if not Ready() then return end
         for _, d in pairs(fonts) do d.paint() end
@@ -845,4 +864,5 @@ end, function(S, module)
     Flush()
 end)
 end
-if ns.RegisterSkinDefinition then ns.RegisterSkinDefinition("OneForAll", DefineSkin) else DefineSkin() end
+local register = ns.DefineSkin or ns.RegisterSkinDefinition
+if register then register("OneForAll", DefineSkin) else DefineSkin() end

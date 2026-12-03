@@ -224,7 +224,7 @@ function ns.AddSkinHelpers(H, S)
     end
     -- A window's round portrait replaced by a square one (player = the player's portrait); returns
     -- the icon. size: its side in pixels (default 28), centred in EUI's 25px title strip when it fits.
-    function H.Portrait(f, player, noAccent, size)
+    function H.Portrait(f, player, size)
         if not H.Allowed(f) or InCombatLockdown and InCombatLockdown() then return end
         local pc = f.PortraitContainer
         local original = pc and pc.portrait or f.Portrait or f.portrait
@@ -247,11 +247,31 @@ function ns.AddSkinHelpers(H, S)
             for _, t in ipairs(H.Regions(pc)) do if t.GetTexture then H.Fade(t) end end
         end
         H.Fade(original)
-        -- Our unmasked texture never inherits PortraitFrameTemplate's round mask. AttachAccent is
-        -- retained as a compatibility no-op; Additional Skinning windows have no top accent line.
-        if not noAccent then ns.AttachAccent(S, f) end
         return entry.icon
     end
+    local BACKDROP_EDGES = {"TopEdge", "BottomEdge", "LeftEdge", "RightEdge", "TopLeftCorner",
+        "TopRightCorner", "BottomLeftCorner", "BottomRightCorner"}
+    -- Style a BackdropTemplate popup in place without adding window motion to its own fade.
+    function H.FloatingPanel(frame)
+        if not H.Allowed(frame) then return end
+        S.Panel(frame)
+        H.Fade(frame.Center)
+        for _, key in ipairs(BACKDROP_EDGES) do H.Fade(frame[key]) end
+    end
+
+    -- Move a Field Guide portrait container in as a unit, preserving its art and home hit target.
+    function H.InsetPortraitContainer(frame)
+        local insetX, insetY = 8, -8
+        local portrait = frame and frame.PortraitContainer
+        if not (portrait and portrait.GetPoint and portrait.GetNumPoints
+            and portrait.ClearAllPoints and portrait.SetPoint) then return end
+        local point, relative, relativePoint, x, y = portrait:GetPoint(1)
+        if portrait:GetNumPoints() == 1 and point == "TOPLEFT" and relative == frame
+            and relativePoint == "TOPLEFT" and x == insetX and y == insetY then return end
+        portrait:ClearAllPoints()
+        portrait:SetPoint("TOPLEFT", frame, "TOPLEFT", insetX, insetY)
+    end
+
     -- A size-grabber's art faded and replaced by a small "+" (force: fade every texture).
     function H.Resize(f, force)
         if not H.Allowed(f) then return end

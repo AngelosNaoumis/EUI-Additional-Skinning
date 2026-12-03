@@ -2,295 +2,302 @@ local ADDON, ns = ...
 ns.VERSION = "2.3.2"
 ns.TITLE = "EUI Additional Skinning"
 ns.modules = {}
+ns.SlashCommands = {}
 
-local CHAT = "|cff0cd29fEUI Additional Skinning:|r "
--- EUI's third-party skin list shows each toggle under this prefix.
-local SKIN_PREFIX = "EUI Additional Skinning - "
+local modulesByID, pendingInstalls, combatLoads = {}, {}, {}
+local characterKey, targetState = nil, {}
+local initializedDB, combatInstalls
 
 function ns.Print(message)
-    DEFAULT_CHAT_FRAME:AddMessage(CHAT .. message)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff0cd29fEUI Additional Skinning:|r " .. message)
 end
-local Print = ns.Print
 
--- The saved settings table: disabled (master switch), skins[id] = false (switched off here),
--- euiWindows/euiBags (EllesmereUI borders), debug (Debug Mode), buttonStyle ("gamemenu"; nil = EllesmereUI windows), buttonStyles[id] (per skin; nil = that default), skinSettings[id]
--- (declarative per-skin values), naowh (the Naowh Forever integration's settings),
--- skinFeatures[id][key] = false (optional skin component off),
--- dumps (Dev.lua).
-local cleanedSavedVariables
-local function RemoveSkinKey(db, tableKey, id)
-    local values = db[tableKey]
+local function Report(entry, problem)
+    geterrorhandler()(ADDON .. " / " .. entry.label .. ": " .. tostring(problem))
+end
+
+local function RemovePreference(db, field, id)
+    local values = db[field]
     if type(values) ~= "table" then return end
     values[id] = nil
-    if next(values) == nil then db[tableKey] = nil end
+    if next(values) == nil then db[field] = nil end
 end
 
-local function CleanSavedVariables(db)
-    if cleanedSavedVariables then return end
-    cleanedSavedVariables = true
-    -- LayerSwap is no longer an integration. Remove only its owned entries, leaving every other
-    -- skin preference intact. The BGE castbar component likewise disappeared when castbars became
-    -- deliberately native again.
-    for _, tableKey in ipairs({"skins", "buttonStyles", "skinFeatures", "skinSettings"}) do
-        RemoveSkinKey(db, tableKey, "LayerSwap")
+local function UpgradeRetiredPreferences(db)
+    for _, field in ipairs({"skins", "buttonStyles", "skinFeatures", "skinSettings"}) do
+        RemovePreference(db, field, "LayerSwap")
     end
-    local features = type(db.skinFeatures) == "table" and db.skinFeatures.BattlegroundEnemiesFixed
-    if type(features) == "table" then
-        features.castbars = nil
-        if next(features) == nil then RemoveSkinKey(db, "skinFeatures", "BattlegroundEnemiesFixed") end
+    local bge = type(db.skinFeatures) == "table" and db.skinFeatures.BattlegroundEnemiesFixed
+    if type(bge) == "table" then
+        bge.castbars = nil
+        if next(bge) == nil then RemovePreference(db, "skinFeatures", "BattlegroundEnemiesFixed") end
     end
     local naowh = type(db.skinSettings) == "table" and db.skinSettings.NaowhForever
     if type(naowh) == "table" then
-        naowh.buttonFontSize, naowh.autoResizeButtonText, naowh.minimumAutoFontSize = nil, nil, nil
-        if next(naowh) == nil then RemoveSkinKey(db, "skinSettings", "NaowhForever") end
+        naowh.buttonFontSize = nil
+        naowh.autoResizeButtonText = nil
+        naowh.minimumAutoFontSize = nil
+        if next(naowh) == nil then RemovePreference(db, "skinSettings", "NaowhForever") end
     end
 end
 
 function ns.DB()
+    if type(EUIAdditionalSkinningDB) ~= "table" then EUIAdditionalSkinningDB = {} end
     local db = EUIAdditionalSkinningDB
-    if type(db) ~= "table" then db = {}; EUIAdditionalSkinningDB = db end
-    CleanSavedVariables(db)
+    if db ~= initializedDB then
+        initializedDB = db
+        UpgradeRetiredPreferences(db)
+    end
     return db
 end
 
-local IsLoaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
--- An addon folder is loaded in this session.
+-- Returns whether a target folder has finished loading in this session.
 function ns.AddOnLoaded(name)
-    return IsLoaded and IsLoaded(name) and true or false
+    local check = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+    return check and check(name) and true or false
 end
 
--- The EllesmereUI window and bag borders (Skins page): "euiWindows" or "euiBags", on unless switched off.
-function ns.EllesmereOption(key)
+-- The optional EllesmereUI Bags outer edge is on by default.
+function ns.BagBordersEnabled()
     local db = EUIAdditionalSkinningDB
-    return not (db and db[key] == false)
+    return not (db and db.euiBags == false)
 end
 
--- Debug Mode (Skins page): the dev commands (/eas dump, probe, perf) work only while it is on. Off by default.
+-- Debug tools are opt-in.
 function ns.DebugMode()
     local db = EUIAdditionalSkinningDB
-    return db and db.debug == true or false
+    return db ~= nil and db.debug == true
 end
 
--- True unless the integration was switched off on this addon's options page.
+-- An unset value follows the default on state.
 function ns.IsSwitchedOn(id)
-    local skins = EUIAdditionalSkinningDB and EUIAdditionalSkinningDB.skins
-    return not (skins and skins[id] == false)
+    local db = EUIAdditionalSkinningDB
+    return not (db and db.skins and db.skins[id] == false)
 end
 
--- Optional parts of a skin are on unless explicitly disabled. Keeping only false values makes
--- older saved-variable tables inherit new components without a migration.
+-- A disabled component stores false, leaving unset components on.
 function ns.SkinFeature(id, key)
-    local features = EUIAdditionalSkinningDB and EUIAdditionalSkinningDB.skinFeatures
-    local skin = features and features[id]
-    return not (skin and skin[key] == false)
+    local db = EUIAdditionalSkinningDB
+    local flags = db and db.skinFeatures and db.skinFeatures[id]
+    return not (flags and flags[key] == false)
 end
 
--- Skinning on overall (no module), or for one module: switched on here and in EUI.
 function ns.IsEnabled(module)
     local db = EUIAdditionalSkinningDB
     if db and db.disabled then return false end
     if not module then return true end
-    if not ns.IsSwitchedOn(module.id) then return false end
-    local S = module.skin
-    return S and (not S.IsEnabled or S.IsEnabled()) or false
+    local facade = module.skin
+    return facade ~= nil and ns.IsSwitchedOn(module.id) and (not facade.IsEnabled or facade.IsEnabled())
 end
 
--------------------------------------------------------------------------------
---  Targets and lazy activation
--------------------------------------------------------------------------------
-local enabledCache, cacheCharacter = {}, nil
--- One of the entry's target addons is enabled for this character (it loads, or will load).
+local function ReadEnabled(name, character, modern)
+    local info = C_AddOns and C_AddOns.GetAddOnInfo or GetAddOnInfo
+    if not info then return false end
+    local ok, folder = pcall(info, name)
+    if not (ok and folder) then return false end
+    local state
+    if modern then state = modern(name, character)
+    elseif GetAddOnEnableState then state = GetAddOnEnableState(character, name) end
+    return (state or 0) > 0
+end
+
+-- The modern add-on API uses character GUIDs. Older hosts use the character name.
 function ns.TargetEnabled(entry)
     local modern = C_AddOns and C_AddOns.GetAddOnEnableState
-    -- The modern AddOn list keys characters by GUID: a name can read as enabled (2) for an addon
-    -- that is disabled on this character. The legacy API takes the name.
     local character
-    if modern then character = UnitGUID and UnitGUID("player")
-    else character = UnitName and UnitName("player") end
-    if not character then return false end -- Resolved again once the player exists.
-    if character ~= cacheCharacter then enabledCache, cacheCharacter = {}, character end
-    for _, target in ipairs(entry.targets) do
-        if enabledCache[target] == nil then
-            local info = C_AddOns and C_AddOns.GetAddOnInfo or GetAddOnInfo
-            local ok, name = pcall(info or function() end, target)
-            local state = 0
-            if ok and name then
-                if modern then state = C_AddOns.GetAddOnEnableState(target, character)
-                elseif GetAddOnEnableState then state = GetAddOnEnableState(character, target) end
-            end
-            enabledCache[target] = (state or 0) > 0
-        end
-        if enabledCache[target] then return true end
+    if modern then
+        if UnitGUID then character = UnitGUID("player") end
+    elseif UnitName then
+        character = UnitName("player")
+    end
+    if not character then return false end
+    if characterKey ~= character then characterKey, targetState = character, {} end
+    for _, name in ipairs(entry.targets) do
+        if targetState[name] == nil then targetState[name] = ReadEnabled(name, character, modern) end
+        if targetState[name] then return true end
     end
     return false
 end
 
--- One of the entry's target addons is loaded in this session.
 function ns.TargetLoaded(entry)
-    for _, target in ipairs(entry.targets) do
-        if ns.AddOnLoaded(target) then return true end
+    for _, name in ipairs(entry.targets) do
+        if ns.AddOnLoaded(name) then return true end
     end
     return false
 end
 
--- Skin loads held back by combat, kept until they load or fail; while there are none the
--- combat-end event does nothing.
-local deferred = {}
-
--- Run the entry's skin factory once every condition holds; it then registers its module.
-function ns.LoadSkin(entry)
-    if entry.loading or entry.loaded or entry.failed or not entry.factory or not entry.skin then return end
-    if not ns.IsEnabled() or not ns.IsSwitchedOn(entry.id) then return end
-    if entry.skin.IsEnabled and not entry.skin.IsEnabled() then return end
-    if not ns.TargetEnabled(entry) or not ns.TargetLoaded(entry) then return end
-    if InCombatLockdown and InCombatLockdown() then deferred[entry] = true; return end
-    entry.loading = true
-    local ok, reason = pcall(entry.factory)
-    entry.loading = false
-    entry.loaded = ok
-    if ok then entry.factory = nil
-    else
-        entry.failed = true
-        geterrorhandler()(ADDON .. " / " .. entry.label .. ": " .. tostring(reason))
+local function StartModule(module)
+    if not ns.IsEnabled(module) then return end
+    local ok, ready = pcall(module.available)
+    if ok and not ready then return end
+    if ok and InCombatLockdown and InCombatLockdown() then
+        combatInstalls = true
+        return
     end
+    pendingInstalls[module] = nil
+    module.attempted = true
+    if ok then ok, ready = pcall(module.install, module.skin, module) end
+    module.active = ok
+    if not ok then Report(module, ready) end
 end
 
--- A skin file hands over its factory; it runs once its target is loaded (ns.LoadSkin).
-function ns.RegisterSkinDefinition(id, factory)
+local function RetryModules()
+    for module in pairs(pendingInstalls) do StartModule(module) end
+end
+
+-- A queued factory stays eligible until the host facade and target are both ready.
+function ns.LoadSkin(entry)
+    if not entry.factory or entry.loading or entry.failed then return end
+    if not ns.IsEnabled(entry) or not ns.TargetEnabled(entry) or not ns.TargetLoaded(entry) then return end
+    if InCombatLockdown and InCombatLockdown() then
+        combatLoads[entry] = true
+        return
+    end
+    entry.loading = true
+    local ok, problem = pcall(entry.factory)
+    entry.loading = nil
+    entry.loaded, entry.failed = ok, not ok
+    combatLoads[entry] = nil
+    if ok then entry.factory = nil else Report(entry, problem) end
+end
+
+-- Store a lazy adapter without running any target-specific code.
+function ns.DefineSkin(id, factory)
     local entry = ns.skinCatalogByID[id]
     if not entry or entry.defined then error("Unknown or duplicate skin definition: " .. tostring(id)) end
+    entry.id = id
     entry.defined, entry.factory = true, factory
     ns.LoadSkin(entry)
 end
+ns.RegisterSkinDefinition = ns.DefineSkin
 
-local function TryModules()
-    for _, module in ipairs(ns.modules) do
-        if not module.attempted and ns.IsEnabled(module) and module.available() then
-            module.attempted = true
-            local ok, err = pcall(module.install, module.skin, module)
-            module.active = ok
-            if not ok then geterrorhandler()(ADDON .. " / " .. module.label .. ": " .. tostring(err)) end
-        end
-    end
+function ns.RegisterModule(id, label, available, install)
+    if modulesByID[id] then error("Duplicate skin module: " .. id) end
+    local entry = ns.skinCatalogByID[id]
+    local module = {id = id, label = label, available = available, install = install, skin = entry and entry.skin}
+    modulesByID[id] = module
+    ns.modules[#ns.modules + 1] = module
+    pendingInstalls[module] = true
+    StartModule(module)
 end
 
--- Each enabled target gets its toggle in EUI's third-party skin list; EUI hands back the S facade.
-local function Register()
-    local EUI = _G.EllesmereUI
-    if not (EUI and EUI.RegisterSkin) then return end
+local function ConnectFacade(entry, facade)
+    if ns.StyledFacade then facade = ns.StyledFacade(facade, entry.id) end
+    entry.skin = facade
+    local module = modulesByID[entry.id]
+    if module then module.skin = facade end
+    if entry.onSkin then entry.onSkin(facade) end
+    ns.LoadSkin(entry)
+    RetryModules()
+end
+
+local function ConnectEligibleTargets()
+    local host = _G.EllesmereUI
+    if not (host and host.RegisterSkin) then return end
     for _, entry in ipairs(ns.skinCatalog) do
         if not entry.registered and ns.TargetEnabled(entry) then
             entry.registered = true
-            EUI.RegisterSkin(SKIN_PREFIX .. entry.label, function(S)
-                -- Every skin's buttons draw the chosen button style (Widgets.lua).
-                if ns.StyledFacade then S = ns.StyledFacade(S, entry.id) end
-                entry.skin = S
-                for _, module in ipairs(ns.modules) do
-                    if module.id == entry.id then module.skin = S end
-                end
-                if entry.onSkin then entry.onSkin(S) end
-                ns.LoadSkin(entry)
-                TryModules()
+            host.RegisterSkin(ns.TITLE .. " - " .. entry.label, function(facade)
+                ConnectFacade(entry, facade)
             end)
         end
     end
 end
 
--- A skin's factory calls this. available() says the target's frames exist; install runs once,
--- with the S facade EUI handed over for its catalog entry.
-function ns.RegisterModule(id, label, available, install)
-    for _, module in ipairs(ns.modules) do
-        if module.id == id then error("Duplicate skin module: " .. id) end
-    end
-    local entry = ns.skinCatalogByID[id]
-    table.insert(ns.modules, {id = id, label = label, available = available, install = install,
-        registered = entry and entry.registered, skin = entry and entry.skin})
-    TryModules()
-end
-
--- Install skins that can install now and refresh the active ones. Switching one on applies here;
--- switching one off needs a reload, since a skin's hooks stay until then.
 function ns.Apply()
     if not ns.IsEnabled() then return end
     for _, entry in ipairs(ns.skinCatalog) do ns.LoadSkin(entry) end
-    TryModules()
+    RetryModules()
     for _, module in ipairs(ns.modules) do
-        if module.active and ns.IsEnabled(module) and module.refresh then module.refresh() end
+        if module.active and module.refresh and ns.IsEnabled(module) then module.refresh() end
     end
 end
 
-local events = CreateFrame("Frame")
-events:RegisterEvent("ADDON_LOADED")
-events:RegisterEvent("PLAYER_LOGIN")
--- A skin deferred by combat activates when it ends.
-events:RegisterEvent("PLAYER_REGEN_ENABLED")
-events:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_REGEN_ENABLED" then
-        if ns.FlushButtonTypography then ns.FlushButtonTypography() end
-        for _, module in ipairs(ns.modules) do
-            if module.combatDeferred and module.refresh and ns.IsEnabled(module) then
-                module.combatDeferred = nil
-                local callback = module.flushCombatDeferred or module.refresh
-                local ok, err = pcall(callback)
-                if not ok then geterrorhandler()(ADDON .. " / " .. module.label .. ": " .. tostring(err)) end
-            end
-        end
-        if next(deferred) == nil then return end
-    end
-    ns.DB()
-    if event == "PLAYER_LOGIN" then
-        if not (_G.EllesmereUI and _G.EllesmereUI.RegisterSkin) then
-            Print("Skin API unavailable. Update EllesmereUI.")
-        end
-    end
-    Register()
-    for _, entry in ipairs(ns.skinCatalog) do ns.LoadSkin(entry) end
-    TryModules()
-    for entry in pairs(deferred) do
-        if entry.loaded or entry.failed then deferred[entry] = nil end
+-- Shared event delivery. Newly attached listeners begin with the next delivery.
+local frame, listeners = CreateFrame("Frame"), {}
+frame:SetScript("OnEvent", function(_, event, ...)
+    local list = listeners[event]
+    if not list then return end
+    for index = 1, #list do
+        local ok, problem = pcall(list[index], event, ...)
+        if not ok then geterrorhandler()(ADDON .. " / " .. event .. ": " .. tostring(problem)) end
     end
 end)
 
--------------------------------------------------------------------------------
---  Status and commands
--------------------------------------------------------------------------------
--- One phrase for a catalog entry's state, as /eas and the options page show it.
+function ns.OnEvent(event, callback)
+    local list = listeners[event]
+    if not list then
+        list = {}
+        listeners[event] = list
+        frame:RegisterEvent(event)
+    end
+    list[#list + 1] = callback
+end
+
+local function LoadTargets(event)
+    ns.DB()
+    if event == "PLAYER_LOGIN" and not (_G.EllesmereUI and _G.EllesmereUI.RegisterSkin) then
+        ns.Print("Skin API unavailable. Update EllesmereUI.")
+    end
+    ConnectEligibleTargets()
+    for _, entry in ipairs(ns.skinCatalog) do ns.LoadSkin(entry) end
+    RetryModules()
+end
+
+ns.OnEvent("ADDON_LOADED", LoadTargets)
+ns.OnEvent("PLAYER_LOGIN", LoadTargets)
+ns.OnEvent("PLAYER_REGEN_ENABLED", function()
+    if ns.FlushButtonTypography then ns.FlushButtonTypography() end
+    for _, module in ipairs(ns.modules) do
+        if module.combatDeferred and module.refresh and ns.IsEnabled(module) then
+            module.combatDeferred = nil
+            local ok, problem = pcall(module.flushCombatDeferred or module.refresh)
+            if not ok then Report(module, problem) end
+        end
+    end
+    if not (combatInstalls or next(combatLoads)) then return end
+    combatInstalls = nil
+    for entry in pairs(combatLoads) do ns.LoadSkin(entry) end
+    RetryModules()
+end)
+
 function ns.Status(entry)
     if not ns.IsSwitchedOn(entry.id) then return "switched off" end
     if entry.failed then return "failed to load (error reported)" end
-    local module
-    for _, m in ipairs(ns.modules) do if m.id == entry.id then module = m end end
+    local module = modulesByID[entry.id]
     if module and module.attempted and not module.active then return "failed to install (error reported)" end
     if (module and module.active and ns.IsEnabled(module)) or (entry.active and entry.active()) then return "active" end
     if not ns.TargetLoaded(entry) then return "addon not enabled" end
     return "inactive (off in EUI's Window Skins page)"
 end
 
--- Extra subcommands (Options.lua, Dev.lua): ns.SlashCommands[name] = function(argument, Print).
--- Naowh Forever has its own command, /easnf (Integrations/NaowhForever/Runtime.lua).
-ns.SlashCommands = ns.SlashCommands or {}
-local HELP = "/eas options, on, off, refresh, euiwindows, euibags; /easnf for Naowh Forever"
-local DEBUG_HELP = "Debug Mode: /eas dump <frame|mouse|clear>, probe <frame|mouse>, perf [off|reset]"
+local function SetMaster(on)
+    ns.DB().disabled = not on or nil
+    if on then ns.Apply() end
+    ns.Print((on and "Enabled." or "Disabled.") .. " Run /reload for a clean result.")
+end
+
+local function ShowStatus()
+    ns.Print("v" .. ns.VERSION .. " | /eas options, on, off, refresh, euibags; /easnf for Naowh Forever")
+    if ns.DebugMode() then ns.Print("Debug Mode: /eas dump <frame|mouse|clear>, probe <frame|mouse>, perf [off|reset]") end
+    if not ns.IsEnabled() then ns.Print("Skinning disabled. Enable it and run /reload.") end
+    for _, entry in ipairs(ns.skinCatalog) do ns.Print(entry.label .. ": " .. ns.Status(entry)) end
+end
 
 SLASH_EUIADDITIONALSKINNING1 = "/eas"
 SlashCmdList.EUIADDITIONALSKINNING = function(message)
-    local command, argument = (message or ""):match("^%s*(%S*)%s*(.-)%s*$")
-    command = command:lower()
-    local db = ns.DB()
-    if ns.SlashCommands[command] then
-        ns.SlashCommands[command](argument ~= "" and argument or nil, Print)
-    elseif command == "off" or command == "on" then
-        db.disabled = command == "off" or nil
-        if command == "on" then ns.Apply() end
-        Print((command == "off" and "Disabled." or "Enabled.") .. " Run /reload for a clean result.")
-    elseif command == "refresh" then
-        if not ns.IsEnabled() then return Print("Skins are inactive. Enable skinning and run /reload.") end
+    local name, argument = (message or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    name = name:lower()
+    local command = ns.SlashCommands[name]
+    if command then
+        command(argument ~= "" and argument or nil, ns.Print)
+    elseif name == "on" or name == "off" then
+        SetMaster(name == "on")
+    elseif name == "refresh" then
+        if not ns.IsEnabled() then return ns.Print("Skins are inactive. Enable skinning and run /reload.") end
         ns.Apply()
-        Print("Refresh requested.")
+        ns.Print("Refresh requested.")
     else
-        Print("v" .. ns.VERSION .. " | " .. HELP)
-        if ns.DebugMode() then Print(DEBUG_HELP) end
-        if db.disabled then Print("Skinning disabled. Enable it and run /reload.") end
-        for _, entry in ipairs(ns.skinCatalog) do Print(entry.label .. ": " .. ns.Status(entry)) end
+        ShowStatus()
     end
 end

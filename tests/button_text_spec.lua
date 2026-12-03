@@ -5,7 +5,7 @@ EUIAdditionalSkinningDB = {skinSettings = {Attune = {
     buttonTextWrapping = 'disabled',
 }, ForeverDungeonJournal = {autoResizeButtonText = true, buttonTextWrapping = 'enabled'}}}
 local ns = T.Load()
-local S = ns.StyledFacade(T.S, 'Altoholic')
+local S = ns.StyledFacade(T.S, 'HuntersFieldGuide')
 local AutoS = ns.StyledFacade(T.S, 'Attune')
 local WrappingAutoS = ns.StyledFacade(T.S, 'ForeverDungeonJournal')
 
@@ -58,17 +58,17 @@ ns.SetDisableButtonTextWrapping(true); ns.RefreshButtonTypography()
 assert(not fixedDefaultLabel:GetWordWrap() and fixedDefaultLabel:GetMaxLines() == 1
     and disabledMeasurements == 0 and not fittedButtons[fixedDefault],
     'wrapping disable entered the fitting engine or failed in fixed mode')
-ns.SetButtonTextWrappingSelection('Altoholic', 'enabled'); ns.RefreshButtonTypography('Altoholic')
+ns.SetButtonTextWrappingSelection('HuntersFieldGuide', 'enabled'); ns.RefreshButtonTypography('HuntersFieldGuide')
 assert(fixedDefaultLabel:GetWordWrap() and fixedDefaultLabel:GetMaxLines() == 0,
     'per-skin Enabled did not restore the captured native layout')
-ns.SetButtonTextWrappingSelection('Altoholic', 'default'); ns.SetDisableButtonTextWrapping(false)
-ns.RefreshButtonTypography('Altoholic')
+ns.SetButtonTextWrappingSelection('HuntersFieldGuide', 'default'); ns.SetDisableButtonTextWrapping(false)
+ns.RefreshButtonTypography('HuntersFieldGuide')
 fixedDefaultLabel:SetText('A different and much longer localized label')
 fixedDefault:SetSize(45, 18); fixedDefault:Hide(); fixedDefault:Show(); S.Button(fixedDefault)
 assert(disabledMeasurements == 0 and select(2, fixedDefaultLabel:GetFont()) == 8
     and not fittedButtons[fixedDefault],
     'Auto Resize OFF measured, fitted or allocated state after text/size/show/reapply changes')
-assert(not ns.AutoResizeButtonText('Altoholic') and ns.ButtonFontSelection('Altoholic') == 'default'
+assert(not ns.AutoResizeButtonText('HuntersFieldGuide') and ns.ButtonFontSelection('HuntersFieldGuide') == 'default'
     and ns.DefaultButtonFontSize() == 8
     and ns.MinimumAutoFontSize('ButtonTextTest') == 8, 'typography defaults are wrong')
 
@@ -233,5 +233,19 @@ assert(select(2, protectedLabel:GetFont()) == 12, 'protected button font changed
 T.combat = false
 T.Fire('PLAYER_REGEN_ENABLED')
 assert(select(2, protectedLabel:GetFont()) == 10, 'protected button font was not deferred to combat end')
+
+-- The border opt-out keeps the host face and suppresses just its decorative edge.
+local tab, tabLabel = Button('Main tab', 100)
+local edge = T.Frame('Frame', tab)
+ns.GetNativeWindowEngine = function()
+    return {ButtonBorder = function(button) if button == tab then return edge end end}
+end
+ns.SkipButtonBorder(tab)
+tabLabel:SetTextColor(0.1, 0.1, 0.1, 0.2)
+FixedS.Button(tab)
+assert(tab.skin.Button and edge:GetAlpha() == 0 and tabLabel.textColor[1] >= 0.75
+    and tabLabel.textColor[4] == 1, 'borderless tab lost its face or its dim label was not corrected')
+tabLabel:SetTextColor(0.1, 0.1, 0.1, 0)
+assert(tabLabel.textColor[4] == 0, 'an intentionally hidden label was revealed')
 
 print('PASS: global/default/explicit/native typography, reload-stable fitting, original cap and idempotence')

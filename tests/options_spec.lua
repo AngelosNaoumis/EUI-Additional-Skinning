@@ -5,7 +5,18 @@ local plugin, popups, opened, refreshes = nil, {}, nil, 0
 EllesmereUI.RegisterPlugin = function(id, spec) plugin = {id = id, spec = spec}; return true end
 EllesmereUI.OpenPlugin = function(id) opened = id; return true end
 EllesmereUI.ShowConfirmPopup = function(_, opts) popups[#popups + 1] = opts end
-EllesmereUI.RefreshPage = function() refreshes = refreshes + 1 end
+local moduleKey = 'plugin:' .. T.ADDON .. ':Skins'
+local activeModule, invalidated = moduleKey, nil
+EllesmereUI.GetPluginModuleKey = function(id, key)
+    assert(id == T.ADDON and key == 'Skins')
+    return moduleKey
+end
+EllesmereUI.GetActiveModule = function() return activeModule end
+EllesmereUI.InvalidateModulePageCache = function(_, key) invalidated = key end
+EllesmereUI.RefreshPage = function(_, force)
+    assert(not force, 'settings refresh rebuilt the page')
+    refreshes = refreshes + 1
+end
 -- Records each row's configs, as EUI's widget factory would build them.
 local rows, cogs = {}, {}
 local function Record(_, _, _, left, right)
@@ -137,20 +148,20 @@ for _, entry in ipairs(ns.skinCatalog) do
         assert(row and row.get() == 'default', entry.label .. ' has no popup button style set to Default')
     else assert(not row, entry.label .. ' exposes a meaningless button style') end
 end
-local altoPopup = CogRows('Altoholic')
-local altoRow = altoPopup['Button Style']
-assert(not altoRow.disabled, 'popup settings are locked while the target is absent')
-local alto = T.Frame('Button', T.Frame('Frame')); ffd[alto] = {bg = T.Texture(alto, 'BACKGROUND')}
-ns.StyledFacade(T.S, 'Altoholic').Button(alto)
-assert(alto.children[1] and alto.children[1].shown, 'Altoholic button not in the default (Game Menu) style')
-altoRow.set('window'); T.Flush()
-assert(EUIAdditionalSkinningDB.buttonStyles.Altoholic == 'window' and altoRow.get() == 'window', 'per-skin choice not saved')
-assert(not alto.children[1].shown and ffd[alto].bg.alpha == 1, 'per-skin choice not applied live')
+local sackPopup = CogRows('BugSack')
+local sackRow = sackPopup['Button Style']
+assert(not sackRow.disabled, 'popup settings are locked while the target is absent')
+local sack = T.Frame('Button', T.Frame('Frame')); ffd[sack] = {bg = T.Texture(sack, 'BACKGROUND')}
+ns.StyledFacade(T.S, 'BugSack').Button(sack)
+assert(sack.children[1] and sack.children[1].shown, 'BugSack button not in the default (Game Menu) style')
+sackRow.set('window'); T.Flush()
+assert(EUIAdditionalSkinningDB.buttonStyles.BugSack == 'window' and sackRow.get() == 'window', 'per-skin choice not saved')
+assert(not sack.children[1].shown and ffd[sack].bg.alpha == 1, 'per-skin choice not applied live')
 assert(inset.shown and ffd[btn].bg.alpha == 0, 'one skin\'s choice changed another skin\'s buttons')
 styleRow.setValue('window'); styleRow.setValue('gamemenu'); T.Flush()
-assert(not alto.children[1].shown, 'the default overrode a skin\'s own choice')
-altoRow.set('default'); T.Flush()
-assert(EUIAdditionalSkinningDB.buttonStyles == nil and alto.children[1].shown, '"Default" did not hand the skin back to the default')
+assert(not sack.children[1].shown, 'the default overrode a skin\'s own choice')
+sackRow.set('default'); T.Flush()
+assert(EUIAdditionalSkinningDB.buttonStyles == nil and sack.children[1].shown, '"Default" did not hand the skin back to the default')
 EllesmereUI._applyBlizzardConfiguredBorder = nil
 local plain = T.Frame('Button', T.Frame('Frame')); ffd[plain] = {bg = T.Texture(plain, 'BACKGROUND')}
 facade.Button(plain)
@@ -251,9 +262,9 @@ assert(#popups == bgePopups + 2 and refreshes == bgeRefreshes + 2,
 
 -- Typography is isolated per applicable skin. Default inherits the global value, native and
 -- explicit options remain independent, and auto-resize is reload-gated.
-local altoTypography = CogRows('Altoholic')
+local sackTypography = CogRows('BugSack')
 local attuneTypography = CogRows('Attune')
-for _, popup in ipairs({altoTypography, attuneTypography}) do
+for _, popup in ipairs({sackTypography, attuneTypography}) do
     assert(popup['Button Font Size'].get() == 'default' and not popup['Auto Resize Button Text'].get()
         and popup['Button Text Wrapping'].get() == 'default'
         and popup['Minimum Auto Font Size'].get() == 8, 'typography defaults are wrong')
@@ -261,17 +272,17 @@ for _, popup in ipairs({altoTypography, attuneTypography}) do
     assert(popup['Minimum Auto Font Size'].disabled(), 'minimum size is enabled while auto resize is off')
 end
 local typographyPopups = #popups
-altoTypography['Button Font Size'].set(11)
-altoTypography['Button Text Wrapping'].set('disabled')
-altoTypography['Auto Resize Button Text'].set(true)
-altoTypography['Minimum Auto Font Size'].set(6)
+sackTypography['Button Font Size'].set(11)
+sackTypography['Button Text Wrapping'].set('disabled')
+sackTypography['Auto Resize Button Text'].set(true)
+sackTypography['Minimum Auto Font Size'].set(6)
 T.Flush()
-assert(ns.ButtonFontSelection('Altoholic') == 11 and ns.ConfiguredAutoResizeButtonText('Altoholic')
-    and not ns.AutoResizeButtonText('Altoholic') and ns.ButtonTextWrappingDisabled('Altoholic')
-    and ns.MinimumAutoFontSize('Altoholic') == 6, 'Altoholic typography did not persist')
+assert(ns.ButtonFontSelection('BugSack') == 11 and ns.ConfiguredAutoResizeButtonText('BugSack')
+    and not ns.AutoResizeButtonText('BugSack') and ns.ButtonTextWrappingDisabled('BugSack')
+    and ns.MinimumAutoFontSize('BugSack') == 6, 'BugSack typography did not persist')
 assert(ns.ButtonFontSelection('Attune') == 'default' and not ns.AutoResizeButtonText('Attune'),
     'one skin typography changed another')
-assert(altoTypography['Button Font Size'].disabled() and not altoTypography['Minimum Auto Font Size'].disabled()
+assert(sackTypography['Button Font Size'].disabled() and not sackTypography['Minimum Auto Font Size'].disabled()
     and #popups == typographyPopups + 1 and popups[#popups].confirmText == 'Reload UI',
     'auto-resize did not preserve pending state or request the required reload')
 assert(not CogRows('DeadlyBossMods')['Button Font Size'], 'buttonless DBM exposes typography controls')
@@ -279,6 +290,13 @@ local naowhTypography = CogRows('NaowhForever')
 assert(not naowhTypography['Button Font Size'] and not naowhTypography['Auto Resize Button Text']
     and not naowhTypography['Button Text Wrapping'] and not naowhTypography['Minimum Auto Font Size'],
     'Naowh exposes shared typography controls')
+
+-- Changes made through another entry point invalidate this plugin's cached page only.
+local earlierRefreshes = refreshes
+activeModule = 'another-module'
+ns.RequestSettingReload('button styling')
+assert(refreshes == earlierRefreshes and invalidated == moduleKey,
+    'settings changes refreshed another module or left the plugin page cached')
 
 SlashCmdList.EUIADDITIONALSKINNING('options')
 assert(opened == T.ADDON, '/eas options does not open the page')

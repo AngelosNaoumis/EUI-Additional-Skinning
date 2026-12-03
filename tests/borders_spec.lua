@@ -43,6 +43,22 @@ assert(not colours[second], 'one border tint leaked into another border owner')
 assert(ns.SetConfiguredBorderColor(first) and colours[first][1] == 0 and colours[first][2] == 0,
     'configured normal border colour was not restored')
 
+local seam = T.Frame('Frame')
+assert(ns.ApplyConfiguredDividerV(seam))
+local divider = seam.regions[1]
+local hideCalls = {}
+EllesmereUI.HideBorderStyle = function(frame) hideCalls[frame] = true end
+style.r, style.g, style.b = 0.3, 0.6, 0.9
+ns.RefreshConfiguredBorders()
+assert(applied[first] == 3 and applied[second] == 2 and divider.color[1] == 0.3
+    and divider.color[2] == 0.6, 'existing shared outlines or seams kept the old color')
+style.size = 0
+ns.RefreshConfiguredBorders()
+assert(hideCalls[first] and hideCalls[second] and not divider:IsVisible(), 'clearing a style left old decorations')
+style.size = 2
+ns.RefreshConfiguredBorders()
+assert(applied[first] == 4 and #seam.regions == 1 and divider:IsVisible(), 'restoring a style lost its existing layers')
+
 ns.Naowh = nil
 local third = T.Frame('Frame')
 assert(ns.ApplyConfiguredBorder(third) and applied[third] == 1,

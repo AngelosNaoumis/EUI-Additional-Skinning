@@ -6,7 +6,7 @@
 
 The ForeverDungeonJournal addon's journal, settings, notice, loot filter, favourites and bug-report windows: soft shells, flat tabs and controls, its own palette for headings, cached font writes.
 
-Not installed on Forever: mock-tested only.
+Inspected against the installed Forever Dungeon Journal 3.0.0 source. In-game visuals remain unchecked.
 
 ## Frame map
 
@@ -17,6 +17,8 @@ Not installed on Forever: mock-tested only.
 | Windows | `ForeverDungeonJournalSettings`, `...Notice`, `...OptionsPanel` (controls only), `...LootFilter`, `...LootFilterResults`, `...Favourites`, `...FavouriteContextMenu` |
 
 ## Decisions
+
+- The settings cog and the WoW logo keep their native icon, hover and actions. Generic icon squaring skips these two controls.
 
 - Fonts are cached per FontString and rewritten only when the font, size or flags changed.
 - The Blizzard Settings category is embedded, so only its controls are styled.

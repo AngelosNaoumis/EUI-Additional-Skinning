@@ -10,7 +10,7 @@ Skins Auctionator inside the auction house so it reads as part of EUI's own auct
 
 | Auction house | Look |
 | --- | --- |
-| Modern (`AuctionHouseFrame`) | Matches EUI's pack: bordered controls, Auctionator's tabs in the native tab row, washed results tables, gold form labels. |
+| Modern (`AuctionHouseFrame`) | Matches EUI's pack: bordered controls, one EllesmereUI backdrop, Auctionator's tabs in the native tab row, gold form labels. |
 | Legacy (`AuctionFrame`) | The softer, borderless style: Auctionator panels get their own shells and soft panels. |
 | Either, under the Blizzard or Classic look | Stock. EUI leaves the auction house on Blizzard art, so Auctionator does too. |
 
@@ -28,7 +28,7 @@ It loads lazily once Auctionator is enabled and loaded.
 | Selling price tabs | Container with `CurrentPricesTab`, `PriceHistoryTab`, `YourHistoryTab`; table `CurrentPricesListing` |
 | Shopping | `SearchOptions` (`SearchString`), `ContainerTabs` (`ListsTab`, `RecentsTab`), `ListsContainer`, `NewListButton`, `ImportButton`, `ExportButton` |
 | Refresh buttons | Keyed `RefreshButton`, or icon-only buttons directly on Cancelling, the sale form and the two buy views |
-| Bag items | Buttons with `Icon` plus `IconBorder`, `EmptySlot` or `IconSelectedHighlight` |
+| Bag items | Standard item slots use `S.ItemButton`. Custom buttons with `IconBorder`, `EmptySlot` or `IconSelectedHighlight` keep their existing styling. |
 | Option widgets | Frames with `DropDown` (arrow on a child button) and `ResetButton` (`.texture`) |
 | Popups | `AuctionatorShoppingTabItemFrame` (Extended Search Options), export/import/item history dialogs, numbered `AuctionatorDialog<n>` |
 | Elsewhere | `AuctionatorConfig*Frame` options panels; crafting price frames on the profession windows |
@@ -41,28 +41,26 @@ Under `off` or `blizzard` the skin does nothing. This global sits outside the `S
 call is guarded. Switching away from a skinned style needs a reload, as with EUI's own skins.
 
 **Controls.** On the modern auction house the `style` proxy hands out EUI's bordered primitives,
-matching the pack's buttons and inputs. On `AuctionFrame` it hands out `ns.CreateSoftSkin`'s
-borderless ones. `S.SortHeaderBar` is routed to the skin's own `Headers`.
+matching the pack's buttons and inputs. On `AuctionFrame` it uses `ns.CreateSoftSkin` with native controls and honors the adapter's
+explicit border options on current EllesmereUI. Standard modern lists use the
+public `S.SortHeaderBar` primitive.
 
 **Tab row.**
 - Auctionator's tabs are chained after the last Blizzard tab, one physical pixel apart and 2px
   shorter, as the pack's tab rows are.
-- Selection comes from `tab.frameRef:IsShown()`.
-- Opening an Auctionator tab clears the auction house display mode, and the pack's own tab sync
-  skips that case. So while an Auctionator tab is active, the Blizzard tabs are forced unselected.
-
-**Zone seams.** The pack draws two full-width 1px seams, placed for Blizzard's views, on an unnamed
-child of `AuctionHouseFrame` that the facade doesn't expose. The skin finds it by shape (unnamed,
-two thin textures, two sub-frames) and lowers its alpha while an Auctionator tab is open. If EUI
-changes that frame, nothing is found and the seams simply stay.
+- The visible `tab.frameRef` lights one Auctionator tab. The native pack skips its selection
+  update while the native display mode is unset, so the adapter uses `S.SetTabSelection` to clear
+  the stale native highlight. EllesmereUI selects the native tab when the player returns to it.
 
 **Panels and tables.**
-- Tab panels inside the skinned window get no shell (`ContentMode`); a second shell darkened them
-  against Blizzard's panels.
-- Insets are stripped (`H.Strip`).
-- Each results table washes its own `ScrollArea` (`H.Wash`), and its header strip spans that same
-  area, so wash, seams and header share corners. The header row itself can start outside the list
-  and the window. EUI's fixed 24px `SortHeaderBar` hung into the first row.
+- Auctionator's tab panels and results areas expose the auction house's own backdrop. Insets
+  are stripped (`H.Strip`), leaving headers, list rows and their hover and selection states.
+- The native pack's zone layer draws the split, including its wash and rules. The adapter fades
+  only that layer while an Auctionator panel is visible and restores its previous alpha on return.
+- Standard modern lists use `S.SortHeaderBar` when the scroll area follows the list's width and
+  the header is deep enough for the native strip. The strip is reapplied when the layout changes
+  or a new column arrives. Resizing can switch between the native and fitted strips without
+  showing both. Offset and short headers use a strip fitted to their own scroll area.
 - Rows use the pack's white hover (0.1) and selection (0.15) washes and are restyled per
   `ScrollBox:Update` (`H.Pooled`).
 
@@ -109,9 +107,20 @@ plainly on the window, like the Auctionator (Info) tab.
 `benchmarks/auctionator.lua` (about 650 frames, Selling open): about 2.3 ms and 80 KiB per warm
 refresh on the Lua 5.4 host.
 
+## In-game check
+
+- [ ] Open and resize a modern Auctionator results list. Check the header, hover and first row
+  at the same width, including after switching tabs and adding or removing columns.
+- [ ] Switch from Auctions through Shopping, Selling, Cancelling and Auctionator Info, then back
+  through Buy, Sell and Auctions. Check for one active tab and a continuous backdrop on the four
+  Auctionator tabs. Verify the native pane dividers return on each built-in tab.
+- [ ] Check the selling price table with its offset scroll area and the legacy auction house.
+
 ## Known limits
 
-- The zone seams depend on the shape of a private EUI frame (see above).
+- The zone layer and detection of already-skinned native tabs use guarded window-engine state.
+- The adaptive sort-header layout uses guarded engine texture access on Auctionator headers.
+  The public sort-header primitive does not provide handles to its textures.
 - Measured fixes (copper gap, tab alignment, search gap) are decided once per frame and are not
   re-measured if Auctionator rebuilds its layout mid-session.
 - Refresh detection is decided the first time a button is seen.

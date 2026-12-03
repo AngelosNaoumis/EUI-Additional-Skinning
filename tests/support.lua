@@ -64,6 +64,7 @@ function Texture:GetAtlas() return self.atlas end
 function Texture:SetAtlas(atlas) self.atlas = atlas end
 function Texture:SetColorTexture(...) self.color = {...} end
 function Texture:SetVertexColor(...) self.vertex = {...} end
+function Texture:SetGradient(...) self.gradient = {...} end
 function Texture:GetVertexColor() return table.unpack(self.vertex or {1, 1, 1, 1}) end
 function Texture:SetDesaturated(v) self.desaturated = v end
 function Texture:GetAlpha() return self.alpha end

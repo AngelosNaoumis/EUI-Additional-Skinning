@@ -30,7 +30,7 @@ for level = 1, 8 do _G['DropDownList' .. level] = setmetatable({shown = level ==
 ToggleDropDownMenu = function() end
 UIDropDownMenu_AddButton = function() end
 
-local ns = {IsEnabled = function() return true end, AttachAccent = function() end}
+local ns = {IsEnabled = function() return true end}
 assert(loadfile(root .. '/Menus.lua'))('EUIAdditionalSkinning', ns)
 local function Workload()
     reads = 0

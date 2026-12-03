@@ -4,7 +4,7 @@
 
 GearQuest's quest-log-style window in EllesmereUI's look, the way EllesmereUI treats Blizzard's
 quest log: the shell replaces the window art, the parchment goes and the dark "ink" text becomes
-light, gold metal edges become thin grey lines, and the controls are EllesmereUI's. Item icons,
+light, gold metal edges use EllesmereUI panel borders, and the controls are EllesmereUI's. Item icons,
 rarity colours, comparison numbers and GearQuest's own rows and tabs are left as drawn.
 
 Built from GearQuest Forever 1.2.0's source (installed copy). **Not yet checked in game.**
@@ -45,7 +45,7 @@ Built from GearQuest Forever 1.2.0's source (installed copy). **Not yet checked 
   Rarity, class and gold text is bright and never touched.
 - **Rows and tabs** carry selection, quality and state in their own fills; the generic button
   style would box them and hide that, so the skin leaves them.
-- **The X** is styled as a close button before the generic pass (the Altoholic lesson).
+- **The X** is styled as a close button before the generic pass.
 - **Portrait:** the 61px original container and separate guide hit/glow move from `(-6, 7)` to
   `(8, -8)`, entirely inside the shell. The guide bubble receives the same scaled offset when it
   opens and after the window is dragged, so the tail still points to the portrait. No artwork or

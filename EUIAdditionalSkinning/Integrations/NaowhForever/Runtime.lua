@@ -30,6 +30,7 @@ local PERCENT = 100
 -- Naowh's own steps for the derived colours (Core.lua: ACCENT_SOFT_STEP, GREY_STEP).
 local ACCENT_SOFT_STEP, GREY_STEP = 0.33, 0.03
 local WHITE = { r = 1, g = 1, b = 1 }
+local MUTED_TEXT_ALPHA = 0.53
 
 local db, ns
 local installed, foreverSkinSeen, painted, naowhFirst
@@ -57,36 +58,39 @@ local function Lighten(c, amount)
     return Blend(c, WHITE, amount)
 end
 
+local skin -- the public EllesmereUI facade, once dispatched
+local windowControls, RefreshAccentBorders
+local itemPlates = setmetatable({}, {__mode = "k"})
+
 local function Accent()
-    local E = _G.EllesmereUI
-    if E.ResolveActiveAccent then
-        local ok, r, g, b = pcall(E.ResolveActiveAccent)
-        if ok and r and g and b then return Rgb(r, g, b) end
+    if skin and skin.GetAccentColor then
+        local r, g, b = skin.GetAccentColor()
+        if r and g and b then return Rgb(r, g, b) end
     end
-    local c = E.ELLESMERE_GREEN
-    if c and c.r then return Rgb(c.r, c.g, c.b) end
-    return Rgb(E.DEFAULT_ACCENT_R or 12 / 255, E.DEFAULT_ACCENT_G or 210 / 255, E.DEFAULT_ACCENT_B or 157 / 255)
+    return Rgb(12 / 255, 210 / 255, 157 / 255)
+end
+
+local function PanelColor()
+    if skin and skin.GetPanelColor then
+        local r, g, b = skin.GetPanelColor()
+        if r and g and b then return Rgb(r, g, b) end
+    end
+    return Rgb(0.069, 0.058, 0.047)
 end
 
 local function Palette()
-    local E = _G.EllesmereUI
-    local bg = E.DARK_BG and Rgb(E.DARK_BG.r, E.DARK_BG.g, E.DARK_BG.b) or Rgb(0.069, 0.058, 0.047)
-    local panel = Rgb(E.BTN_BG_R or 0.089, E.BTN_BG_G or 0.080, E.BTN_BG_B or 0.072)
-    local edge = Rgb(E.BORDER_R or 1, E.BORDER_G or 1, E.BORDER_B or 1)
-    local fg = Rgb(E.TEXT_WHITE_R or 1, E.TEXT_WHITE_G or 1, E.TEXT_WHITE_B or 1)
-    local dim = Rgb(E.TEXT_DIM_R or 1, E.TEXT_DIM_G or 1, E.TEXT_DIM_B or 1)
-    local accent = Accent()
-    local line = Blend(bg, edge, db.borderAlpha / PERCENT)
+    local bg, accent = PanelColor(), Accent()
+    local line = Blend(bg, WHITE, db.borderAlpha / PERCENT)
     return {
         bg = bg,
-        panel = panel,
+        panel = bg,
         line = line,
-        fg = fg,
-        muted = Blend(bg, dim, E.TEXT_DIM_A or 0.53),
+        fg = WHITE,
+        muted = Blend(bg, WHITE, MUTED_TEXT_ALPHA),
         accent = accent,
         accentSoft = Lighten(accent, ACCENT_SOFT_STEP),
         grey = Lighten(line, GREY_STEP),
-        buttonRest = Blend(bg, edge, db.buttonBorderAlpha / PERCENT),
+        buttonRest = Blend(bg, WHITE, db.buttonBorderAlpha / PERCENT),
     }
 end
 
@@ -98,7 +102,7 @@ local function Set(t, c)
 end
 
 local function Skinned()
-    return ns and not ns.foreverSkin
+    return ns and skin and NS.Live() and (not skin.IsEnabled or skin.IsEnabled()) and not ns.foreverSkin
 end
 
 -- Blizzard aura containers can hand addon code restricted/forbidden buttons. Reading basic
@@ -107,18 +111,29 @@ end
 local AccessibleFrame = NS.Utils.IsAccessibleFrame
 
 local function Paint()
-    if not ns then return end
+    if not ns or not skin or not NS.Live() or (skin.IsEnabled and not skin.IsEnabled()) then return end
     if ns.foreverSkin then
         foreverSkinSeen = true
         return
     end
     if not db.useColors then return end
     local colours = Palette()
+    local accent = ns.THEME.accent
+    local accentChanged = accent and (accent.r ~= colours.accent.r or accent.g ~= colours.accent.g or accent.b ~= colours.accent.b)
     for key, c in pairs(colours) do
         local t = ns.THEME[key]
         if type(t) == "table" then Set(t, c) end
     end
     Set(BUTTON_REST, colours.buttonRest)
+    windowControls.RefreshPalette(ns.THEME)
+    if accentChanged and RefreshAccentBorders then RefreshAccentBorders() end
+    for plate, color in pairs(itemPlates) do
+        local bg = colours.bg
+        if color.r ~= bg.r or color.g ~= bg.g or color.b ~= bg.b then
+            plate:SetColorTexture(bg.r, bg.g, bg.b, ITEM_PLATE_ALPHA)
+            Set(color, bg)
+        end
+    end
     painted = true
 end
 
@@ -136,12 +151,27 @@ end
 -------------------------------------------------------------------------------
 local MIN_W, MIN_H = 160, 100
 local SIZE_SLACK = 2
-local skin                                        -- the S facade, once EllesmereUI hands it over
 local outlines = setmetatable({}, { __mode = "k" }) -- frame -> its black outline (ns.Border result)
 local seen = setmetatable({}, { __mode = "k" })     -- frame -> true once watched
 local shelled = setmetatable({}, { __mode = "k" })  -- frame -> shell host
-local shellHosts = setmetatable({}, { __mode = "k" }) -- our own shell hosts (Naowh windows), not EllesmereUI's
 local shellCount = 0
+local function CreateShellHost(frame)
+    local host = CreateFrame("Frame", nil, frame)
+    host:SetAllPoints(frame)
+    host:EnableMouse(false)
+    local function Level() host:SetFrameLevel(frame:GetFrameLevel()) end
+    Level()
+    hooksecurefunc(frame, "SetFrameLevel", Level)
+    A.OwnFrames[host] = true
+    return host
+end
+
+local nativeBackdrops = NS.CreateWindowBackdrops(function() return NS.Live() and Skinned() end, CreateShellHost)
+windowControls = NS.CreateWindowControls(function()
+    if db.useShell and Skinned() then
+        return skin
+    end
+end)
 -- Why frames were passed over, for /easnf debug.
 local stats = { watched = 0, notTop = 0, small = 0, waiting = 0 }
 local lastError
@@ -178,26 +208,36 @@ local function FadeOwnBackground(frame, w, h)
     FadeBackgroundRegions(w, h, frame:GetRegions())
 end
 
+-- Naowh's profession logo ends at y=31 and the skill bar/cards begin at y=40.
+local PROFESSION_HEADER_HEIGHT = 36
+local OPTIONS_HEADER_HEIGHT = 64
+local MODULE_HEADER_HEIGHT = 76
+local BRANDED_FOOTERS = {
+    scrapListWindow = true,
+    shoppingListWindow = true,
+    instanceTrackerWindow = true,
+    marketWindow = true,
+    trainingWindow = true,
+}
+
 local function Shell(frame, w, h)
-    local host = CreateFrame("Frame", nil, frame)
-    host:SetAllPoints(frame)
-    host:EnableMouse(false)
-    local function Level() host:SetFrameLevel(frame:GetFrameLevel()) end
-    Level()
-    hooksecurefunc(frame, "SetFrameLevel", Level)
-    -- The shell brings the backdrop; the border is the same one every other Naowh element wears
-    -- (the user's action bar border), so windows, panels and trackers match.
-    shellHosts[host] = true
-    skin.Shell(host, { noTopBar = true, noBorder = true })
+    local host = CreateShellHost(frame)
+    local professions = frame == _G.NaowhForeverProfessions
+    NS.PaintWindowShell(skin, host, not (db.useEdges and db.windowBorders),
+        professions and PROFESSION_HEADER_HEIGHT)
     shelled[frame] = host
     shellCount = shellCount + 1
     FadeOwnBackground(frame, w, h)
-    if db.windowBorders then Edge(frame, outlines[frame], nil, true) end
+    if professions then windowControls.Profession(frame) end
     if frame._euiAlpha then host:SetAlpha(frame._euiAlpha) end
 end
 
 local function Evaluate(frame)
     if shelled[frame] or not Skinned() then return end
+    if nativeBackdrops.Has(frame) then
+        seen[frame] = "skip"
+        return
+    end
     -- A HUD element is never a window, however large: its background follows Naowh's own
     -- background mode, and its border comes from the HUD hook (HookFrames).
     if hudFrames[frame] then
@@ -245,7 +285,7 @@ local function WatchedWindowShown(self)
 end
 
 local function Watch(frame)
-    if not frame or seen[frame] or not frame.HookScript then return end
+    if not frame or seen[frame] or nativeBackdrops.Has(frame) or not frame.HookScript then return end
     seen[frame] = true
     stats.watched = stats.watched + 1
     frame:HookScript("OnShow", WatchedWindowShown)
@@ -254,6 +294,9 @@ end
 
 local function OnSkin(S)
     skin = S
+    nativeBackdrops.Attach(S)
+    Paint()
+    if db.useColors and S.OnLooksChanged then S.OnLooksChanged(Paint) end
     for frame, state in pairs(seen) do
         if state ~= "skip" and frame:IsVisible() then Evaluate(frame) end
     end
@@ -293,7 +336,7 @@ local function ActionBarBorder()
         s = first
     end
     if type(s) ~= "table" then return nil end
-    return s, abns.ResolveBorderThickness
+    return s, abns.ResolveBorderThickness, EAB
 end
 
 -- The manual border (Copy Main Action Bar 1 border off): its saved option set, resolved as
@@ -322,9 +365,7 @@ local function ManualStyle()
 end
 
 local function EdgeStyle()
-    -- Settings only take effect after /reload, so the resolved action-bar style is immutable for
-    -- this session.  This function is reached by hover/show hooks and must not walk module DBs or
-    -- allocate a fresh table every time combat UI elements change state.
+    -- Hover/show paths reuse the resolved style. Main Bar edits invalidate it explicitly.
     if edgeStyleCache then return edgeStyleCache end
     local style
     if db.edgeMode == "actionbars" then
@@ -336,12 +377,18 @@ local function EdgeStyle()
                 if ok and a then size, px = a, b end
             end
             local c = s.borderColor or {}
+            local alpha = c.a or 1
+            if s.borderClassColor and UnitClass then
+                local _, class = UnitClass("player")
+                local classColor = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+                if classColor then c = classColor end
+            end
             style = {
                 size = size, px = px, texture = s.borderTexture or SOLID,
-                r = c.r or 0, g = c.g or 0, b = c.b or 0, a = c.a or 1,
+                r = c.r or 0, g = c.g or 0, b = c.b or 0, a = alpha,
                 offX = s.borderTextureOffset, offY = s.borderTextureOffsetY,
                 shiftX = s.borderTextureShiftX, shiftY = s.borderTextureShiftY,
-                sizeKey = s.borderThickness or "thin",
+                sizeKey = s.borderThickness or "thin", behind = s.borderBehind,
             }
         end
     end
@@ -375,7 +422,8 @@ end)
 -- on a child frame covers it. The border goes one level above the highest child instead.
 local CHILD_DEPTH, LEVEL_CAP = 3, 9000
 local ours = A.OwnFrames -- our border frames, left out of the level search and every skin
-local applied = setmetatable({}, { __mode = "k" }) -- frame -> true once its border is drawn
+local applied = setmetatable({}, { __mode = "k" }) -- frame -> custom border is tracked (also across style changes)
+local refreshCastBar
 local tints = setmetatable({}, { __mode = "k" })   -- frame -> colour Naowh last gave its own edge
 local SyncShown
 
@@ -426,21 +474,18 @@ end
 
 -- The frames EllesmereUI drew a frame's border on (on its clip host, when it has one).
 local function BorderFrames(frame)
-    local E = _G.EllesmereUI
-    local target = clipHosts[frame] or frame
-    local pp = E.PP and E.PP.GetBorders and E.PP.GetBorders(target)
-    local bd = E._bdBorderData and E._bdBorderData[target]
-    return pp, bd
+    return A.GetConfiguredBorderHosts(clipHosts[frame] or frame)
 end
 
 local function Raise(frame)
     if not applied[frame] then return end
-    -- Show Behind (manual border): the border stays at the element's own level, under its content.
-    if EdgeStyle().behind then return end
+    -- Show Behind keeps the border at the element's own level, under its children.
     local pp, bd = BorderFrames(frame)
+    if not (pp or bd) then return end
     if pp then ours[pp] = true end
     if bd then ours[bd] = true end
-    local level = math.min(HighestLevel(frame, CHILD_DEPTH) + 1, LEVEL_CAP)
+    local level = EdgeStyle().behind and frame:GetFrameLevel()
+        or math.min(HighestLevel(frame, CHILD_DEPTH) + 1, LEVEL_CAP)
     if pp then pp:SetFrameLevel(level) end
     if bd then bd:SetFrameLevel(level) end
 end
@@ -451,17 +496,28 @@ local function Tint(frame)
     if not applied[frame] then return end
     local E = _G.EllesmereUI
     if not E.SetBorderStyleColor then return end
-    local t = tints[frame] or EdgeStyle()
-    pcall(E.SetBorderStyleColor, clipHosts[frame] or frame, t.r, t.g, t.b, t.a or 1)
-end
-
--- ignoreSwitch: the EllesmereUI window and bag borders, which have their own toggles and do not
--- depend on Naowh's "Enable custom borders".
-local function ApplyEdge(frame, preserveHidden, ignoreSwitch)
-    if not (db.useEdges or ignoreSwitch) then return end
-    local E = _G.EllesmereUI
     local style = EdgeStyle()
     if style.size <= 0 then return end
+    local tint = tints[frame]
+    local color = tint and ns and ns.THEME[tint.role] or style
+    pcall(E.SetBorderStyleColor, clipHosts[frame] or frame, color.r, color.g, color.b, tint and tint.a or style.a)
+end
+
+RefreshAccentBorders = function()
+    for frame in pairs(tints) do
+        if applied[frame] and AccessibleFrame(frame) then Tint(frame) end
+    end
+end
+
+-- The independent EllesmereUI Bags overlay bypasses Naowh's custom-border switch.
+local function ApplyEdge(frame, preserveHidden, ignoreSwitch)
+    if not (db.useEdges or ignoreSwitch) then return end
+    local style = EdgeStyle()
+    if style.size <= 0 then
+        local hide = _G.EllesmereUI.HideBorderStyle
+        if applied[frame] and hide then hide(clipHosts[frame] or frame) end
+        return
+    end
     local target = frame
     if Clips(frame) then target = ClipHost(frame) end
     -- EllesmereUI's solid-border path calls borderFrame:Show(). Many Naowh frames are built and
@@ -472,20 +528,14 @@ local function ApplyEdge(frame, preserveHidden, ignoreSwitch)
         wasShown = target:IsShown()
         restoreHidden = not (issecretvalue and issecretvalue(wasShown))
     end
-    local ok, err
-    if E.ApplyBorderStyle then
-        ok, err = pcall(E.ApplyBorderStyle, target, style.size, style.r, style.g, style.b, style.a, style.texture,
-            style.offX, style.offY, style.shiftX, style.shiftY, "actionbars", style.sizeKey, nil, style.px)
-    elseif E.PP and E.PP.CreateBorder then
-        ok, err = pcall(E.PP.CreateBorder, target, style.r, style.g, style.b, style.a, style.size, "OVERLAY", 7)
-    end
+    local ok, err = A.DrawConfiguredBorder(target, style)
     if restoreHidden and not wasShown then target:Hide() end
     if not ok then
         lastError = tostring(err)
         return
     end
+    if not applied[frame] then edgeCount = edgeCount + 1 end
     applied[frame] = true
-    edgeCount = edgeCount + 1
     Raise(frame)
     if tints[frame] then Tint(frame) end
     -- Borders are positioned once after construction. Known elements with mutable geometry have
@@ -502,8 +552,9 @@ local shownState = setmetatable({}, { __mode = "k" }) -- frame -> last applied v
 
 SyncShown = function(frame)
     local naowh = follows[frame]
-    if not (naowh and applied[frame]) then return end
+    if not (naowh and applied[frame]) or EdgeStyle().size <= 0 then return end
     local shown = naowh:IsShown()
+    if issecretvalue and issecretvalue(shown) then return end
     local pp, bd = BorderFrames(frame)
     local textured = EdgeStyle().texture ~= SOLID
     local key = shown and (textured and 2 or 1) or 0
@@ -536,18 +587,18 @@ local function Mirror(frame, naowhEdge)
     naowhEdge.SetColor = function(self, r, g, b, a, ...)
         setColor(self, r, g, b, a, ...)
         local T = ns.THEME
-        if r and (SameColour(r, g, b, T.accent) or SameColour(r, g, b, T.accentSoft)) then
-            local tint = tints[frame]
+        local role
+        if r and SameColour(r, g, b, T.accent) then role = "accent"
+        elseif r and SameColour(r, g, b, T.accentSoft) then role = "accentSoft" end
+        local tint = tints[frame]
+        if role then
             local alpha = a or 1
-            if tint and tint.r == r and tint.g == g and tint.b == b and tint.a == alpha then return end
-            if tint then
-                tint.r, tint.g, tint.b, tint.a = r, g, b, alpha
-            else
-                tints[frame] = { r = r, g = g, b = b, a = alpha }
-            end
-        else
-            if not tints[frame] then return end
+            if tint and tint.role == role and tint.a == alpha then return end
+            tints[frame] = {role = role, a = alpha}
+        elseif tint then
             tints[frame] = nil
+        else
+            return
         end
         Tint(frame)
     end
@@ -682,7 +733,7 @@ local rejected = setmetatable({}, { __mode = "k" })
 local edgeWatched = setmetatable({}, { __mode = "k" })
 
 local function WindowLike(frame)
-    if shelled[frame] then return true end
+    if shelled[frame] or nativeBackdrops.Has(frame) or windowControls.IsWindow(frame) then return true end
     if not seen[frame] or seen[frame] == "skip" then return false end
     local w, h = frame:GetSize()
     return w >= MIN_W and h >= MIN_H
@@ -786,7 +837,7 @@ local function CastBarHull()
             alone:Hide()
         end
 
-        if side == "LEFT" or side == "RIGHT" then
+        if style.size > 0 and (side == "LEFT" or side == "RIGHT") then
             sep:ClearAllPoints()
             sep:SetAllPoints(icon)
             sep:SetFrameLevel(math.min(hull:GetFrameLevel() + 2, LEVEL_CAP))
@@ -827,6 +878,7 @@ local function CastBarHull()
     icon:HookScript("OnHide", Later)
     f:HookScript("OnShow", Later)
     f:HookScript("OnSizeChanged", Later)
+    refreshCastBar = Later
     Later()
     return true
 end
@@ -952,150 +1004,21 @@ local function QueueExtrasFor(frame)
     end
 end
 
--------------------------------------------------------------------------------
---  EllesmereUI's own windows: every window its window engine skins
---  (WSkin.Shell: character sheet, Group Finder, mail, merchant, the window
---  packs and third-party shells) and its Friends window get the same border as
---  Naowh's, so all windows match. The border goes on a frame of ours laid over
---  the window (ApplyBorderStyle wants a frame its caller owns, and these are
---  Blizzard's), above the window's content. The engine's ornate atlas frame is
---  hidden where it has one; its 1px line sits under the wider border.
--------------------------------------------------------------------------------
-local BLIZZARD_SKIN, FRIENDS_SKIN, BAGS = "EllesmereUIBlizzardSkin", "EllesmereUIFriends", "EllesmereUIBags"
--- The EllesmereUI window and bag borders are independent of Naowh Forever: they share this file's
--- border engine and style, but only skinning being on and their own toggles (Skins page) gate them.
-local function EuiLive() return A.IsEnabled() end
-local function EuiOption(key) return A.EllesmereOption(key) end
-local euiHosts = setmetatable({}, { __mode = "k" })   -- window -> our border frame, or false when skipped
-local euiWatched = setmetatable({}, { __mode = "k" })
-local euiBagFrames = setmetatable({}, { __mode = "k" })
-local euiCount = 0
-local EUI_CHILD_DEPTH = 2
-local euiKeys = setmetatable({}, { __mode = "k" })    -- window -> the window engine's key for it
--- Window keys whose frames are smaller than a Naowh window but are still windows: a loot roll
--- popup is about 243x84, a loot toast about 276x96. They skip the window-size floor.
-local SMALL_WINDOW_KEYS = { lootroll = true, loottoast = true }
--- Window keys EllesmereUI re-skins by clearing child-frame textures on every reuse (the loot
--- toast's art sweep skips only frames it reads as foreign). The border host is published on the
--- window under our own key, which is what marks it foreign, so the sweep leaves it alone.
-local SWEPT_WINDOW_KEYS = { loottoast = true }
-
-local function WindowEngine()
-    local E = _G.EllesmereUI
-    local bs = E._ModuleNS and E._ModuleNS[BLIZZARD_SKIN]
-    return bs and bs.WSkin
-end
-
--- Naowh already borders this window (its character panel lies over the character sheet).
-local function FindNaowhBorder(w, h, ...)
-    for index = 1, select("#", ...) do
-        local child = select(index, ...)
-        if applied[child] then
-            local cw, ch = child:GetSize()
-            if math.abs(cw - w) <= SIZE_SLACK and math.abs(ch - h) <= SIZE_SLACK then return true end
-        end
-    end
-    return false
-end
-
-local function NaowhBorders(frame, w, h)
-    return FindNaowhBorder(w, h, frame:GetChildren())
-end
-
-local function EuiTry(frame)
-    if not EuiLive() then return end
-    local enabled = EuiOption(euiBagFrames[frame] and "euiBags" or "euiWindows")
-    if euiHosts[frame] ~= nil or not (enabled and edgesReady) then return end
-    -- A protected window cannot take a new child in combat; it is tried again when next shown.
-    if InCombatLockdown() and frame.IsProtected and frame:IsProtected() then return end
-    local w, h = frame:GetSize()
-    local key = euiKeys[frame]
-    if (w < MIN_W or h < MIN_H) and not (SMALL_WINDOW_KEYS[key] and w > 0 and h > 0) then return end
-    if NaowhBorders(frame, w, h) then
-        euiHosts[frame] = false
-        return
-    end
-    local host = CreateFrame("Frame", nil, frame)
-    host:EnableMouse(false)
-    host:SetAllPoints(frame)
-    ours[host] = true
-    euiHosts[frame] = host
-    if SWEPT_WINDOW_KEYS[key] then frame.EUIAdditionalSkinningBorder = host end
-    local function Level() host:SetFrameLevel(math.min(HighestLevel(frame, EUI_CHILD_DEPTH) + 1, LEVEL_CAP)) end
-    Level()
-    ApplyEdge(host, nil, true)
-    frame:HookScript("OnShow", Level)
-    euiCount = euiCount + 1
-    local ws = WindowEngine()
-    local d = ws and ws.GetFFD and ws.GetFFD(frame)
-    if d and d.atlasBorderFrame then d.atlasBorderFrame:Hide() end
-end
-
-local function EuiWatch(frame, key)
-    if frame and key then euiKeys[frame] = key end
-    if not frame or euiWatched[frame] or shellHosts[frame] or not frame.HookScript then return end
-    euiWatched[frame] = true
-    local waiting
-    local function Try()
-        waiting = false
-        if frame:IsVisible() and euiHosts[frame] == nil then EuiTry(frame) end
-    end
-    local function Later()
-        if waiting or euiHosts[frame] ~= nil then return end
-        waiting = true
-        C_Timer.After(0, Try)
-    end
-    frame:HookScript("OnShow", Later)
-    if frame:IsVisible() then Later() end
-end
-
--- EllesmereUI Bags owns its window frames and does not pass them through WSkin.Shell, so the
--- generic window hook cannot discover them. They are stable globals created once at addon load.
-local function WatchEllesmereBags()
-    if not (EuiOption("euiBags") and C_AddOns.IsAddOnLoaded(BAGS)) or not EuiLive() then return end
-    local function Watch(frame)
-        if not frame then return end
-        euiBagFrames[frame] = true
-        EuiWatch(frame)
-    end
-    Watch(_G.EUI_MainBagFrame)
-    Watch(_G.EUI_ReagentBagFrame)
-    Watch(_G.EUI_BankFrame)
-end
-
--- Hooked as early as this addon loads (EllesmereUIBlizzardSkin loads before it), so windows the
--- engine skins at login are caught too.
-local function HookEllesmereWindows()
-    if hooks.euiWindows or not EuiOption("euiWindows") or not EuiLive() then return end
-    local ws = WindowEngine()
-    if ws and type(ws.Shell) == "function" then
-        -- WSkin.Shell(winKey, frame, options): the key says which window pack shelled it.
-        hooksecurefunc(ws, "Shell", function(key, frame)
-            if frame then EuiWatch(frame, type(key) == "string" and key or nil) end
-        end)
-        hooks.euiWindows = true
-    end
-end
-
-local function EuiFlush()
-    if not EuiLive() or not (EuiOption("euiWindows") or EuiOption("euiBags")) then return end
-    if EuiOption("euiWindows") and C_AddOns.IsAddOnLoaded(FRIENDS_SKIN) and _G.FriendsFrame then
-        EuiWatch(_G.FriendsFrame)
-    end
-    WatchEllesmereBags()
-    for frame in pairs(euiWatched) do
-        if frame:IsVisible() then EuiTry(frame) end
-    end
-end
+local BAG_CHILD_DEPTH = 2
+local bagBorders = NS.CreateBagBorders({
+    ready = function() return edgesReady end,
+    frameLevel = function(frame) return math.min(HighestLevel(frame, BAG_CHILD_DEPTH) + 1, LEVEL_CAP) end,
+    applyEdge = ApplyEdge,
+})
 
 local function FlushEdges()
     edgesReady = true
-    local euiOn = EuiLive() and (EuiOption("euiWindows") or EuiOption("euiBags"))
+    local euiOn = bagBorders.Enabled()
     if not (db.useEdges or euiOn) then return end
     -- Resolve once after EllesmereUIActionBars has completed its login setup.
     edgeStyleCache = nil
     EdgeStyle()
-    local okEui, errEui = pcall(EuiFlush)
+    local okEui, errEui = pcall(bagBorders.Flush)
     if not okEui then lastError = tostring(errEui) end
     -- The rest belongs to Naowh Forever's own elements.
     if not (db.useEdges and NS.Live()) then return end
@@ -1115,8 +1038,9 @@ local function Plate(button)
     if not Skinned() or button._euiPlate then return end
     local plate = button:CreateTexture(nil, "BACKGROUND", nil, -7)
     plate:SetAllPoints(button)
-    local bg = _G.EllesmereUI.DARK_BG
-    plate:SetColorTexture(bg and bg.r or 0.07, bg and bg.g or 0.06, bg and bg.b or 0.05, ITEM_PLATE_ALPHA)
+    local color = PanelColor()
+    plate:SetColorTexture(color.r, color.g, color.b, ITEM_PLATE_ALPHA)
+    itemPlates[plate] = color
     button._euiPlate = plate
 end
 
@@ -1135,6 +1059,7 @@ local function HookFrames()
     if needBorderHook and type(border) == "function" and type(black) == "table" then
         ns.Border = function(frame, color, alpha)
             local result = border(frame, color, alpha)
+            if windowControls.Border(frame, result, color == black) then return result end
             if frame and type(result) == "table" and not IsGcdFrame(frame) then
                 local focusPart = trackFocus and IsFocusCastPart(frame)
                 if color == black and (db.useShell or focusPart) then
@@ -1160,6 +1085,28 @@ local function HookFrames()
     -- Every other window and panel paints through one backdrop class. It is reached through a
     -- throwaway backdrop, so this holds even where a module kept its own Parts.Backdrop.
     local Parts = ns.Shared and ns.Shared.Parts
+    if db.useShell and Parts and type(Parts.WindowEdge) == "function" then
+        local windowEdge = Parts.WindowEdge
+        Parts.WindowEdge = function(frame, body)
+            local edge = windowEdge(frame, body)
+            local windowKind = windowControls.Register(frame, body)
+            local header, footer
+            if windowKind == "settings" then
+                header = frame:GetName() == "NaowhForeverOptions" and OPTIONS_HEADER_HEIGHT or MODULE_HEADER_HEIGHT
+            elseif windowKind and St then
+                header = St.WINDOW_HEADER
+                if BRANDED_FOOTERS[windowKind] then footer = St.WINDOW_FOOTER end
+            end
+            local paintedWindow, paintError = pcall(nativeBackdrops.Watch, frame, body,
+                windowKind and db.windowBorders and edge, header, footer)
+            if not paintedWindow then lastError = tostring(paintError) end
+            return edge
+        end
+    end
+    if db.useShell and Parts then
+        windowControls.Hook(ns, Parts, db.useColors)
+        windowControls.HookMarket(ns.Market)
+    end
     if db.useShell and Parts and type(Parts.Backdrop) == "function" then
         local probe = CreateFrame("Frame")
         probe:Hide()
@@ -1167,11 +1114,13 @@ local function HookFrames()
         local class = ok and type(sample) == "table" and getmetatable(sample)
         local paint = class and class.Paint
         if type(paint) == "function" then
+            windowControls.HookBackdrop(class)
             -- Preserve the known-good 2.1.3 interception: observe the shared method without
             -- replacing Naowh's implementation or altering its return/call semantics.
             hooksecurefunc(class, "Paint", function(self, alpha)
                 local frame = self.frame
                 if frame and Skinned() then
+                    if nativeBackdrops.Repaint(self) then return end
                     frame._euiAlpha = alpha
                     local host = shelled[frame]
                     if host then
@@ -1229,20 +1178,10 @@ local function HookFrames()
     -- are securely post-hooked by HookAuraIcons after NaowhForever_Combat has loaded.
 end
 
--- EllesmereUI calls this when its accent changes (colour picker, profile swap, class accent at login).
--- Frames already built keep the colour they were drawn with until a /reload.
-local function OnAccent(r, g, b)
-    if not (Skinned() and db.useColors) then return end
-    local accent = Rgb(r, g, b)
-    Set(ns.THEME.accent, accent)
-    Set(ns.THEME.accentSoft, Lighten(accent, ACCENT_SOFT_STEP))
-end
-
 local function EllesmereFont()
-    local E = _G.EllesmereUI
-    if not E.GetFontPath then return nil end
-    local ok, path = pcall(E.GetFontPath)
-    if ok and type(path) == "string" and path ~= "" then return path end
+    if not skin.GetFont then return end
+    local path = skin.GetFont()
+    if type(path) == "string" and path ~= "" then return path end
 end
 
 local function Install()
@@ -1255,6 +1194,7 @@ local function Install()
     installed = true
 
     if db.useColors then
+        windowControls.HookPalette(ns)
         hooksecurefunc(ns, "ApplyThemeColors", function()
             local ok, err = pcall(Paint)
             if not ok then Report(err) end
@@ -1289,21 +1229,19 @@ local function Install()
     -- Primary buttons swap their rest colour to the accent afterwards, which is left alone.
     local button = ns.Button
     if type(button) == "function" then
-        ns.Button = function(...)
-            local btn = button(...)
+        ns.Button = function(parent, text, ...)
+            local btn = button(parent, text, ...)
             if db.useColors and Skinned() and btn and btn._border and btn._rest == ns.THEME.line then
                 btn._rest = BUTTON_REST
                 btn._border:SetColor(BUTTON_REST.r, BUTTON_REST.g, BUTTON_REST.b, 1)
             end
+            windowControls.Button(parent, text, btn)
             return btn
         end
     end
 
     local okFrames, errFrames = pcall(HookFrames)
     if not okFrames then Report(errFrames) end
-
-    local E = _G.EllesmereUI
-    if db.useColors and E.RegAccent then E.RegAccent({ type = "callback", fn = OnAccent }) end
 
     -- Naowh normally paints its theme after this hook is in place; if it already has, paint now.
     if db.useColors and ns.skin ~= nil then
@@ -1319,35 +1257,7 @@ local function LoadDB()
     db = NS.Config:Load()
 end
 
-local SETTINGS = { border = "borderAlpha", button = "buttonBorderAlpha" }
-local SETTING_NAMES = { border = "Divider", button = "Button border" }
-local SWITCHES = {
-    font = { "useFont", "Using EllesmereUI's font.", "Using Naowh Forever's font." },
-    colors = { "useColors", "Using EllesmereUI's colors.", "Using Naowh Forever's colors." },
-    shell = { "useShell", "Windows use EllesmereUI's backdrop and border.", "Windows keep Naowh's backdrop." },
-    slots = { "itemPlates", "Item buttons get a dark slot.", "Item buttons keep Naowh's look." },
-    borders = { "useEdges", "Borders enabled.", "Borders disabled." },
-}
-
 local function OnOff(on) return on and "on" or "off" end
-
-local function BorderMode()
-    if db.edgeMode == "actionbars" then return "Main Action Bar 1's" end
-    local m = NS.Config:Manual()
-    return ("manual (%s, %s)"):format(tostring(m.texture), tostring(m.thickness))
-end
-
-local function Status()
-    Print(("EllesmereUI font %s, window shell %s, item slots %s, border %s, dividers %d%%, button border %d%%.")
-        :format(OnOff(db.useFont), OnOff(db.useShell), OnOff(db.itemPlates), BorderMode(), db.borderAlpha,
-        db.buttonBorderAlpha))
-    Print("/easnf font | colors | shell | slots | borders - turn each part on or off")
-    Print("/easnf edge bars | <0-4> - the border: Main Action Bar 1's, or a solid manual one at that size step (0 = off)")
-    Print("/easnf border <0-100> - divider and inner line strength")
-    Print("/easnf button <0-100> - button border strength")
-    Print("/easnf reset - back to the defaults")
-    Print("/easnf debug - show whether the skin is active")
-end
 
 local function Hex(c)
     if type(c) ~= "table" then return "?" end
@@ -1374,8 +1284,7 @@ local function Debug(all)
             "|cfff87171action bar settings not found, plain edge|r") or "manual",
         tostring(style.texture), tostring(style.size), style.px and (" (" .. style.px .. " px)") or "",
         edgeCount, hooks.hud and yes or no))
-    Print(("EllesmereUI windows: %s, hook %s, bordered so far %d"):format(OnOff(EuiOption("euiWindows")),
-        hooks.euiWindows and yes or no, euiCount))
+    Print(("EllesmereUI bag borders: %s (%d)"):format(OnOff(A.BagBordersEnabled()), bagBorders.count))
     if lastError then Print("|cfff87171last error:|r " .. lastError) end
     if not skin then
         Print("No window skin: check that Blizz UI Enhanced (EllesmereUIBlizzardSkin) is enabled and that "
@@ -1406,74 +1315,49 @@ local function Debug(all)
     end
 end
 
-local function NeedsReload(text)
-    Print(text .. " Type /reload to see it.")
-end
+NS.RegisterCommands(Debug)
 
-local function Command(msg)
-    local cmd, arg = strtrim(msg or ""):lower():match("^(%S*)%s*(.-)$")
-    if SWITCHES[cmd] then
-        local switch = SWITCHES[cmd]
-        db[switch[1]] = not db[switch[1]]
-        NeedsReload(db[switch[1]] and switch[2] or switch[3])
-    elseif SETTINGS[cmd] then
-        local n = tonumber(arg)
-        if not n or n < 0 or n > PERCENT then
-            Print("Give a number from 0 to 100, for example /easnf " .. cmd .. " 20")
-            return
-        end
-        n = math.floor(n + 0.5)
-        db[SETTINGS[cmd]] = n
-        NeedsReload(("%s strength set to %d%%."):format(SETTING_NAMES[cmd], n))
-    elseif cmd == "edge" then
-        if arg == "bars" then
-            db.edgeMode = "actionbars"
-            NeedsReload("Edges copy your EllesmereUI action bar border.")
-            return
-        end
-        local n = tonumber(arg)
-        if not n or n < 0 or n > EDGE_MAX then
-            Print("/easnf edge bars - copy your EllesmereUI Main Action Bar 1 border")
-            Print("/easnf edge <0-" .. EDGE_MAX .. "> - a solid manual border at that size step instead (thin to strong; 0 = off)")
-            return
-        end
-        db.edgeMode, db.edgeSize = "solid", math.floor(n + 0.5)
-        -- The manual border's style and size; its colour and the rest are kept.
-        local m = NS.Config:Manual()
-        m.texture, m.thickness, m.px = SOLID, NS.Config.LABEL_OF_STEP[db.edgeSize] or "thin", false
-        m.offX, m.offY, m.shiftX, m.shiftY = nil, nil, nil, nil
-        NeedsReload(db.edgeSize == 0 and "Edges off." or ("Solid manual border, size %s."):format(m.thickness))
-    elseif cmd == "debug" then
-        Debug(arg == "all")
-    elseif cmd == "reset" then
-        NS.Config:Reset()
-        NeedsReload("Settings reset.")
-    else
-        Status()
-    end
-end
-SLASH_EASNF1 = "/easnf"
-SlashCmdList.EASNF = Command
-
--- Keep the addon completely inert when Naowh Forever is disabled.  The settings page and slash
--- command remain available, but no skin hooks, frame scans, callbacks or delayed work are installed
--- until Naowh Forever has actually produced its namespace.
+-- Start only after the target is loaded and EllesmereUI has granted its skin facade.
 local function Activate()
     if installed then return true end
-    if not NS.Live() then return false end
+    if not (skin and NS.Live() and (not skin.IsEnabled or skin.IsEnabled()) and A.AddOnLoaded(NAOWH)) then
+        return false
+    end
     Install()
     if not installed then return false end
-
-    local okHook, errHook = pcall(HookEllesmereWindows)
-    if not okHook then lastError = tostring(errHook) end
+    if A.AddOnLoaded(NAOWH_COMBAT) then HookAuraIcons() end
+    if edgesReady and db.useEdges then C_Timer.After(0, FlushEdges) end
     return true
+end
+
+local actionBarHooked
+local function HookActionBarLook()
+    if actionBarHooked or not db or db.edgeMode ~= "actionbars" then return end
+    local _, _, actionBars = ActionBarBorder()
+    if not actionBars or type(actionBars.ApplyBordersForBar) ~= "function" then return end
+    actionBarHooked = true
+    NS.WatchActionBarBorder(actionBars, MAIN_BAR, function()
+        if not A.IsEnabled() or db.edgeMode ~= "actionbars" then return end
+        edgeStyleCache = nil
+        local style = EdgeStyle()
+        A.RefreshConfiguredBorders()
+        for frame in pairs(applied) do
+            if AccessibleFrame(frame) and not (frame.IsProtected and frame:IsProtected()) then
+                shownState[frame] = nil
+                ApplyEdge(frame, true, true)
+            end
+        end
+        if style.size > 0 and NS.Live() then FlushEdges() end
+        if refreshCastBar then refreshCastBar() end
+    end)
 end
 
 NS.Runtime = {}
 
 function NS.Runtime:OnPlayerLogin()
+    HookActionBarLook()
     local naowh = NS.Live() and db and db.useEdges and installed
-    local eui = EuiLive() and (EuiOption("euiWindows") or EuiOption("euiBags"))
+    local eui = bagBorders.Enabled()
     if naowh or eui then
         -- One frame later, so EllesmereUI's action bars have finished their own login setup.
         C_Timer.After(0, FlushEdges)
@@ -1489,25 +1373,21 @@ end
 function NS.Runtime:OnAddonLoaded(name)
     if name == ADDON then
         LoadDB()
-        -- EllesmereUI-window borders are an independent integration and remain available even
-        -- when Naowh Forever is disabled. The hook is idempotent and gated by its own setting.
-        local okHook, errHook = pcall(HookEllesmereWindows)
-        if not okHook then lastError = tostring(errHook) end
         if C_AddOns.IsAddOnLoaded(NAOWH) then
             naowhFirst = not installed
             Activate()
         end
-        if installed and C_AddOns.IsAddOnLoaded(NAOWH_COMBAT) then HookAuraIcons() end
+    elseif name == ACTION_BARS then
+        HookActionBarLook()
     elseif name == NAOWH then
         if not db then LoadDB() end
         Activate()
     elseif name == NAOWH_COMBAT then
         if installed then HookAuraIcons() end
-    elseif name == BLIZZARD_SKIN then
-        local okHook, errHook = pcall(HookEllesmereWindows)
-        if not okHook then lastError = tostring(errHook) end
-    elseif name == BAGS then
-        local okBags, errBags = pcall(WatchEllesmereBags)
+    elseif name == NAOWH .. "_Market" then
+        if installed and db.useShell then windowControls.HookMarket(ns.Market) end
+    elseif name == bagBorders.addon then
+        local okBags, errBags = pcall(bagBorders.Flush)
         if not okBags then lastError = tostring(errBags) end
     end
 end
@@ -1515,19 +1395,18 @@ end
 -- EUI hands its window-skin facade over through this integration's catalog entry.
 local entry = A.skinCatalogByID.NaowhForever
 entry.onSkin = function(S)
-    if NS.Live() then OnSkin(S) end
+    if not NS.Live() then return end
+    if not db then LoadDB() end
+    OnSkin(S)
+    Activate()
 end
--- For /eas: active once the Naowh hooks or the EllesmereUI-window border hook are in place.
+-- For /eas: the Naowh integration owns only Naowh surfaces.
 entry.active = function() return installed or false end
 
-local events = CreateFrame("Frame")
-events:RegisterEvent("ADDON_LOADED")
-events:RegisterEvent("PLAYER_LOGIN")
-events:SetScript("OnEvent", function(self, event, name)
-    if event == "PLAYER_LOGIN" then
-        self:UnregisterEvent("PLAYER_LOGIN")
-        NS.Runtime:OnPlayerLogin()
-        return
-    end
-    NS.Runtime:OnAddonLoaded(name)
+local loggedIn
+A.OnEvent("PLAYER_LOGIN", function()
+    if loggedIn then return end
+    loggedIn = true
+    NS.Runtime:OnPlayerLogin()
 end)
+A.OnEvent("ADDON_LOADED", function(_, name) NS.Runtime:OnAddonLoaded(name) end)

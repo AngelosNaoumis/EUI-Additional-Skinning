@@ -22,9 +22,11 @@ C_AddOns = {
 installed.BugSack, loaded.BugSack = true, true
 installed.Attune = true
 installed.WhatsTraining = true
-installed.Altoholic, disabled.Altoholic = true, true
+installed.Altoholic, loaded.Altoholic = true, true
+installed.HuntersFieldGuide, disabled.HuntersFieldGuide = true, true
 installed.OneForAll, loaded.OneForAll = true, true
 installed.ForeverDungeonJournal, loaded.ForeverDungeonJournal = true, true
+installed.LagBuddy, loaded.LagBuddy = true, true
 local euiAPI = {RegisterSkin = function(name, fn)
     assert(not entries[name]); entries[name] = fn
     fn({IsEnabled = function() return name ~= 'EUI Additional Skinning - Forever Dungeon Journal' end})
@@ -48,6 +50,9 @@ assert(attempts.BugSack == 1 and not attempts.Attune and not attempts.Altoholic 
 assert(entries['EUI Additional Skinning - Attune'] and not entries['EUI Additional Skinning - Altoholic']
     and not entries['EUI Additional Skinning - Auctionator'], 'EUI toggles only for enabled, installed targets')
 assert(attempts.OneForAll == 1 and #errors == 1, 'a failing factory is reported once and isolated')
+assert(not ns.skinCatalogByID.Altoholic, 'removed Altoholic skin is in the catalog')
+assert(not ns.skinCatalogByID.LagBuddy and not entries['EUI Additional Skinning - LagBuddy'],
+    'retired LagBuddy skin registered when the target was installed')
 combat = true; loaded.Attune = true; event('ADDON_LOADED', 'Attune'); assert(not attempts.Attune, 'activated in combat')
 loaded.WhatsTraining = true; event('ADDON_LOADED', 'WhatsTraining'); assert(not attempts.WhatsTraining)
 combat = false; EUIAdditionalSkinningDB.disabled = true; event('PLAYER_REGEN_ENABLED'); assert(not attempts.Attune, 'activated while disabled')
@@ -58,9 +63,9 @@ assert(attempts.BugSack == 1 and attempts.Attune == 1 and attempts.OneForAll == 
 -- The EUI toggle for Forever Dungeon Journal was off; turning it on hands a new facade over.
 entries['EUI Additional Skinning - Forever Dungeon Journal']({IsEnabled = function() return true end})
 assert(attempts.ForeverDungeonJournal == 1, 'EUI toggle on did not activate')
-assert(not ns.skinCatalogByID.BugSack.factory and ns.skinCatalogByID.Altoholic.factory, 'factory lifecycle incorrect')
+assert(not ns.skinCatalogByID.BugSack.factory and ns.skinCatalogByID.HuntersFieldGuide.factory, 'factory lifecycle incorrect')
 -- Replay an account/name mismatch: only the player's GUID decides.
-local account = {Altoholic = 1, Attune = 1, OneForAll = 1}
+local account = {HuntersFieldGuide = 1, Attune = 1, OneForAll = 1}
 local modern = C_AddOns; local state = modern.GetAddOnEnableState
 UnitGUID = function() return 'Player-Reported' end
 modern.GetAddOnInfo = function(name) return name end
@@ -77,6 +82,6 @@ modern.GetAddOnEnableState = state
 C_AddOns = nil; GetAddOnInfo = modern.GetAddOnInfo
 GetAddOnEnableState = function(character, name) assert(character == 'TesterLegacy'); return disabled[name] and 0 or 2 end
 UnitName = function() return 'TesterLegacy' end
-assert(ns.TargetEnabled(ns.skinCatalogByID.BugSack) and not ns.TargetEnabled(ns.skinCatalogByID.Altoholic), 'legacy API')
+assert(ns.TargetEnabled(ns.skinCatalogByID.BugSack) and not ns.TargetEnabled(ns.skinCatalogByID.HuntersFieldGuide), 'legacy API')
 C_AddOns = modern; GetAddOnInfo, GetAddOnEnableState = nil, nil; UnitName, UnitGUID = nil, nil
 print('PASS: catalog factories, GUID filtering, deferred/disabled targets, late EUI, combat, EUI toggle, failure isolation, reuse and no addon-loading calls')
