@@ -18,8 +18,8 @@ Built from Hunter's Field Guide 0.8.7's source (installed copy). **Not yet check
 | --- | --- |
 | `FieldGuideFrame` (both the "Forever spellbook" and "classic" looks) | EUI shell; portrait kept inside the top-left corner; header backplate faded; text readable |
 | `FieldGuideExport` | EUI shell |
-| `FieldGuideTargetPanel` | Dark EUI panel fill; native parchment/ornate edge suppressed; the native EUI panel border |
-| `FieldGuideToast` | Dark EUI panel fill; native parchment/ornate edge suppressed; the native EUI panel border |
+| `FieldGuideTargetPanel` | Dark EUI panel fill; native parchment/ornate edge suppressed; the configured EllesmereUI border (as on Battleground Enemies and DBM), the panel's 1px grey edge only without one |
+| `FieldGuideToast` | Dark EUI panel fill; native parchment/ornate edge suppressed; the configured EllesmereUI border (as on Battleground Enemies and DBM), the panel's 1px grey edge only without one |
 | `FieldGuideFilterMenu`, icon slots | Fill kept, 1px flat edge |
 | Buttons, the search box, checkboxes, scroll bars | EUI controls, with a shorter Filter button and welcome navigation |
 | Beast entries, icon tabs, the portrait home button, page arrows, models, map pins | Unchanged |
@@ -53,7 +53,10 @@ Built from Hunter's Field Guide 0.8.7's source (installed copy). **Not yet check
 - The classic look's already-contained portrait stays at its native position; the Forever
   `PortraitFrameTemplate` container receives the corrective anchor.
 - The welcome page moves up only enough to fit its visible footer controls inside the shell.
-  Filter and welcome navigation use an 18px face with a subdued edge.
+  Filter and welcome navigation use an 18px face. EUI's window-button edge is hidden on these text
+  buttons (it sat far outside the label). In its place, as on GearQuest's buttons, four 1px black
+  lines sit on the button's own edges (`FieldGuides.lua`). The Game Menu button style keeps its own
+  inner border and hides the lines; switching style needs no reload.
 - The minimap button keeps the journal's look.
 
 ## History

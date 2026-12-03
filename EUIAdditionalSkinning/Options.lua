@@ -19,14 +19,14 @@ local function MasterOff() return ns.DB().disabled and true or false end
 -- Offer EUI's reload popup once the player stops changing things (a slider drag calls this on
 -- every step); turning something on is applied at once as well.
 local generation = 0
-local function QueueReload(message, confirmText)
+local function QueueReload(message)
     local EUI = _G.EllesmereUI
     generation = generation + 1
     local mine = generation
     C_Timer.After(0.4, function()
         if mine ~= generation or not EUI.ShowConfirmPopup then return end
         EUI:ShowConfirmPopup({title = "Reload Required", message = message,
-            confirmText = confirmText or "Reload Now", cancelText = "Later", reload = true})
+            confirmText = "Reload Now", cancelText = "Later", reload = true})
     end)
 end
 
@@ -34,11 +34,6 @@ function ns.SettingChanged(on, what)
     if on then ns.Apply() end
     RefreshOptions()
     QueueReload((on and "Applying " or "Removing ") .. what .. " requires a UI reload.")
-end
-
-function ns.RequestSettingReload(what)
-    RefreshOptions()
-    QueueReload("Changing " .. what .. " requires a UI reload.", "Reload UI")
 end
 
 -- Why a row is locked, or nil while it can be switched.
@@ -110,40 +105,6 @@ local function SetFeature(entry, feature, on)
     ns.SettingChanged(on, entry.label .. " " .. feature.label:lower())
 end
 
-local function SetTypography(entry, key, value, default)
-    ns.SetSkinSetting(entry.id, key, value, default)
-    ns.RefreshButtonTypography(entry.id)
-    RefreshOptions()
-end
-
-
-local FONT_SIZE_NAMES = {default = "Default", addon = "Addon's Font Size"}
-local FONT_SIZE_ORDER = {"default", "addon"}
-for size = 4, 32 do
-    FONT_SIZE_NAMES[size] = tostring(size)
-    FONT_SIZE_ORDER[#FONT_SIZE_ORDER + 1] = size
-end
-
-local function DefaultFontSizeRow()
-    return {type = "slider", text = "Default Button Font Size", min = 4, max = 32, step = 1,
-        tooltip = "Font size inherited by eligible skins whose Button Font Size is Default.",
-        getValue = ns.DefaultButtonFontSize,
-        setValue = function(value)
-            ns.SetDefaultButtonFontSize(value)
-            if ns.RefreshInheritedButtonTypography then ns.RefreshInheritedButtonTypography() end
-        end}
-end
-
-local function DisableButtonTextWrappingRow()
-    return {type = "toggle", text = "Disable Button Text Wrapping",
-        tooltip = "Keep eligible skinned button labels on one line. Per-skin settings may override this default.",
-        getValue = ns.DisableButtonTextWrapping,
-        setValue = function(on)
-            ns.SetDisableButtonTextWrapping(on)
-            ns.RefreshButtonTypography()
-        end}
-end
-
 -- Convert a registered declarative row to EllesmereUI's native cog-row schema. Existing Naowh
 -- rows retain their getValue/setValue SavedVariables; new rows may use key/default directly.
 local function CogRow(entry, setting)
@@ -176,43 +137,6 @@ local function PopupSections(entry)
             set = function(value) SetButtonStyle(entry, value) end,
         }}}
     end
-    if entry.typography then
-        sections[#sections + 1] = {title = "TYPOGRAPHY", rows = {
-            {type = "toggle", label = "Auto Resize Button Text",
-                tooltip = "After reload, shrink overflowing single-line button text only when necessary.",
-                get = function() return ns.ConfiguredAutoResizeButtonText(entry.id) end,
-                set = function(value)
-                    ns.SetSkinSetting(entry.id, "autoResizeButtonText", value, false)
-                    ns.RequestSettingReload(entry.label .. " automatic button text resizing")
-                end},
-            {type = "dropdown", label = "Button Font Size", values = FONT_SIZE_NAMES, order = FONT_SIZE_ORDER,
-                tooltip = "Default inherits the global size. Addon's Font Size leaves native typography untouched.",
-                disabled = function() return ns.ButtonFontSelectionLocked(entry.id) end,
-                disabledTooltip = "Automatic text resizing takes effect after reload and preserves this selection.",
-                get = function() return ns.ButtonFontSelection(entry.id) end,
-                set = function(value)
-                    ns.SetButtonFontSelection(entry.id, value)
-                    ns.RefreshButtonTypography(entry.id)
-                    RefreshOptions()
-                end},
-            {type = "dropdown", label = "Button Text Wrapping",
-                values = {default = "Default", enabled = "Enabled", disabled = "Disabled"},
-                order = {"default", "enabled", "disabled"},
-                tooltip = "Default inherits Disable Button Text Wrapping. Enabled preserves the addon's wrapping; Disabled keeps labels on one line.",
-                get = function() return ns.ButtonTextWrappingSelection(entry.id) end,
-                set = function(value)
-                    ns.SetButtonTextWrappingSelection(entry.id, value)
-                    ns.RefreshButtonTypography(entry.id)
-                    RefreshOptions()
-                end},
-            {type = "slider", label = "Minimum Auto Font Size", min = 4, max = 32, step = 1,
-                tooltip = "Smallest size automatic fitting may use.",
-                disabled = function() return not ns.ConfiguredAutoResizeButtonText(entry.id) end,
-                disabledTooltip = "Turn on Auto Resize Button Text.",
-                get = function() return ns.MinimumAutoFontSize(entry.id) end,
-                set = function(value) SetTypography(entry, "minimumAutoFontSize", value, 8) end},
-        }}
-    end
     if entry.features then
         local rows = {}
         for _, feature in ipairs(entry.features) do
@@ -243,12 +167,9 @@ local function PopupSections(entry)
             type = "button", label = "Reset to Defaults", action = function()
                 local EUI = _G.EllesmereUI
                 local reset = function()
-                    local autoBefore = entry.typography and ns.ConfiguredAutoResizeButtonText(entry.id)
                     ns.ResetSkinSettings(entry.id)
                     local registered = ns.skinSettings and ns.skinSettings[entry.id]
-                    if autoBefore ~= (entry.typography and ns.ConfiguredAutoResizeButtonText(entry.id)) then
-                        ns.RequestSettingReload(entry.label .. " automatic button text resizing")
-                    elseif entry.features or registered and registered.reload then
+                    if entry.features or registered and registered.reload then
                         ns.SettingChanged(true, entry.label .. " settings")
                     else RefreshOptions() end
                 end
@@ -309,8 +230,7 @@ local function BuildSkins(_, parent, y)
 
     Section("GENERAL")
     AddRow(MasterToggle(), DebugToggle())
-    AddRow(ButtonDefaultRow(), DefaultFontSizeRow())
-    AddRow(DisableButtonTextWrappingRow())
+    AddRow(ButtonDefaultRow())
 
     Section("SKINS", 10)
     for _, entry in ipairs(ns.skinCatalog) do

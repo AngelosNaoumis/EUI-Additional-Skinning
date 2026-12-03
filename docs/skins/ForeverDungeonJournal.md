@@ -4,7 +4,7 @@
 
 ## Scope
 
-The ForeverDungeonJournal addon's journal, settings, notice, loot filter, favourites and bug-report windows: soft shells, flat tabs and controls, its own palette for headings, cached font writes.
+The ForeverDungeonJournal addon's journal, settings, notice, loot filter, favourites and bug-report windows: soft shells, flat tabs and controls, its own palette for headings, cached font writes. Also the dungeon run tracker (look only).
 
 Inspected against the installed Forever Dungeon Journal 3.0.0 source. In-game visuals remain unchecked.
 
@@ -14,18 +14,21 @@ Inspected against the installed Forever Dungeon Journal 3.0.0 source. In-game vi
 | --- | --- |
 | Namespace | `ForeverDungeonJournal_NS` (needs `ToggleJournal`) |
 | Exports hooked | `ToggleJournal`, `ShowUpdateNotice`, `ToggleSettingsPanel`, the loot-filter and favourites functions, quest renderers, ... |
+| Run tracker | `ForeverDungeonJournalRunTracker`; post-hooks `UpdateRunTracker` and `TrackerLootToggle` |
 | Windows | `ForeverDungeonJournalSettings`, `...Notice`, `...OptionsPanel` (controls only), `...LootFilter`, `...LootFilterResults`, `...Favourites`, `...FavouriteContextMenu` |
 
 ## Decisions
 
 - The settings cog and the WoW logo keep their native icon, hover and actions. Generic icon squaring skips these two controls.
 
+- The header's map, LFG and route icon buttons keep their art without the 1px square-icon edge.
+- The run tracker gets an EUI panel with a header band, two thin separators, an accent progress line for killed bosses, uppercase stat labels, ringed boss portraits with a ready-check badge instead of the red X, and a flat reset button. It does not mark raid targets or touch the secure boss buttons. FDJ redraws the tracker every second, so a pass creates nothing after the first and compares before every write.
 - Fonts are cached per FontString and rewritten only when the font, size or flags changed.
 - The Blizzard Settings category is embedded, so only its controls are styled.
 
 ## Performance
 
-21 hook sites. Legacy journals without exported quest renderers repaint once when their one-shot quest worker hides (see Fixes).
+23 hook sites. Legacy journals without exported quest renderers repaint once when their one-shot quest worker hides (see Fixes).
 
 ## Fixes
 

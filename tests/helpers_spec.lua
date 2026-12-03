@@ -1,4 +1,4 @@
--- Shared helpers: Once, Pixel, Shift, Strip (keeps art), Wash, ScrollBar (both generations),
+-- Shared helpers: Once, Pixel, Shift, Strip (keeps art), ScrollBar (both generations),
 -- Glyph (and its no-atlas fallback), Squared (pooled re-square), Pooled (row restyle), readable/secret-safe colours, Font skip.
 local T = dofile('tests/support.lua')
 local ns = T.Load()
@@ -35,12 +35,6 @@ local spinner = T.Texture(inset, 'OVERLAY')
 T.S.Inset = function(frame) frame.skin.Inset = (frame.skin.Inset or 0) + 1; spinner:SetAlpha(0) end
 H.Strip(inset); H.Strip(inset)
 assert(inset.skin.Inset == 1 and spinner.alpha == 1, 'Strip')
-
--- Wash: one child layer with a 2% fill and 1px top/left seams.
-local area = T.Frame()
-local layer = H.Wash(area)
-assert(H.Wash(area) == layer and #area.children == 1, 'Wash once')
-assert(layer.regions[1].color[4] == 0.02 and layer.regions[2].height == 1 and layer.regions[3].width == 1, 'Wash look')
 
 -- ScrollBar: trim bars lose their caps and Background track; classic sliders take the legacy path.
 local bar = T.Frame('EventFrame')
@@ -95,4 +89,4 @@ H.Ace(boxFrame); assert(#boxFrame.regions == edges and edges == 7, 'checkbox edg
 checkWidget.disabled = true; H.Ace(boxFrame); assert(checkWidget.check.vertex[1] == 0.5, 'disabled check is grey')
 checkWidget:SetDisabled(true); assert(refreshed == 1, 'SetDisabled does not refresh')
 assert(not H.Ace(T.Frame()), 'plain frame claimed')
-print('PASS: Once, Pixel, Shift, Readable secret safety, Strip, Wash, ScrollBar, Glyph and its fallback, Squared refills, Pooled rows, Font skip, Ace dropdown/checkbox')
+print('PASS: Once, Pixel, Shift, Readable secret safety, Strip, ScrollBar, Glyph and its fallback, Squared refills, Pooled rows, Font skip, Ace dropdown/checkbox')

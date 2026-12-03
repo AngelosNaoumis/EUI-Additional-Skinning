@@ -13,6 +13,7 @@ FontObjects `Menus.lua` creates on first use. Nothing else.
 | Skin sessions | `Skin.lua`, `Scoped.lua` | One refresh queue and combat barrier for both window and scope adapters |
 | Menus | `Menus.lua` | Dropdown and popup menus bound by a skin |
 | Skins | `Skins/*.lua`, `FieldGuides.lua` | Source-verified frame mapping, target-specific layout and lifecycle hooks |
+| Skin parts | `Attune/*`, `GearQuest/*` | Code one skin loads: Attune and GearQuest ported 1:1 from BeautifulSkins (MIT, HeartOfD2) |
 | Naowh Forever | `Integrations/NaowhForever/*.lua` | Naowh Forever's theme, fonts, borders; optional EllesmereUI Bags outer edges |
 | Options and tools | `Options.lua`, `Dev.lua` | The EUI options section; `/eas dump`, `/eas probe`, `/eas perf` (only in Debug Mode, `db.debug`) |
 
@@ -106,10 +107,8 @@ styling until after combat when a target window inherits protection.
 `EUIAdditionalSkinningDB`: `disabled`, `skins[id]`, `naowh` (the Naowh keys and the `manual`
 border table, validated by `Integrations/NaowhForever/Config.lua`), `euiBags`,
 `debug` (Debug Mode), `buttonStyle` (`"gamemenu"`; unset = EllesmereUI windows), `buttonStyles[id]`
-(per skin; unset = the default), `defaultButtonFontSize` (unset = 8),
-`disableButtonTextWrapping` (unset = false), `skinSettings[id]` (declarative values, including
-per-skin font size, wrapping selection and auto-resize preference),
-and `dumps` (dev tools). Existing `buttonStyles`, `skinFeatures` and `naowh` keys remain in their
+(per skin; unset = the default), `skinSettings[id]` (declarative values) and `dumps` (dev tools).
+Font-size, wrapping and auto-resize keys from earlier versions are no longer read. Existing `buttonStyles`, `skinFeatures` and `naowh` keys remain in their
 original locations for SavedVariables compatibility.
 
 `Settings.lua` owns the declarative registry and compact saved values. `Options.lua` renders one
@@ -124,22 +123,13 @@ popup, including copied/manual borders, and no longer creates a second options p
 Core wraps the facade EllesmereUI hands each skin (`ns.StyledFacade`, `Widgets.lua`): after
 `S.Button` styles a button, the Game Menu style (opt-in; the default is the window style) adds an inset 2px inside it with the
 Popup Menu button colour (`EllesmereUIDB.popupMenuButtonBackgroundColor`) and EllesmereUI's
-configured `popupMenuButton` border, and hides the window fill and border; the window style shows
-them again. The style is the skin's own (`buttonStyles[id]`, the facade knows its skin) or the
+configured `popupMenuButton` border, and hides the window fill, border and the window engine's
+dark button edge frame (`btnBorder`, hidden, its alpha untouched); the window style shows them
+again. Field Guide buttons hide their own 1px black lines in the Game Menu style too. The style is the skin's own (`buttonStyles[id]`, the facade knows its skin) or the
 default (`buttonStyle`). Per button the applied style is remembered, so passes repeat nothing; a
 changed setting repaints only the owning skin's styled buttons. The inset is in `ns.OwnFrames`.
 
-The same facade applies typography only to catalog entries with `typography = true`. Their absent
-per-skin value means **Default** and inherits `defaultButtonFontSize`; `"addon"` restores native
-font properties and then relinquishes control so later addon font changes remain untouched; a number from 4-32
-is an explicit fixed override. Existing numeric 8 values remain explicit rather than being
-silently converted. Naowh Forever and buttonless skins have no typography capability.
-
-The global wrapping opt-out is off by default. A typography-capable skin may inherit it or choose
-Enabled/Disabled explicitly. Fixed/native mode only compares and restores the captured
-`WordWrap`/`MaxLines` values; it does not enter the fitting engine. Active automatic fitting uses
-the same captured layout and respects the selection. Controls marked for intentional multiline
-text, or captured with more than one maximum line, are always preserved.
+Buttons keep their own fonts and sizes: the facade changes no label font, size or wrapping.
 
 Optional automatic resizing is off by default and its active state is snapshotted at load. A saved
 toggle therefore cannot partially activate before the requested reload. When active it ignores the

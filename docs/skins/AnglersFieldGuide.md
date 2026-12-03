@@ -17,9 +17,10 @@ Built from Angler's Field Guide 0.2.3's installed source. **Not yet checked in g
 | --- | --- |
 | `AnglerGuideFrame` (classic and Forever looks) | EUI shell; Forever portrait kept inside the top-left corner; header backplate faded; text readable |
 | `AnglerGuideExport` | EUI shell and controls; movement and copy behavior preserved |
-| `AnglerGuideToast` | Dark EUI panel fill; native inset parchment/ornate edge suppressed; the native EUI panel border |
+| `AnglerGuideToast` | Dark EUI panel fill; native inset parchment/ornate edge suppressed; the configured EllesmereUI border (as on Battleground Enemies and DBM), the panel's 1px grey edge only without one |
 | `AnglerGuideFilterMenu`, icon slots | Fill kept, 1px flat edge |
 | Text buttons, search box, checkboxes and scroll bars | EUI controls |
+| 22px text action buttons | 18px face; EUI's window-button edge replaced by four 1px black lines on the button's own edges, as on GearQuest's buttons (Game Menu style: its inner border, no lines) |
 | Catch entries, icon tabs, portrait home button, favourites, gear/page/map arrows, maps and pins | Unchanged |
 | Minimap button, gamepad UI and Blizzard settings panel | Unchanged |
 

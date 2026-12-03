@@ -8,6 +8,23 @@ local T = {timers = {}, combat = false, events = {}, registered = {}, loaded = {
 
 -- WoW API surface the addon touches.
 C_Timer = {After = function(_, fn) T.timers[#T.timers + 1] = fn end}
+-- Repeating timers: recorded with their interval and count; specs run them with t.fn().
+T.tickers = {}
+C_Timer.NewTicker = function(every, fn, count)
+    local t = {every = every, fn = fn, count = count}
+    function t:Cancel() self.cancelled = true end
+    T.tickers[#T.tickers + 1] = t
+    return t
+end
+-- Font objects: record what was set on them.
+CreateFont = function(name)
+    local fo = {name = name}
+    function fo:SetFont(...) self.font = {...} end
+    function fo:SetShadowOffset(...) self.shadowOffset = {...} end
+    function fo:SetShadowColor(...) self.shadowColor = {...} end
+    function fo:SetTextColor(...) self.textColor = {...} end
+    return fo
+end
 InCombatLockdown = function() return T.combat end
 geterrorhandler = function() return function(e) error(e, 0) end end
 hooksecurefunc = function(object, key, callback)
@@ -28,6 +45,7 @@ UnitName = function() return 'Tester' end
 DEFAULT_CHAT_FRAME = {AddMessage = function(_, message) T.chat[#T.chat + 1] = message end}
 SlashCmdList = {}
 NORMAL_FONT_COLOR = {GetRGB = function() return 1, 0.82, 0 end}
+STANDARD_TEXT_FONT = 'Fonts\\FRIZQT__.TTF'
 debugprofilestop = function() return os.clock() * 1000 end
 wipe = function(t) for key in pairs(t) do t[key] = nil end; return t end
 strtrim = function(s) return (s:gsub('^%s+', ''):gsub('%s+$', '')) end
@@ -71,9 +89,12 @@ function Texture:GetAlpha() return self.alpha end
 function Texture:GetEffectiveAlpha() return (self.alpha or 1) * (self.parent and self.parent:GetEffectiveAlpha() or 1) end
 function Texture:SetAlpha(a) self.alpha = a end
 function Texture:SetShown(v) self.shown = v end
+function Texture:IsShown() return self.shown ~= false end
+function Texture:GetPoint(i) return table.unpack((self.points or {})[i or 1] or {}) end
 function Texture:Show() self.shown = true end
 function Texture:Hide() self.shown = false end
 function Texture:SetTexCoord(...) self.crop = {...} end
+function Texture:SetRotation(angle) self.rotation = angle end
 function Texture:GetNumMaskTextures() return #(self.masks or {}) end
 function Texture:GetMaskTexture(i) return (self.masks or {})[i] end
 function Texture:AddMaskTexture(mask) self.masks = self.masks or {}; self.masks[#self.masks + 1] = mask end
@@ -106,6 +127,26 @@ function Texture:SetMaxLines(value) self.maxLines = value end
 function Texture:GetMaxLines() return self.maxLines or 0 end
 function Texture:GetTextColor() return table.unpack(self.textColor or {1, 1, 1, 1}) end
 function Texture:SetTextColor(...) self.textColor = {...} end
+function Texture:SetJustifyH(v) self.justifyH = v end
+function Texture:SetJustifyV(v) self.justifyV = v end
+function Texture:SetSpacing(v) self.spacing = v end
+function Texture:SetSnapToPixelGrid(v) self.snap = v end
+function Texture:SetTexelSnappingBias(v) self.snapBias = v end
+function Texture:GetShadowOffset() return table.unpack(self.shadowOffset or {0, 0}) end
+function Texture:SetShadowOffset(...) self.shadowOffset = {...} end
+function Texture:GetShadowColor() return table.unpack(self.shadowColor or {0, 0, 0, 0}) end
+function Texture:SetShadowColor(...) self.shadowColor = {...} end
+-- Line extras (Attune's chain connectors).
+function Texture:GetThickness() return self.thickness end
+function Texture:SetThickness(t) self.thickness = t end
+function Texture:GetStartPoint() local p = self.start or {}; return p[1], p[2], p[3], p[4] end
+function Texture:SetStartPoint(point, a, b, c)
+    if type(a) == 'table' then self.start = {point, a, b, c} else self.start = {point, nil, a, b} end
+end
+function Texture:GetEndPoint() local p = self.finish or {}; return p[1], p[2], p[3], p[4] end
+function Texture:SetEndPoint(point, a, b, c)
+    if type(a) == 'table' then self.finish = {point, a, b, c} else self.finish = {point, nil, a, b} end
+end
 
 function T.Texture(parent, layer, kind)
     local t = setmetatable({kind = kind or 'Texture', parent = parent, layer = layer, alpha = 1}, Texture)
@@ -160,6 +201,11 @@ function Frame:CreateTexture(_, layer) return T.Texture(self, layer) end
 function Frame:CreateFontString(_, layer) return T.FontString(self) end
 function Frame:GetFontString() return self.label end
 function Frame:GetNormalTexture() return self.normal end
+function Frame:GetHighlightTexture() return self.highlight end
+function Frame:GetCheckedTexture() return self.checkedTexture end
+function Frame:SetNormalFontObject(v) self.normalFont = v end
+function Frame:SetHighlightFontObject(v) self.highlightFont = v end
+function Frame:SetDisabledFontObject(v) self.disabledFont = v end
 function Frame:SetPoint(...) self.points = self.points or {}; self.points[#self.points + 1] = {...} end
 function Frame:ClearAllPoints() self.points = {} end
 function Frame:GetNumPoints() return #(self.points or {}) end
@@ -186,6 +232,7 @@ function Frame:GetAlpha() return self.alpha or 1 end
 function Frame:SetAlpha(a) self.alpha = a end
 function Frame:GetBackdrop() return self.backdrop end
 function Frame:GetBackdropColor() return table.unpack(self.backdropColor or {1, 1, 1, 1}) end
+function Frame:GetBackdropBorderColor() return table.unpack(self.backdropBorder or {1, 1, 1, 1}) end
 function Frame:SetBackdropColor(...) self.backdropColor = {...} end
 function Frame:SetBackdropBorderColor(...) self.backdropBorder = {...} end
 function Frame:SetBackdrop(b) assert(not T.combat, 'SetBackdrop in combat'); self.backdrop = b end
@@ -198,6 +245,58 @@ function Frame:GetID() return self.id end
 function Frame:EnableMouse(v) self.mouse = v end
 function Frame:IsMouseEnabled() return self.mouse end
 function Frame:SetMouseClickEnabled(v) self.clicks = v end
+function Frame:RegisterForClicks(...) self.clickButtons = {...} end
+function Frame:GetScale() return self.scale or 1 end
+function Frame:SetScale(v) self.scale = v end
+function Frame:EnableMouseWheel(v) self.wheel = v end
+function Frame:SetEnabled(v) self.disabled = not v end
+function Frame:IsMouseOver() return self.mouseOver == true end
+function Frame:IsMovable() return self.movable ~= false end
+function Frame:SetClipsChildren(v) self.clipsChildren = v end
+function Frame:SetScrollChild(f) self.scrollChild = f end
+function Frame:SetVerticalScroll(v) self.vScroll = v end
+function Frame:GetVerticalScroll() return self.vScroll or 0 end
+function Frame:SetHighlightColor(...) self.highlightColor = {...} end
+function Frame:SetObeyStepOnDrag(v) self.obeyStep = v end
+function Frame:GetObeyStepOnDrag() return self.obeyStep end
+function Frame:GetMinMaxValues() return self.minVal or 0, self.maxVal or 100 end
+function Frame:GetValue() return self.val or 0 end
+function Frame:SetValue(v) self.val = v end
+function Frame:CreateMaskTexture() return T.Texture(self, 'ARTWORK', 'MaskTexture') end
+function Frame:CreateAnimationGroup()
+    local ag = {playing = false}
+    function ag:SetLooping(v) self.looping = v end
+    function ag:Play() self.playing = true end
+    function ag:Stop() self.playing = false end
+    function ag:CreateAnimation()
+        local a = {}
+        function a:SetFromAlpha() end
+        function a:SetToAlpha() end
+        function a:SetDuration() end
+        return a
+    end
+    return ag
+end
+-- Movable frames.
+function Frame:SetClampedToScreen(v) self.clamped = v end
+function Frame:SetMovable(v) self.movable = v end
+function Frame:RegisterForDrag(...) self.dragButtons = {...} end
+function Frame:StartMoving() self.moving = true end
+function Frame:StopMovingOrSizing() self.moving = false end
+-- EditBox extras: SetText runs OnTextChanged, as WoW does.
+function Frame:GetText() return self.text end
+function Frame:SetText(text)
+    self.text = text
+    if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self, false) end
+end
+function Frame:SetAutoFocus(v) self.autoFocus = v end
+function Frame:SetFontObject(v) self.fontObject = v end
+function Frame:SetTextInsets(...) self.insets = {...} end
+function Frame:SetMaxLetters(v) self.maxLetters = v end
+function Frame:SetAltArrowKeyMode(v) self.altArrows = v end
+function Frame:HasFocus() return self.focus == true end
+function Frame:SetFocus() self.focus = true; if self.scripts.OnEditFocusGained then self.scripts.OnEditFocusGained(self) end end
+function Frame:ClearFocus() self.focus = false; if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self) end end
 
 -- A frame: kind ("Frame", "Button", "EditBox", ...), optional parent and global name.
 function T.Frame(kind, parent, name)

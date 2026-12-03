@@ -2,7 +2,7 @@ local ADDON, ns = ...
 -- Building blocks every skin gets on its H: patterns lifted from real skins (SKIN-DEVELOPMENT.md,
 -- "Helpers"; docs/API.md lists them). ns.CreateSkinHelper calls this for each skin.
 function ns.AddSkinHelpers(H, S)
-    local once, washed, glyphs, squared, squaring, pooled, aceChecks = {}, {}, {}, {}, {}, {}, {}
+    local once, glyphs, squared, squaring, pooled, aceChecks = {}, {}, {}, {}, {}, {}
     -- True the first time for this frame and key; for one-off work on a frame.
     function H.Once(f, key)
         local done = once[f]
@@ -57,24 +57,6 @@ function ns.AddSkinHelpers(H, S)
         S.Inset(f)
         for region, alpha in pairs(artwork) do region:SetAlpha(alpha) end
         if f.SetBackdrop then f:SetBackdrop(nil) end
-    end
-    -- EUI's results wash: a 2% white fill edged by 1px seams on the top and left. It
-    -- sits on a child layer because EUI restrips the frame's own textures. Once per frame.
-    function H.Wash(f)
-        if not H.Allowed(f) or washed[f] then return washed[f] end
-        local layer = CreateFrame("Frame", nil, f)
-        layer:SetAllPoints(f); layer:SetFrameLevel(f:GetFrameLevel())
-        local fill = layer:CreateTexture(nil, "BACKGROUND")
-        fill:SetColorTexture(1, 1, 1, 0.02); fill:SetAllPoints(layer)
-        local px = H.Pixel(f)
-        local top = layer:CreateTexture(nil, "ARTWORK")
-        top:SetColorTexture(0.15, 0.15, 0.15, 1); top:SetHeight(px)
-        top:SetPoint("TOPLEFT", f, "TOPLEFT", -px, 0); top:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-        local side = layer:CreateTexture(nil, "ARTWORK")
-        side:SetColorTexture(0.15, 0.15, 0.15, 1); side:SetWidth(px)
-        side:SetPoint("TOPRIGHT", f, "TOPLEFT", 0, 0); side:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", 0, 0)
-        washed[f] = layer
-        return layer
     end
     -- Scroll bars of both generations: classic Slider bars, and WowTrimScrollBar whose end
     -- caps sit on the bar itself and whose track art sits on a Background child.
@@ -173,6 +155,7 @@ function ns.AddSkinHelpers(H, S)
     local thin, toggles, portraits, grips = {}, {}, {}, {}
     local BUTTON_TEXTURES = {"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}
     -- Re-draw a backdrop frame with a 1px flat edge, keeping its colours (and again if the addon resets it).
+    -- The fill stays the frame's own: a backdrop without a background gets none.
     function H.ThinBackdrop(f)
         if not H.Allowed(f) or not f.SetBackdrop or not f.GetBackdrop then return end
         local backdrop = f:GetBackdrop()
@@ -180,7 +163,7 @@ function ns.AddSkinHelpers(H, S)
         if backdrop.edgeFile == "Interface/Buttons/WHITE8X8" and backdrop.edgeSize == 1 then return end
         local color = f.GetBackdropColor and {f:GetBackdropColor()}
         local border = f.GetBackdropBorderColor and {f:GetBackdropBorderColor()}
-        f:SetBackdrop({bgFile = backdrop.bgFile or "Interface/Buttons/WHITE8X8",
+        f:SetBackdrop({bgFile = backdrop.bgFile,
             edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1,
             insets = {left = 1, right = 1, top = 1, bottom = 1}})
         local unpack = unpack or table.unpack
@@ -251,10 +234,16 @@ function ns.AddSkinHelpers(H, S)
     end
     local BACKDROP_EDGES = {"TopEdge", "BottomEdge", "LeftEdge", "RightEdge", "TopLeftCorner",
         "TopRightCorner", "BottomLeftCorner", "BottomRightCorner"}
-    -- Style a BackdropTemplate popup in place without adding window motion to its own fade.
+    -- Style a BackdropTemplate popup in place without adding window motion to its own fade. The
+    -- edge is the configured EllesmereUI border; without one, the panel's own 1px grey edge.
     function H.FloatingPanel(frame)
         if not H.Allowed(frame) then return end
-        S.Panel(frame)
+        if ns.HasConfiguredBorder and ns.HasConfiguredBorder() then
+            S.Panel(frame, {noBorder = true})
+            ns.ApplyConfiguredBorder(frame)
+        else
+            S.Panel(frame)
+        end
         H.Fade(frame.Center)
         for _, key in ipairs(BACKDROP_EDGES) do H.Fade(frame[key]) end
     end

@@ -24,6 +24,9 @@ border, resize, reposition, recolour, retexture, or hook BGE castbars.
 
 The source version does not expose general buff/debuff rows. Its live crowd-control debuff shares
 `SpecClassPriority` with the class/spec icon, so **Buff/debuff borders** controls that surface.
+Its icon child frames sit at the surface's own frame level, so the border is drawn on a host frame
+7 levels above the surface and one pixel inside it: the corners stay visible and the edge stays clear
+of the unit frame's outer border.
 
 ## Visibility and highlights
 
@@ -67,3 +70,4 @@ focus, BGE spacing changes, cast start/stop remaining native, test mode, `/reloa
 ## History
 
 - 2.3.0: added with operation-level combat deferral and immediate combat-safe visual updates.
+- Unreleased: the `SpecClassPriority` border sits above its icons, one pixel inside the surface.

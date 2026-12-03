@@ -27,8 +27,34 @@ assert(#T.timers > 0, 'worker hide queued no refresh'); T.Flush()
 local T2 = dofile('tests/support.lua')
 local ns2 = T2.Load('Skins/ForeverDungeonJournal.lua')
 local worker2 = T2.Frame('Frame')
+-- The run tracker: FDJ builds it on the first UpdateRunTracker and redraws it every second.
+local tracker, updates = nil, 0
+local function BuildTracker()
+    local t = T2.Frame('Frame', nil, 'ForeverDungeonJournalRunTracker')
+    t.backdropColor = {0.07, 0.065, 0.06, 0.88}
+    function t:SetBackdropColor(...) self.backdropColor = {...} end
+    function t:SetBackdropBorderColor(...) self.backdropBorder = {...} end
+    t.title = T2.FontString(t, 'Ragefire Chasm')
+    t.close = T2.Frame('Button', t)
+    t.reset = T2.Frame('Button', t); t.reset.Icon = T2.Texture(t.reset, 'ARTWORK')
+    t.timeLabel = T2.FontString(t, 'Time'); t.timeLabel:SetPoint('TOPLEFT', t, 'TOPLEFT', 10, -30)
+    t.xpLabel = T2.FontString(t, 'Mob XP'); t.xpLabel:SetPoint('TOPLEFT', t, 'TOPLEFT', 82, -30)
+    t.goldLabel = T2.FontString(t, 'Gold'); t.goldLabel:SetPoint('TOPLEFT', t, 'TOPLEFT', 152, -30)
+    t.time = T2.FontString(t, '1:02'); t.xp = T2.FontString(t, '120'); t.gold = T2.FontString(t, '3g')
+    t.line = T2.Texture(t, 'ARTWORK')
+    t.portraits = {}
+    for i = 1, 2 do
+        local f = T2.Frame('Frame', t); f:SetSize(38, 38)
+        f.tex = T2.Texture(f, 'ARTWORK'); f.dim = T2.Texture(f, 'OVERLAY'); f.x = T2.Texture(f, 'OVERLAY')
+        f.boss = {name = 'Boss ' .. i}
+        t.portraits[i] = f
+    end
+    return t
+end
 ForeverDungeonJournal_NS = {ToggleJournal = function() end, questRefreshWorker = worker2, THEMES = {current = {}},
-    RefreshQuestList = function() end, RefreshQuestDetail = function() end}
+    RefreshQuestList = function() end, RefreshQuestDetail = function() end,
+    UpdateRunTracker = function() updates = updates + 1; tracker = tracker or BuildTracker(); tracker:Show() end,
+    TrackerLootToggle = function() end}
 local journal = T2.Frame('Frame', nil, 'ForeverDungeonJournalFrame')
 journal.optionsCogButton = T2.Frame('Button', journal)
 journal.optionsCogButton:SetSize(16, 16)
@@ -38,6 +64,9 @@ journal.foreverFilterButton:SetSize(36, 36)
 journal.foreverFilterButton.icon = T2.Texture(journal.foreverFilterButton, 'ARTWORK')
 local ordinaryIcon = T2.Frame('Button', journal); ordinaryIcon:SetSize(32, 32)
 ordinaryIcon.icon = T2.Texture(ordinaryIcon, 'ARTWORK')
+local header = T2.Frame('Frame', journal)
+journal.lfgButton = T2.Frame('Button', header); journal.lfgButton:SetSize(38, 38)
+journal.lfgButton.icon = T2.Texture(journal.lfgButton, 'ARTWORK')
 journal.lootFilterWindow = T2.Frame('Frame', journal)
 local filterInput = T2.Frame('EditBox', journal.lootFilterWindow)
 T2.S.apiVersion = 4
@@ -45,7 +74,25 @@ T2.Install('ForeverDungeonJournal')
 assert(filterInput.skin.EditBox and not filterInput.skin.EditBox.noBorder and #filterInput.children == 0,
     'loot filter field missed the native edit-box border')
 assert(not journal.optionsCogButton.Icon.skin and not journal.foreverFilterButton.icon.skin
-    and ordinaryIcon.icon.skin.SquareIcon, 'border exemptions spread beyond the gear and WoW logo')
+    and ordinaryIcon.icon.skin.SquareIcon == ordinaryIcon, 'border exemptions spread beyond the gear and WoW logo')
+assert(journal.lfgButton.icon.skin.SquareIcon == true, 'dungeon header icon kept its 1px square-icon edge')
+ForeverDungeonJournal_NS.UpdateRunTracker()
+assert(updates == 1, 'UpdateRunTracker replaced')
+assert(tracker.skin.Panel and tracker.backdropColor[4] == 0, 'tracker kept its brown backdrop')
+assert(tracker.close.skin.CloseButton and tracker.reset.skin.Button, 'tracker header buttons not styled')
+assert(tracker.timeLabel:GetText() == 'TIME' and tracker.xpLabel:GetText() == 'MOB XP', 'stat labels not capitalised')
+local boss = tracker.portraits[1]
+assert(boss.x.path == 'Interface\\RaidFrame\\ReadyCheck-Ready', 'killed mark not a check badge')
+local regions = 0
+for _, f in ipairs({tracker, boss}) do regions = regions + #f.regions end
+boss.kill = true
+for _ = 1, 3 do ForeverDungeonJournal_NS.UpdateRunTracker() end
+local after = 0
+for _, f in ipairs({tracker, boss}) do after = after + #f.regions end
+assert(after == regions, 'repeat tracker passes created regions')
+local fill
+for _, region in ipairs(tracker.regions) do if region.height == 2 and region ~= tracker.line then fill = region end end
+assert(fill and fill:IsShown() and fill.width and fill.width > 0, 'boss progress not shown on the divider')
 assert(T2.Module('ForeverDungeonJournal').active and not worker2.scripts.OnHide and not worker2.scripts.OnUpdate,
     'worker hooked although the renderers are exported')
 T2.S.GetPanelColor = function() return 0.12, 0.09, 0.07, 0.85 end
@@ -53,4 +100,4 @@ for _, callback in ipairs(T2.looks) do callback() end
 local content = ForeverDungeonJournal_NS.THEMES.current.content
 assert(content[1] == 0.12 and content[2] == 0.09 and content[3] == 0.07 and content[4] == 0.85,
     'Journal palette did not adopt the current EllesmereUI panel color')
-print('PASS: Forever Dungeon Journal namespace wait, single install, post-hooked exports, worker repaint on hide only for legacy journals')
+print('PASS: Forever Dungeon Journal namespace wait, single install, post-hooked exports, worker repaint on hide only for legacy journals, header icons without the square edge, run tracker look')

@@ -1,94 +1,55 @@
 local ADDON, ns = ...
--- Notes: docs/skins/Attune.md.
-local function DefineSkin()
-ns.RegisterScopedSkin("Attune", "Attune", {
-    softBorders = true,
-    available = function() return _G.Attune ~= nil end,
-    roots = function()
-        local result = ns.SkinRoots({"Attune_MainFrame", "AttuneBronzeChrome", "Attune_MainRaidFrame", "Attune_SurveyMenuFrame",
-            "Attune_SyncProgress_Frame", "AttuneQuestRewardFrame", "AttuneQuestDetail"})
-        -- No footer band (bottomBar): it drew a dark strip under the status line.
-        for _, target in ipairs(result) do
-            -- AttuneBronzeChrome is a see-through PortraitFrameTemplate laid one level above the
-            -- window (Attune_MainFrame, shelled here): a shell on it covered the window's own
-            -- level-100 content with a second background and added a second border (local change).
-            if target.frame == _G.AttuneBronzeChrome then target.mode = "controls" end
-            target.exclude = {}
-            if target.frame ~= _G.AttuneBronzeChrome and _G.AttuneBronzeChrome then target.exclude[_G.AttuneBronzeChrome] = true end
-            -- Traverse named graph controls; never paint the graph canvas or its lines.
-            if target.frame.map then target.exclude[target.frame.map] = true end
-        end
-        return result
-    end,
-    hooks = function(C, refresh)
-        for _, method in ipairs({"Attune_Frame", "Attune_RaidPlannerFrame", "Attune_ShowQuestRewards", "Attune_ShowQuestDetail",
-            "Attune_ShowWebsiteURL", "Attune_UpdateTreeGroup", "Attune_ShowResultList", "Attune_ShowProfileList", "Attune_StartSync", "Attune_RaidPlannerRoster",
-            "Attune_CreateNode", "Attune_CreateZoomSlider", "Attune_UpdateWindowPortrait"}) do C.H.Hook(_G, method, refresh) end
-    end,
-    visit = function(C, f, kind, refresh)
-        local H, S = C.H, C.S
-        local name = f.GetName and f:GetName() or ""
-        if f == _G.AttuneBronzeChrome then
-            if f.NineSlice then S.FadeNineSlice(f.NineSlice) end
-            if f.CloseButton then S.CloseButton(f.CloseButton) end
-            -- 16px, in the gap Attune leaves for the portrait left of its list/grid view toggle (the
-            -- band under the title strip), anchored to the toggle so it follows it (local change).
-            local icon = H.Portrait(f, false, 16)
-            local host = f.GetParent and f:GetParent()
-            local toggle = host and host.obj and host.obj.attuneViewToggle
-            if icon and toggle and C.portraitAnchor ~= toggle then
-                C.portraitAnchor = toggle
-                icon:ClearAllPoints()
-                icon:SetPoint("RIGHT", toggle, "LEFT", -12, 0)
-            end
-            -- Keep the title's original drag handlers.
-        end
-        if name:match("^Attune_Node_") then
-            H.ThinBackdrop(f)
-            for _, r in ipairs(H.Regions(f)) do H.Font(r) end
-            return true
-        end
-        if name:match("^Attune_Icon_") then
-            local icon = f.GetNormalTexture and f:GetNormalTexture()
-            if icon then S.SquareIcon(icon, f) end
-            return true
-        end
-        local ancestor = f
-        while ancestor do
-            if ancestor == _G.Attune_GraphRoot then return true end
-            ancestor = ancestor.GetParent and ancestor:GetParent()
-        end
-        if kind == "Slider" then H.LegacySlider(f); return true end
-        if f.treeline and f.toggle then
-            H.Selection(f, f.selected == true)
-            H.Font(f.text)
-            local expanded = f.toggle.GetNormalTexture and f.toggle:GetNormalTexture()
-            local path = expanded and expanded.GetTexture and expanded:GetTexture()
-            H.Toggle(f.toggle, path == 130821 or type(path) == "string" and path:find("MinusButton"))
-            if f.obj then H.Hook(f.obj, "RefreshTree", refresh) end
-            return true
-        end
-        local widget = f.obj
-        if widget and widget.frame == f then
-            local status = widget.statustext and widget.statustext.GetParent and widget.statustext:GetParent()
-            -- The status line sits on the window itself: its box's backdrop faded, not painted as a
-            -- dark panel along the bottom (local change).
-            if status and status.SetBackdropColor and status.GetBackdropColor then
-                local _, _, _, a = status:GetBackdropColor()
-                if a ~= 0 then
-                    status:SetBackdropColor(0, 0, 0, 0)
-                    if status.SetBackdropBorderColor then status:SetBackdropBorderColor(0, 0, 0, 0) end
-                end
-            end
-            if status then H.Font(widget.statustext) end
-            if widget.sizer_se then
-                H.Resize(widget.sizer_se, true)
-            end
-        end
-        H.Resize(f)
-    end,
+-- Attune, ported 1:1 from BeautifulSkins_Attune (MIT, Copyright (c) 2026 HeartOfD2; the full
+-- notice is in Attune/Core.lua). Notes: docs/skins/Attune.md.
+local P = ns.AttunePort
+
+ns.RegisterSkinSettings("Attune", {
+    {section = "STATUS", settings = {
+        {key = "statusScheme", type = "dropdown", label = "Status Colors", default = "modern",
+            values = {modern = "Modern", classic = "Attune Classic"}, order = {"modern", "classic"},
+            tooltip = "Colors of done, ready and locked steps. Attune Classic keeps Attune's own tones.",
+            apply = function(value)
+                if P and P.Theme and P.ready then P.Theme.SetStatusScheme(value) end
+            end},
+    }},
+    {section = "WINDOW", settings = {
+        {key = "windowScale", type = "slider", label = "Window Scale", default = 100, min = 70, max = 130, step = 5,
+            tooltip = "Scale of Attune's whole window, 70 to 130 %.",
+            apply = function() if P and P.Skin and P.Skin.ApplyWindowScale then P.Skin.ApplyWindowScale() end end},
+        {key = "hideIconView", type = "toggle", label = "Hide Icon View", default = true,
+            tooltip = "Always show Attune's list and hide its list/icon switch.",
+            apply = function() if P and P.Skin and P.Skin.ApplyIconView then P.Skin.ApplyIconView() end end},
+    }},
+    {section = "CHAIN", settings = {
+        {key = "lineWeight", type = "dropdown", label = "Line Weight", default = "normal",
+            values = {fine = "Fine", normal = "Normal", strong = "Strong"}, order = {"fine", "normal", "strong"},
+            tooltip = "Thickness of the lines between the steps.",
+            apply = function() if P and P.Skin and P.Skin.GraphApplySettings then P.Skin.GraphApplySettings() end end},
+        {key = "dungeonArt", type = "dropdown", label = "Dungeon Picture", default = "banner",
+            values = {banner = "Banner", background = "Background", off = "Off"}, order = {"banner", "background", "off"},
+            tooltip = "A banner over the chain, Attune's faint background, or no picture.",
+            apply = function() if P and P.Skin and P.Skin.GraphApplySettings then P.Skin.GraphApplySettings() end end},
+        {key = "zoomAbove100", type = "toggle", label = "Zoom Above 100 %", default = true,
+            tooltip = "Let the zoom bar go up to 150 %. Attune itself stops at 100 %.",
+            apply = function() if P and P.Skin and P.Skin.ZoomApplySettings then P.Skin.ZoomApplySettings() end end},
+    }},
+    {section = "SEARCH", settings = {
+        {key = "searchMark", type = "toggle", label = "Mark Matches in the Chain", default = true,
+            tooltip = "While you search, frame matching steps of the open chain and dim the others.",
+            apply = function() if P and P.Skin and P.Skin.SearchApplySettings then P.Skin.SearchApplySettings() end end},
+        {key = "searchOnlyOpen", type = "toggle", label = "Only Open Steps", default = false,
+            tooltip = "Leave finished steps out of the search results.",
+            apply = function() if P and P.Skin and P.Skin.SearchApplySettings then P.Skin.SearchApplySettings() end end},
+    }},
 })
 
+local function DefineSkin()
+    ns.RegisterModule("Attune", "Attune", function()
+        return _G.Attune ~= nil
+    end, function(S, module)
+        if P and P.Install then P.Install(S, module) end
+    end)
 end
+
 local register = ns.DefineSkin or ns.RegisterSkinDefinition
 if register then register("Attune", DefineSkin) else DefineSkin() end

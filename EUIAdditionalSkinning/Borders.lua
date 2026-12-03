@@ -54,6 +54,11 @@ local function Configured()
     if type(style) == "table" and type(style.size) == "number" and style.size > 0 then return style end
 end
 
+-- Whether a configured border style is set (ns.ApplyConfiguredBorder can draw one).
+function ns.HasConfiguredBorder()
+    return Configured() ~= nil
+end
+
 local function Layer(frame)
     local record = layers[frame]
     if not record then

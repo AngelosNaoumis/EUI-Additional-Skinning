@@ -4,16 +4,16 @@ local ADDON, ns = ...
 -- targets: the addon folders that count as installed. integration: not a frame skin (no skin file;
 -- Integrations/<Id>/ installs it).
 ns.skinCatalog = {
-    {id = "AnglersFieldGuide", label = "Angler's Field Guide", targets = {"AnglersFieldGuide"}, buttons = true, typography = true},
-    {id = "Attune", label = "Attune", targets = {"Attune"}, buttons = true, typography = true},
-    {id = "Auctionator", label = "Auctionator", targets = {"Auctionator"}, buttons = true, typography = true},
-    {id = "BugSack", label = "BugSack", targets = {"BugSack"}, buttons = true, typography = true},
-    {id = "ForeverDungeonJournal", label = "Forever Dungeon Journal", targets = {"ForeverDungeonJournal"}, buttons = true, typography = true},
+    {id = "AnglersFieldGuide", label = "Angler's Field Guide", targets = {"AnglersFieldGuide"}, buttons = true},
+    {id = "Attune", label = "Attune", targets = {"Attune"}, buttons = true},
+    {id = "Auctionator", label = "Auctionator", targets = {"Auctionator"}, buttons = true},
+    {id = "BugSack", label = "BugSack", targets = {"BugSack"}, buttons = true},
+    {id = "ForeverDungeonJournal", label = "Forever Dungeon Journal", targets = {"ForeverDungeonJournal"}, buttons = true},
     {id = "NaowhForever", label = "Naowh Forever", targets = {"NaowhForever"}, integration = true, buttons = true},
-    {id = "OneForAll", label = "OneForAll", targets = {"OneForAll"}, buttons = true, typography = true},
-    {id = "WhatsTraining", label = "What's Training?", targets = {"WhatsTraining"}, buttons = true, typography = true},
-    {id = "GearQuestForever", label = "GearQuest Forever", targets = {"GearQuestForever"}, buttons = true, typography = true},
-    {id = "HuntersFieldGuide", label = "Hunter's Field Guide", targets = {"HuntersFieldGuide"}, buttons = true, typography = true},
+    {id = "OneForAll", label = "OneForAll", targets = {"OneForAll"}, buttons = true},
+    {id = "WhatsTraining", label = "What's Training?", targets = {"WhatsTraining"}, buttons = true},
+    {id = "GearQuestForever", label = "GearQuest Forever", targets = {"GearQuestForever"}, buttons = true},
+    {id = "HuntersFieldGuide", label = "Hunter's Field Guide", targets = {"HuntersFieldGuide"}, buttons = true},
     {id = "BattlegroundEnemiesFixed", label = "BattlegroundEnemiesFixed", targets = {"BattleGroundEnemiesFixed"}, features = {
         {key = "frames", label = "Unit-frame borders", tooltip = "Draw the configured EUI border around every enemy unit frame."},
         {key = "dividers", label = "Health/Power dividers", tooltip = "Draw a matching divider between each visible enemy Health and Power bar."},
@@ -24,6 +24,7 @@ ns.skinCatalog = {
         {key = "bars", label = "Unified timer border", tooltip = "Draw one configured border around each DBM timer bar and its visible icons."},
         {key = "icons", label = "Icon/bar dividers", tooltip = "Draw matching dividers between visible DBM timer icons and the bar."},
     }},
+    {id = "WhisperMessenger", label = "Whisper Messenger", targets = {"WhisperMessenger"}},
 }
 ns.skinCatalogByID = {}
 for _, entry in ipairs(ns.skinCatalog) do ns.skinCatalogByID[entry.id] = entry end

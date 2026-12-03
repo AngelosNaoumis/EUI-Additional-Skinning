@@ -5,8 +5,8 @@ Forever, Hunter's Field Guide, OneForAll, What's Training? and Naowh Forever, in
 **runtime cost is the first priority**.
 
 **Layout:** the repository's `EUIAdditionalSkinning/` folder is the addon, exactly what WoW loads
-(the TOC, its Lua files and `LICENSE`, a copy of the root one; `scripts/package.py` refuses anything
-else). Lua paths in the docs (`Core.lua`, `Skins/<Addon>.lua`) are relative to it. Docs, `tests/`,
+(the TOC, its Lua files, the `.tga` art in `Media/` that the code loads, and `LICENSE`, a copy of
+the root one; `scripts/package.py` refuses anything else). Lua paths in the docs (`Core.lua`, `Skins/<Addon>.lua`) are relative to it. Docs, `tests/`,
 `benchmarks/` and `scripts/` stay outside it; run every command from the repository root. Locally,
 `Interface/AddOns/EUIAdditionalSkinning` is a junction to that folder.
 
@@ -96,6 +96,8 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
   getters return secret values: even `if f:IsVisible()` is an error that taints. Read them only
   through `Dev.lua`'s `Read`/`Value` (pcall plus `issecretvalue` on every result) and treat a
   secret as unknown.
+- A scoped skin's `hooks(C, refresh)` runs on every pass: build objects and register listeners
+  there only once.
 
 ## Compatibility risks (all guarded; check after an EllesmereUI or Naowh Forever update)
 
@@ -104,11 +106,16 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
   borders), `BorderPxSliderCfg`/`BorderOffsetRowCfgs` (manual border controls, options addon).
   On EllesmereUI 10, read `WSkin.FFD` only to identify registered native window edges and keep
   their generated frames out of our scans. Field Guide panels use the public `S.Panel` primitive.
+- EllesmereUI Chat internals for the Whisper Messenger button: `EllesmereUI._chatCFD(ChatFrame1)`
+  (`sidebar`, `_iconChainOrder`, `*Btn`) and `_ECHAT_DB.profile.chat`; without them it uses the chat corner.
 - The Game Menu button style: `EllesmereUI._applyBlizzardConfiguredBorder`, the `popupMenuButton*`
   settings, the window engine's `GetFFD(button).bg` and `PP.HideBorder`/`ShowBorder` (`Widgets.lua`).
 - Naowh Forever internals: the factories `Runtime.lua` wraps (ARCHITECTURE.md "Naowh Forever").
-- Attune's bronze chrome (`AttuneBronzeChrome`, `widget.attuneViewToggle`) is matched by key.
-  Renamed controls fall back to the generic styling.
+- Attune (`Attune/*`, ported 1:1 from BeautifulSkins_Attune, MIT, HeartOfD2) reads Attune internals
+  listed in `Attune/Adapters/AttuneCompat.lua` (`Attune_MainFrame`, `AttuneBronzeChrome`,
+  `Attune_Line*`/`Attune_Node_*`, `Attune_DB`, `Attune_Data`, `AttuneLang`, `Attune_Select`,
+  `Attune_ApplyGraphZoom`, `Attune_PathForAttune`, `AttuneNextFrame`, `AttuneQuestDetail`,
+  `attunelocal_resultHolder`).
 - `Dev.lua` (`/eas dump`, `probe`, `perf`) ships in the package; the commands work only with Debug
   Mode on (`ns.DebugMode()`, Skins page) and do no work otherwise.
 - Commands: `/eas` and `/easnf` (Naowh Forever) only; one handler each (`core_spec` checks).

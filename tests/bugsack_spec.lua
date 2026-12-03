@@ -11,8 +11,11 @@ local tabs = {}
 for _, name in ipairs({'BugSackTabAll', 'BugSackTabSession', 'BugSackTabLast'}) do
     local tab = T.Frame('Button', window, name); tab.label = T.FontString(tab, name); tabs[#tabs + 1] = tab
 end
+local prev = T.Frame('Button', window, 'BugSackPrevButton'); prev.label = T.FontString(prev, '< Previous')
+local send = T.Frame('Button', window, 'BugSackSendButton'); send.label = T.FontString(send, 'Send bugs')
 local next = T.Frame('Button', window, 'BugSackNextButton'); next.label = T.FontString(next, 'Next')
 next.label:SetTextColor(0.15, 0.15, 0.15, 0.3)
+send.label:SetTextColor(0.2, 0.15, 0.05, 0.5)
 local viewport = T.Frame('ScrollFrame', window)
 viewport:SetPoint('TOPLEFT', window, 'TOPLEFT', 8, -42)
 viewport:SetPoint('BOTTOMRIGHT', next, 'TOPRIGHT', -20, 2)
@@ -34,15 +37,20 @@ local function WatchGeometry(control)
         end
     end
 end
-for _, control in ipairs({tabs[1], tabs[2], tabs[3], next}) do WatchGeometry(control) end
+for _, control in ipairs({tabs[1], tabs[2], tabs[3], prev, send, next}) do WatchGeometry(control) end
 
 T.Install('BugSack')
 assert(window.skin.Shell and window.skin.Shell.bottomBar == 76, 'window shell options')
 for _, r in ipairs(window.regions) do assert(r.height ~= 2, 'accent bar was added') end
 assert(tabs[1].skin.Tab, 'tabs not styled')
-assert(next.skin.Button and next.width == 110 and next.height == 24, 'nav button not flat or laid out')
+assert(next.skin.Button and next.width == 104 and next.height == 20, 'nav button not flat or compact')
+assert(prev.skin.Button and prev.width == 104 and prev.height == 20, 'prev button not flat or compact')
+assert(send.skin.Button and send.width == 136 and send.height == 20 and send:GetPoint(1) == 'BOTTOM',
+    'middle button not centered and compact')
+assert(send.label.textColor[1] == 1 and send.label.textColor[2] == 1 and send.label.wordWrap == false and send.label.maxLines == 1,
+    'enabled footer label not crisp single-line white')
 local point, relative, anchor, x, y = viewport:GetPoint(2)
-assert(point == 'BOTTOMRIGHT' and relative == next and anchor == 'TOPRIGHT' and x == -20 and y == 8,
+assert(point == 'BOTTOMRIGHT' and relative == next and anchor == 'TOPRIGHT' and x == -20 and y == 10,
     'viewport retained no safe gap above the buttons or lost its native horizontal alignment')
 assert(text.textColor[1] == 1 and #viewport.points == 2 and not text.skin.EditBox,
     'log text lost contrast, native scroll anchors or edit geometry')

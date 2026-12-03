@@ -45,8 +45,7 @@ python -c "import lupa.lua51 as l; r = l.LuaRuntime(); r.execute(\"table.unpack 
 | `tests/skin_spec.lua` | Framework | `ns.Skin`: roots and modes, passes, combat, visibility, events, gates, `ace` |
 | `tests/helpers_spec.lua` | Helpers | Every `Helpers.lua` building block |
 | `tests/widgets_spec.lua` | Scanner | `H.Scan` scroll scoping, discovery, exclusions, fades |
-| `tests/button_text_spec.lua` | Shared buttons | Global/per-skin wrapping, fixed-mode zero-fit path, explicit/native modes, reload-stable fitting, original-size cap, dynamic labels/dimensions, combat deferral and idempotence |
-| `tests/settings_spec.lua` | Settings | Declarative registration, typography/wrapping inheritance, defaults, validation, per-skin isolation, legacy compatibility and reset |
+| `tests/settings_spec.lua` | Settings | Declarative registration, defaults, validation, per-skin isolation, legacy compatibility and reset |
 | `tests/deadlybossmods_spec.lua` | Skin spec | Unified both/left/right/no-icon geometry, dividers, pooled reuse, style transitions, native-edge suppression, disabled and protected paths |
 | `tests/battlegroundenemiesfixed_spec.lua` | Skin spec | Native role/raid/castbars, immediate combat-safe icon/highlight updates, operation-level protected deferral, recycling and idempotence |
 | `tests/borders_spec.lua` | Shared borders | Target-addon independence, one-owner lifecycle, in-place style updates, internal-frame ownership, isolated colour overrides and normal-colour restoration |
@@ -54,7 +53,7 @@ python -c "import lupa.lua51 as l; r = l.LuaRuntime(); r.execute(\"table.unpack 
 | `tests/loader_spec.lua` | Loader | Factories per enabled, loaded target; combat; EUI toggle; failure isolation |
 | `tests/menus_spec.lua` | Menus | Bound popup and dropdown menus, no top accent allocation, restoration, combat |
 | `tests/naowh_spec.lua` | Naowh Forever | Load order, factory wrapping, saved settings, unified cog settings, copy/manual border, EllesmereUI borders, `/easnf`, bulk actions and player-only GCD event |
-| `tests/options_spec.lua` | Options | Compact rows, native cogs, typography/style/component settings, isolation, reload lifecycle and `/eas options` |
+| `tests/options_spec.lua` | Options | Compact rows, native cogs, style/component settings, isolation, reload lifecycle and `/eas options` |
 | `tests/dev_spec.lua` | Dev tools | Debug Mode gate (off: no work), `/eas dump`, `probe` (secret-safe) and `perf` |
 | `tests/limits_spec.lua` | Headroom | Every skin handler at or under 50 upvalues |
 | `tests/auctionator_*_spec.lua` | Skin specs | Auctionator; they keep their own fakes |
@@ -254,8 +253,7 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.7.1 on Forever.
   - `benchmarks/<name>.lua` builds a synthetic workload and prints one `MEASURE` line.
   - `python scripts/benchmark.py <name> --before <older copy>` compares medians.
   - `bge_combat` measures existing combat-time target/focus, trinket visibility, and recycled-row paths; border/divider creation and queued work must remain zero.
-  - `button_text` covers warm fitting, changing labels and repeated unchanged labels; `menus`
-    covers closed bound menus and custom pools; `scan` and `auctionator` cover the shared walker
+  - `menus` covers closed bound menus and custom pools; `scan` and `auctionator` cover the shared walker
     and largest integration.
   - Use it for any change to per-pass code.
   - In game: Debug Mode on, then `/eas perf`.

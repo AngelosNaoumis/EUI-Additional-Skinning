@@ -64,8 +64,7 @@ Reference sources checked on Forever with Naowh Forever 1.7.1 and EllesmereUI 10
 - **One settings popup:** appearance, component switches, copied/manual borders
   and bulk actions are registered through `A.RegisterSkinSettings` and rendered by the Naowh row's
   three-dot control. The old standalone page and expanded border sections were removed. Settings
-  remain editable while Naowh is absent or switched off. Shared button typography is deliberately
-  excluded: Naowh's button factory and later native font updates retain their own sizes.
+  remain editable while Naowh is absent or switched off.
 - **Border modes:** "Copy Main Action Bar 1 border" (`edgeMode = "actionbars"`) reads that bar's
   border once after login. Off (`"solid"`), the manual border (`naowh.manual`) is drawn: the
   action bar page's option set, edited with EllesmereUI's own controls (`GetBorderTextureDropdown`,

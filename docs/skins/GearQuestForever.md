@@ -1,91 +1,102 @@
 # GearQuest Forever
 
-`Skins/GearQuestForever.lua` · tests: `gearquestforever_spec`
+`Skins/GearQuestForever.lua`, `GearQuest/Kit.lua`, `GearQuest/Arrow.lua`, `Media/GearQuest/*.tga` · tests: `gearquestforever_spec`, `gearquestforever_hud_spec`
 
-GearQuest's quest-log-style window in EllesmereUI's look, the way EllesmereUI treats Blizzard's
-quest log: the shell replaces the window art, the parchment goes and the dark "ink" text becomes
-light, gold metal edges use EllesmereUI panel borders, and the controls are EllesmereUI's. Item icons,
-rarity colours, comparison numbers and GearQuest's own rows and tabs are left as drawn.
+A port of BeautifulSkins_Extras' GearQuest skin (MIT, Copyright (c) 2026 HeartOfD2; the notice is
+in `GearQuest/Kit.lua`). Their modules `GearQuestWindow.lua` and `GearQuestTracker.lua` are copied
+as they are. Their arrow (`UI/Arrow.lua`, `Modules/GearQuestArrow.lua`) is in `GearQuest/Arrow.lua`,
+with its eight art files in `Media/GearQuest`. Their helpers (`UI/Skin.lua`,
+`UI/Theme.lua`, `UI/TrackerStyle.lua`) are in `GearQuest/Kit.lua`, with these changes:
 
-Built from GearQuest Forever 1.2.0's source (installed copy). **Not yet checked in game.**
+- Buttons are theirs: a flat fill and four 1px black lines on the button's own edges, where
+  GearQuest's own edge lines also sit. EllesmereUI's button draws its own pixel-perfect border,
+  which did not line up with those. With the Game Menu button style, buttons go through our facade
+  (`S.Button`). The style is read once: changing it offers a reload.
+- Check boxes, close buttons, scroll bars and edit boxes go through our EllesmereUI facade
+  (`S.Checkbox`, `S.CloseButton`, `H.ScrollBar`, `S.EditBox`).
+- The window gets EllesmereUI's window border (`WSkin.AtlasBorder`, as the EUI window shell draws
+  it) in place of their 1px black window edge. The border frame is ours and is not walked.
+- The side tabs (our addition): GearQuest puts its tab rail (`frame.sideTabRail`) on `UIParent` at
+  the window's strata, 8px over the window. After each `Log:LayoutSideTabs` the rail moves 3px
+  right and one strata under the window (`DIALOG` to `HIGH`). After `Log:ReleaseMouseForGameUI`,
+  which drops the window to `MEDIUM`, it goes to `LOW`. The 5px that still overlap sit behind the
+  window. The tabs' art, scripts and levels stay GearQuest's.
+- The accent and font come from the facade (`S.GetAccentColor`, `S.GetFont`).
+- Their font calls are kept: the window title in the EUI font at its own size, button state
+  colours as font objects, the tracker in EllesmereUI Quest Tracker's font and sizes.
+
+**Not yet checked in game.**
 
 ## Scope
 
 | Window | Look |
 | --- | --- |
-| `GearQuestLogFrame` (log, settings, simulator, lookup pages) | EUI shell; portrait kept inside the top-left corner; panels a 1px grey edge; text readable |
-| `GearQuestSimulateDialog` | EUI shell (its own backdrop removed each time it opens) |
-| `GearQuestLanguageMenu` and the menus inside the window | Fill kept, 1px flat edge |
-| Buttons, edit boxes, checkboxes, scroll bars, horizontal sliders | EUI controls; oversized text-button labels shrink conservatively without changing the control |
-| Hunt rows (`GearQuestLogRow<n>`), list tabs (`gqFill`) | Unchanged |
-| External page tabs (`frame.sideTabRail`) | Original icon/chrome/state art and native GearQuest layout; overlapping eight pixels render behind the main window |
-| Tracker, toasts, portrait guide, minimap button, slot popup on the character sheet, gamepad UI | Unchanged (HUD and overlays) |
+| `GearQuestLogFrame` | Metal frame, background, title art and portrait hidden; flat dark panel with EllesmereUI's window border; title in the EUI font |
+| Panels in it (`gqParchment`, `blackBg`, `gqFill`, `gqOpenCover`, gold edges) | Parchment and fills become dark greys, light fills a faint accent; gold edges black lines |
+| `GearQuestSlotRankPanel`, `GearQuestSimulateDialog`, `GearQuestSourceFilterMenu` | Walked with the window while shown |
+| Backdrop frames and buttons | Flat backdrop: GearQuest's fill mapped to our greys (light fills a faint accent), black edge; backdrop buttons get an accent hover |
+| Template buttons | Flat fill, 1px black lines, accent hover (Game Menu style: the facade's button) |
+| Checkboxes, edit boxes, scroll bars, the X | EUI controls through the facade |
+| Text | Dark text (parchment ink) becomes light grey; the classic gold becomes an accent tint; quality colours stay |
+| `GearQuestObtainToast`, `GearQuestUpgradeBar`, `GearQuestPortraitGuide`, `GearQuestCustomSpecPanel` | Walked when shown; the bubble's tail hidden |
+| Tracker (`GearQuest.Tracker`) | Background at the set opacity, accent title and divider, hunt names and descriptions in the quest tracker's fonts and colours, accent guide labels and row highlights, EUI checkboxes |
+| Side tabs (`frame.sideTabRail`) | GearQuest's art; 3px further right, one strata under the window |
+| Guide arrow (`GearQuest.Guide.frame`) | Their arrow (Chevron, Ring, Pill or Classic) with the distance and the hunt's name; GearQuest's own sheet and distance text faded; its X a soft-grey multiplication sign with an accent hover |
+
+## Settings (the row's three-dot menu)
+
+| Setting | Default | Applies |
+| --- | --- | --- |
+| Hide Portrait | On | After `/reload` |
+| Background Opacity (tracker) | 60 % | At once |
+| Arrow Style: Chevron, Ring, Pill, Classic | Chevron | At once |
+| Arrow Color: Accent, By Direction (Classic is always by direction) | Accent | At once |
+| Arrow Size | 80 % | At once |
+| Distance Unit: Yards, Meters | Yards | At once |
+| Show Distance, Show Name | On | At once |
+| Free Arrow (its own movable frame instead of above the tracker) | Off | At once |
+| Lock Free Arrow (clicks pass through while locked) | On | At once |
+| Reset Arrow Position | - | At once |
 
 ## Frame map
 
 | What | Where |
 | --- | --- |
-| Namespace | `_G.GearQuest` (`GQ`); the window on `GQ.Log` |
-| Main window | `GearQuestLogFrame` (`PortraitFrameTemplate`), built once by `GQ.Log:Init` |
-| Panels | `frame.listInset`, `frame.detailBg` (`gqParchment`), settings list/detail, simulator insets: `ApplyMetalEdge` (tooltip border), `ApplyParchmentBackground` |
-| Window fallback border | `frame.gqOuterBorder` (only without Blizzard's portrait-frame art) |
-| Menus | `GearQuestSourceFilterMenu` and its branches, `GearQuestSpecPicker`, `GearQuestWeaponMenu`, `GearQuestCustomSpecMenu`, `GearQuestLanguageMenu` |
-| Dialog | `GearQuestSimulateDialog`, built and re-chromed by `GQ.Preview:EnsureDialog` |
-| Portrait | `frame.PortraitContainer` (fallback: `gqPortraitHolder`); `GQ.PortraitGuide.hit` is its click/glow target |
-| Animated buttons | `frame.playStyleBtn` and `frame.trackBtn`; their native `introWash` textures keep their existing animation |
-| Right-side navigation | `frame.sideTabRail`; `tabLog`, `tabLookup`, `tabSimulator`, `tabSettings` are parented outside the window on `UIParent` |
-| Redraws hooked | `GQ.Log`: `Init`, `Show`, `Toggle`, `Refresh`, `RefreshSettings`, `RefreshSimulator`, `RefreshLookup`, `ToggleSourceFilterMenu`, `ToggleSpecPicker`, `TogglePlayStylePanel`, `ShowWeaponMenu`, `ShowRangedMenu`; `GQ.Preview:EnsureDialog` |
-
-## Decisions
-
-- **No fills added.** Panels only lose the parchment and get a thin edge; the shell's dark fill
-  shows through. A painted panel on a frame that sits over content was the Attune overlay bug.
-- **Text:** GearQuest draws its detail and lore text black for the parchment. `H.Readable` lifts
-  dark text (luminance under 0.3): near-grey to white, coloured to a light tint of its hue.
-  Rarity, class and gold text is bright and never touched.
-- **Rows and tabs** carry selection, quality and state in their own fills; the generic button
-  style would box them and hide that, so the skin leaves them.
-- **The X** is styled as a close button before the generic pass.
-- **Portrait:** the 61px original container and separate guide hit/glow move from `(-6, 7)` to
-  `(8, -8)`, entirely inside the shell. The guide bubble receives the same scaled offset when it
-  opens and after the window is dragged, so the tail still points to the portrait. No artwork or
-  scripts are replaced.
-- **Intro animation:** the native Play style and Track `introWash` textures are expanded from their
-  5px inset to the EUI button's 2px inner edge. Their existing animation, visibility and dismissal
-  code is untouched; no animation or update handler is added.
-- **Right-side buttons:** reusing Character Pane internals would couple this skin to protected
-  Blizzard/EUI implementation details. Following the safe fallback, GearQuest's original buttons,
-  icons, selected/hover art, tooltips, click scripts and layout stay unskinned. GearQuest reapplies
-  their anchors, sizes, frame levels and selected-state chrome together on every page change. Its
-  `DIALOG` rail and button levels originally put the overlap above the `DIALOG` level-100 window.
-  The skin sets each actual tab to the lower `HIGH` strata once when it is discovered. GearQuest
-  remains the sole geometry and state owner, while the window covers only the overlapping eight
-  pixels and the exposed `UIParent`-parented portion remains clickable. The skin does not hook
-  `SetPageTab`; if GearQuest genuinely replaces a tab, the next normal refresh treats that new
-  object once.
-- **Button labels:** the shared per-skin policy uses the configured fixed size (8 by default).
-  Optional automatic fitting shrinks oversized labels, including Play style, only as needed toward
-  the configured minimum (8 by default). It changes no button geometry, alignment, colour,
-  outline, click script or intro animation.
+| Namespace | `_G.GearQuest`; the window's methods on `GearQuest.Log` |
+| Main window | `GearQuestLogFrame`: `NineSlice`, `gqOuterBorder`, `Bg`, `TitleBg`, `TopTileStreaks`, `PortraitContainer`, `gqPortraitHolder`, `portrait`, `TitleContainer.TitleText`, `CloseButton`, `listInset`, `detailBg` |
+| Hooked methods | Every function of `GearQuest.Log`, `.Toast`, `.Popup`, `.PortraitGuide` whose name starts with Show, Select, Refresh, Build, Create, Toggle, Layout, Render, Populate, Update, Ensure, Open or Set, except names with Tooltip, Mouse, Scroll, Hover or Pulse |
+| Tracker | `GearQuest.Tracker`: `frame`, `title`, `collapseBtn`, `entryRows[i]` (`name`, `desc`, `guideLabel`, `guideCheck`); hooks `Refresh`, `UpdateCollapseButton` |
+| Guide | `GearQuest.Guide.frame`, a Button child with an "X" FontString; hook `Guide:Init` |
 
 ## Performance
 
-Passes are one-shot and coalesced from the hooked methods and the scan's show/click hooks: no
-polling or recurring timer. Portrait and bubble anchors are compared before writing; each intro
-wash is anchored once. The side-tab rail is outside the scanned window; only each tab object's
-strata is written once, while GearQuest's repeated native layout passes remain untouched.
-Per frame, the text check compares before writing; panels and menus are handled once
-(`H.Once`).
+These two timers are in their code, ported as they are. Each carries a `lint-allow: polling` tag:
 
-## Known limits
+- While the window is shown, a pass is queued every 0.5 s. GearQuest rebuilds tabs and pages from
+  local functions that no hook can reach. The timer stops when the window hides.
+- The popups are looked for every 2 s, 30 times (one minute after login), because they are created
+  on first use.
 
-- GearQuest's portrait stays original but is re-anchored inside the shell; its title remains native.
-- The tracker, toasts, portrait guide and character-sheet popup are HUD or overlay pieces and keep
-  GearQuest's look.
-- Dropdowns built from `UIDropDownMenuTemplate` in the simulate dialog keep Blizzard's art.
-- A label that still cannot fit at the configured minimum is left there and marked
-  `euiasTextFitOverflow` for in-game diagnosis; it is not made smaller or given a wider button.
+A pass is delayed 0.1 s and coalesced. Every object is skinned once (`Skin.done`), so a pass over
+an unchanged window only walks it. Fonts are compared by signature before writing. The tracker's
+two textures are created once.
+
+## The arrow
+
+GearQuest picks one of 32 cells of its arrow sheet every frame (`SetTexCoord`). A post-hook on that
+call turns the cell into an angle for our arrow: it rotates only when the cell changes, and the
+text rows are written only when their text changes. GearQuest's sheet and distance text are kept
+at alpha 0, never removed. In free mode GearQuest's guide frame stays at alpha 0 without the mouse;
+its show and hide drive ours. The free arrow's position is saved as `arrowPoint`.
+
+## Not ported
+
+- The arrow's Custom colour (it needs a colour picker in the three-dot menu) and its sharing with
+  BeautifulSkins' RestedXP pack.
+- The "Forever tracker column" option (`GearQuestColumn.lua`) needs Shortest Path Forever or
+  SkillUp Forever.
 
 ## History
 
 - 2.2.0: added.
+- Unreleased: replaced by the BeautifulSkins port.

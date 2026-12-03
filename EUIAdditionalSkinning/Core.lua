@@ -247,7 +247,6 @@ end
 ns.OnEvent("ADDON_LOADED", LoadTargets)
 ns.OnEvent("PLAYER_LOGIN", LoadTargets)
 ns.OnEvent("PLAYER_REGEN_ENABLED", function()
-    if ns.FlushButtonTypography then ns.FlushButtonTypography() end
     for _, module in ipairs(ns.modules) do
         if module.combatDeferred and module.refresh and ns.IsEnabled(module) then
             module.combatDeferred = nil

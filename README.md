@@ -11,7 +11,7 @@ Skins some EllesmereUI functions and additionally skins the addons below.
 | EllesmereUI Bags | An optional outer border for the bag, reagent bag and bank. Works without Naowh Forever. |
 | [Attune](docs/skins/Attune.md) | Windows, graph nodes, tree rows. |
 | [BugSack](docs/skins/BugSack.md) | Window, tabs, buttons. |
-| [GearQuest Forever](docs/skins/GearQuestForever.md) | Log window and simulate dialog: EllesmereUI shell, readable text, thin panel edges, menus and controls; hunt rows, tabs, icons and rarity colours kept. |
+| [GearQuest Forever](docs/skins/GearQuestForever.md) | Port of BeautifulSkins' GearQuest skin: flat dark window, light text, flat backdrops and controls, popups, and the EllesmereUI quest tracker look for its tracker. |
 | [Angler's Field Guide](docs/skins/AnglersFieldGuide.md) | Fishing journal and export window: EllesmereUI shell, readable text, panels and controls; catch entries, tabs, map content and icons kept. |
 | [Hunter's Field Guide](docs/skins/HuntersFieldGuide.md) | Journal and export window: EllesmereUI shell, readable text, panels and controls; beast entries, tabs and icons kept. |
 | [BattlegroundEnemiesFixed](docs/skins/BattlegroundEnemiesFixed.md) | Enemy unit-frame borders, Health/Power dividers, visible trinket/objective/respawn and CC/DR icon borders; target/focus recolour the existing outer border. Role, raid-target and castbar visuals remain native. |
@@ -57,20 +57,16 @@ default look, delete `Interface/Tooltips`.
 EUI's options panel has an **Additional Skinning** section (`/eas options`):
 
 - **Skins:** the master switch, **Enable Debug Mode** (off by default), **Default button style**,
-  **Default Button Font Size** (8; range 4-32), **Disable Button Text Wrapping** (off by default),
   and one compact row per addon: its enable toggle and an EllesmereUI three-dot settings button.
   The three-dot button stays available when the skin or target addon is disabled, so preferences
   can be prepared before enabling it. Each skin also has its own toggle on EUI's Window Skins page
   (Third-Party Addons, "EUI Additional Skinning - ..."); a skin runs only when both are on.
-- **Per-skin three-dot settings:** only applicable controls are shown. Eligible button skins expose
-  **Button Style**, **Button Font Size** (**Default**, **Addon's Font Size**, or 4-32), **Auto Resize
-  Button Text** (default Off), **Button Text Wrapping** (**Default**, **Enabled**, or **Disabled**),
-  and **Minimum Auto Font Size** (default 8). BattlegroundEnemiesFixed and DBM component switches live
+- **Per-skin three-dot settings:** only applicable controls are shown. Button skins expose
+  **Button Style**. BattlegroundEnemiesFixed and DBM component switches live
   here instead of expanding the main page. Every configurable popup has a confirmed
   **Reset to Defaults** action.
 - **Naowh Forever:** its appearance, components, borders, manual border controls and bulk actions
   are consolidated into the Naowh three-dot popup; the old separate settings page was removed.
-  Its button typography remains entirely native and it exposes no shared font controls.
   **Enable All** / **Disable All** keep the manual border, while **Reset to Defaults** clears it.
   The manual border style is shared by Naowh's custom elements and the optional bag borders.
 - **EllesmereUI 10 window borders:** use **Window Skins > Global Settings > Border Style** for
@@ -81,21 +77,11 @@ EUI's options panel has an **Additional Skinning** section (`/eas options`):
 
 **Button style** (takes effect at once): **EllesmereUI windows** (default) keeps the window skins'
 dark grey button; **Game Menu** draws the buttons like EllesmereUI's Game Menu buttons, in your
-EllesmereUI **Popup Menu** button colour and border settings. **Default button style** (under
+EllesmereUI **Popup Menu** button colour and border settings, with no black edge around them. **Default button style** (under
 General) sets it for every addon; each applicable skin's three-dot popup can choose **Default**,
 **EllesmereUI windows** or **Game Menu**.
 
-With automatic resizing off, **Default** inherits the global size, a number is a per-skin override,
-and **Addon's Font Size** restores and then leaves native font sizing alone. Automatic resizing
-ignores the fixed selection, starts at the original addon size, never enlarges it, and shrinks only
-as needed toward the configured minimum. Changing automatic resizing is saved immediately but
-requires confirmation before reloading; choosing **Later** leaves the current session's mode intact.
-Its font-size dropdown is disabled while automatic mode is configured or still active pending a
-reload. Only active automatic mode installs targeted text/dimension hooks; while it is off there are
-no fit measurements, fit writes, or fit-state allocations. There is no polling. Fixed sizes, the
-global default, wrapping and button styles apply live. Wrapping **Default** inherits the global
-toggle, **Enabled** preserves the addon's captured layout, and **Disabled** keeps eligible
-single-line labels from wrapping; intentional multiline controls remain unchanged.
+Buttons keep their addon's own font and size.
 
 ## Commands
 
@@ -137,7 +123,7 @@ out.
 ```sh
 python tests/run.py           # lint, Lua 5.1 compile, specs, tool tests
 python tests/run.py --lua 5.4 # the same checks under Lua 5.4
-python scripts/benchmark.py button_text --before <older-addon-copy>
+python scripts/benchmark.py scan --before <older-addon-copy>
 python scripts/package.py     # dist/EUIAdditionalSkinning-<version>.zip
 ```
 
@@ -146,3 +132,6 @@ python scripts/package.py     # dist/EUIAdditionalSkinning-<version>.zip
 MIT ([LICENSE](LICENSE)).
 
 - **EllesmereUI** provides the look and the public skinning API; **Naowh Forever** is by Naowh.
+- The GearQuest Forever skin and its arrow art (`EUIAdditionalSkinning/Media/GearQuest`) are ported
+  from **BeautifulSkins** by HeartOfD2 (MIT); its copyright and licence notice is kept in
+  `EUIAdditionalSkinning/GearQuest/Kit.lua`.

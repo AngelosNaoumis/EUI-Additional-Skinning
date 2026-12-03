@@ -1,12 +1,222 @@
 local ADDON, ns = ...
 -- Notes: docs/skins/ForeverDungeonJournal.md.
+
+-- The dungeon run tracker (Systems/RunLogUI.lua, ForeverDungeonJournalRunTracker). FDJ redraws it
+-- every second through FDJ.UpdateRunTracker, so a pass compares before every write and creates
+-- nothing after the first one.
+local CHECK = "Interface\\RaidFrame\\ReadyCheck-Ready"
+local CIRCLE = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
+local STAT_LABELS = {"timeLabel", "xpLabel", "goldLabel"}
+local STAT_VALUES = {"time", "xp", "gold"}
+local BAND_TOP, BAND_HEIGHT, SEPARATOR_TOP, SEPARATOR_HEIGHT = -25, 41, -30, 31
+local RING_IDLE = 0.24
+
+local function RunTracker(S, module, journal)
+    if type(journal.UpdateRunTracker) ~= "function" then return end
+    local H = ns.CreateSkinHelper(S, module)
+    local styled, rings, kills, labels = {}, setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"}), {}
+    local deco, layout
+
+    local function Upper(text)
+        local value = text and text:GetText()
+        if type(value) == "string" and not (issecretvalue and issecretvalue(value)) then
+            local upper = value:upper()
+            if upper ~= value then text:SetText(upper) end
+        end
+    end
+
+    local function Ring(f, hover)
+        local ring = rings[f]
+        if not ring then return end
+        local r, g, b = S.GetAccentColor()
+        if hover then ring:SetVertexColor(r, g, b, 1)
+        elseif f.kill then ring:SetVertexColor(r, g, b, 0.75)
+        else ring:SetVertexColor(RING_IDLE, RING_IDLE, RING_IDLE, 1) end
+    end
+
+    -- A 2px ring behind each round portrait; a killed boss shows a check badge instead of the red X.
+    local function Portrait(f)
+        if rings[f] or not H.Allowed(f) then return end
+        local size = f:GetWidth() or 38
+        local ring = f:CreateTexture(nil, "BACKGROUND", nil, -1)
+        ring:SetTexture(CIRCLE)
+        ring:SetPoint("CENTER")
+        ring:SetSize(size + 4, size + 4)
+        rings[f] = ring
+        if H.Texture(f.x) then
+            f.x:SetTexture(CHECK)
+            f.x:ClearAllPoints()
+            f.x:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 3, -3)
+            f.x:SetSize(16, 16)
+        end
+        if H.Texture(f.dim) then f.dim:SetVertexColor(0, 0, 0, 0.45) end
+        H.Script(f, "OnEnter", function(self) Ring(self, true) end)
+        H.Script(f, "OnLeave", function(self) Ring(self) end)
+        Ring(f)
+    end
+
+    local function Decorate(t)
+        deco = {}
+        S.Panel(t)
+        if t.SetBackdropColor then
+            t:SetBackdropColor(0, 0, 0, 0)
+            t:SetBackdropBorderColor(0, 0, 0, 0)
+        end
+        deco.band = t:CreateTexture(nil, "BACKGROUND", nil, 6)
+        deco.band:SetPoint("TOPLEFT", t, "TOPLEFT", 4, BAND_TOP)
+        deco.band:SetPoint("TOPRIGHT", t, "TOPRIGHT", -4, BAND_TOP)
+        deco.band:SetHeight(BAND_HEIGHT)
+        deco.band:SetColorTexture(1, 1, 1, 0.03)
+        deco.separators = {t:CreateTexture(nil, "ARTWORK"), t:CreateTexture(nil, "ARTWORK")}
+        for _, separator in ipairs(deco.separators) do
+            separator:SetColorTexture(1, 1, 1, 0.07)
+            separator:SetSize(1, SEPARATOR_HEIGHT)
+        end
+        deco.fill = t:CreateTexture(nil, "ARTWORK", nil, 2)
+        deco.fill:SetHeight(2)
+        if H.Allowed(t.close) then S.CloseButton(t.close) end
+        -- The reset button: its square template art faded under EUI's flat button, the glyph kept.
+        if H.Allowed(t.reset) then
+            for _, getter in ipairs({"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture"}) do
+                local art = t.reset[getter] and H.Texture(t.reset[getter](t.reset))
+                if art then H.Fade(art) end
+            end
+            t.reset:SetSize(18, 18)
+            S.Button(t.reset, {"Icon"})
+            if H.Texture(t.reset.Icon) then t.reset.Icon:SetSize(11, 11) end
+        end
+        if H.Texture(t.line) then
+            t.line:SetColorTexture(1, 1, 1, 0.08)
+            t.line:SetHeight(2)
+        end
+        for _, key in ipairs({"title", "raresLabel"}) do if t[key] then S.Font(t[key]) end end
+        for _, key in ipairs(STAT_LABELS) do if t[key] then S.Font(t[key]) end end
+        for _, key in ipairs(STAT_VALUES) do if t[key] then S.Font(t[key]) end end
+        if t.title then t.title:SetTextColor(1, 1, 1) end
+    end
+
+    -- Separators between the shown stat columns; laid out again only when that set changes.
+    local function Columns(t)
+        local key = 0
+        for index, name in ipairs(STAT_LABELS) do
+            local label = t[name]
+            local shown = label and label:IsShown()
+            if issecretvalue and issecretvalue(shown) then return end
+            if shown then key = key + 2 ^ index end
+        end
+        if key == layout then return end
+        layout = key
+        local count = 0
+        for _, name in ipairs(STAT_LABELS) do
+            local label = t[name]
+            if label and label:IsShown() then
+                local _, _, _, x = label:GetPoint(1)
+                if type(x) == "number" and not (issecretvalue and issecretvalue(x)) then
+                    count = count + 1
+                    labels[count] = x
+                end
+            end
+        end
+        for index, separator in ipairs(deco.separators) do
+            local x = labels[index + 1]
+            local shown = index + 1 <= count and x ~= nil
+            separator:SetShown(shown)
+            if shown then
+                separator:ClearAllPoints()
+                separator:SetPoint("TOPLEFT", t, "TOPLEFT", x - 7, SEPARATOR_TOP)
+            end
+        end
+        deco.band:SetShown(count > 0)
+    end
+
+    -- The divider under the stats doubles as a progress bar of the bosses killed.
+    local function Progress(t)
+        local line = t.line
+        if not H.Texture(line) then return end
+        local total, killed = 0, 0
+        for _, f in ipairs(t.portraits or {}) do
+            local shown = f.IsShown and f:IsShown()
+            if shown and f.boss and not f.isRare and not f.group and not f.fightGroup then
+                total = total + 1
+                if f.kill then killed = killed + 1 end
+            end
+        end
+        local share = total > 0 and killed / total or 0
+        local shown = share > 0 and line:IsShown()
+        if deco.share ~= share then
+            deco.share = share
+            local width = (t:GetWidth() or 236) - 16
+            deco.fill:ClearAllPoints()
+            deco.fill:SetPoint("TOPLEFT", line, "TOPLEFT", 0, 0)
+            deco.fill:SetWidth(math.max(1, width * share))
+        end
+        if deco.fill:IsShown() ~= shown then deco.fill:SetShown(shown) end
+    end
+
+    local function Accent()
+        if not deco then return end
+        local r, g, b = S.GetAccentColor()
+        deco.fill:SetColorTexture(r, g, b, 1)
+        local t = _G.ForeverDungeonJournalRunTracker
+        if t and t.raresLabel then t.raresLabel:SetTextColor(r, g, b) end
+        for f in pairs(rings) do Ring(f) end
+    end
+
+    local function Paint()
+        if not ns.IsEnabled(module) then return end
+        local t = _G.ForeverDungeonJournalRunTracker
+        local shown = H.Allowed(t) and t:IsShown()
+        if not shown or (issecretvalue and issecretvalue(shown)) then return end
+        if not deco then Decorate(t); Accent() end
+        for _, name in ipairs(STAT_LABELS) do Upper(t[name]) end
+        Upper(t.raresLabel)
+        Columns(t)
+        for _, f in ipairs(t.portraits or {}) do
+            if not rings[f] then Portrait(f) end
+            local ring, kill = rings[f], f.kill and true or false
+            if ring then
+                local visible = f:IsShown()
+                if ring:IsShown() ~= visible then ring:SetShown(visible) end
+                if kills[f] ~= kill then kills[f] = kill; Ring(f) end
+            end
+        end
+        Progress(t)
+        for _, key in ipairs({"groupRow", "lootRow"}) do
+            local row = t[key]
+            if not styled[row] and H.Allowed(row) then
+                styled[row] = true
+                S.Panel(row)
+                if row.SetBackdropColor then
+                    row:SetBackdropColor(0, 0, 0, 0)
+                    row:SetBackdropBorderColor(0, 0, 0, 0)
+                end
+            end
+        end
+    end
+    H.Hook(journal, "UpdateRunTracker", Paint)
+    H.Hook(journal, "TrackerLootToggle", Paint)
+    if S.OnLooksChanged then S.OnLooksChanged(function() if ns.IsEnabled(module) then Accent() end end) end
+    Paint()
+end
+
 local function DefineSkin()
 ns.RegisterModule("ForeverDungeonJournal", "Forever Dungeon Journal", function()
     local journal = _G.ForeverDungeonJournal_NS
     return journal and type(journal.ToggleJournal) == "function"
 end, function(S, module)
     local nativeEditBox = S.EditBox
-    S = ns.CreateSoftSkin(S, module)
+    -- The dungeon header's icon buttons (entrance, group finder, route) keep their art without
+    -- the square-icon edge: it drew a 1px black box around the round atlas icons.
+    local HEADER_ICONS = {"dungeonLocationButton", "lfgButton", "dungeonRouteButton"}
+    local function HeaderIcon(f)
+        local root = _G.ForeverDungeonJournalFrame
+        if not root then return false end
+        for _, key in ipairs(HEADER_ICONS) do
+            if root[key] == f then return true end
+        end
+        return false
+    end
+    S = ns.CreateSoftSkin(S, module, HeaderIcon)
     local journal = _G.ForeverDungeonJournal_NS
     local H = ns.CreateSkinHelper(S, module)
     local refresh
@@ -648,6 +858,7 @@ end, function(S, module)
     Palette()
     refresh()
     module.refresh = refresh
+    RunTracker(S, module, journal)
     if S.OnLooksChanged then S.OnLooksChanged(function()
         if ns.IsEnabled(module) then Palette(); refresh() end
     end) end

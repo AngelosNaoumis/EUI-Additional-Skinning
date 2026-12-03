@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+- Game Menu button style: buttons no longer keep EllesmereUI's dark window-button edge around the
+  Game Menu border (all skins).
+- Field Guides (Hunter's and Angler's): compact text action buttons (18px). EUI's wide
+  window-button edge is replaced by 1px black lines on the button's own edges, as on GearQuest's
+  buttons; the Game Menu button style keeps its own inner border. Their notifications and the
+  Hunter's target panel get the configured EllesmereUI border instead of a 1px grey edge.
+- What's Training: skin its floating window, settings window, Train All confirmation and its
+  dropdown menus. Icon toggles show only the icon (no box), the Filter button loses its oversized
+  background, and menu rows are plain text.
+- OneForAll: skin its Auction House "OFA" tab and page, the buy question, and more of its windows
+  (guild games, tracker settings, TSM search, text box, skill-up guide, low-rank popup, map menu).
+- Forever Dungeon Journal: style the dungeon run tracker (look only) and drop the 1px edge from
+  the header's map, LFG and route icons.
+- GearQuest Forever: the skin is now a port of BeautifulSkins' GearQuest skin (MIT, HeartOfD2):
+  flat dark window without portrait, light text, flat backdrops, the EllesmereUI quest tracker
+  look for its tracker, with EllesmereUI's window border. Buttons are drawn the BeautifulSkins
+  way (flat, 1px black lines on their edges); the Game Menu button style still applies. The
+  side tabs sit 3px further right and behind the window. BeautifulSkins' guide arrow (Chevron,
+  Ring, Pill, Classic) with its distance and the hunt's name, a free movable mode and settings in
+  the row's three-dot menu. New settings: Hide Portrait
+  and the tracker's Background Opacity.
+- Removed the button text settings (default font size, text wrapping, automatic text resizing)
+  and the code behind them. Removed the dark fill that thin backdrop edges added to frames
+  without a background of their own.
+- Whisper Messenger: new chat button (EllesmereUI chat sidebar or the chat corner) that opens its
+  window and counts unread whispers.
+- Attune: window scale, icon view off, line weight, dungeon banner, a zoom bar (10-150 %, Fit,
+  Ctrl + mouse wheel), a search with filters and jump-to-card, and an EUI "Attune: Next" window.
+  Settings in the Attune row's three-dot menu.
+- BattlegroundEnemiesFixed: the class/spec and CC icon border sits above its icons (corners no
+  longer hidden) and one pixel inside, clear of the unit frame's border.
+
 - Keep Hunter's Field Guide welcome controls inside the journal and use compact actions with a
   subdued border.
 - Reserve a visible gap above BugSack's navigation. Brighten dim text on styled buttons and keep

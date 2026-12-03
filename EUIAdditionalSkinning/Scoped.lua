@@ -108,9 +108,6 @@ function ns.RegisterScopedSkin(id, label, config)
                 -- AceGUI dropdowns and checkboxes wrap their actual control (Helpers.lua H.Ace).
                 H.Ace(f, refresh)
             end
-            function C.RefreshControlsNow(root, exclude)
-                C.WalkNow(root, Visit, exclude)
-            end
 
             local shown = config.immediateShow and C.RefreshNow or refresh
             return {events = EVENTS, render = function()

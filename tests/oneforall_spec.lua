@@ -4,7 +4,7 @@
 for _,client in ipairs({'Retail','Forever'}) do
 WOW_PROJECT_MAINLINE, WOW_PROJECT_CAMELOT = 1, 99
 WOW_PROJECT_ID = client=='Retail' and WOW_PROJECT_MAINLINE or WOW_PROJECT_CAMELOT
-for _,suffix in ipairs({'Frame','ProfilePopup','Confirm','BugReport','Discord','CraftList','QuestChain','WeightEditor','TrainerSpells','TalentCode','Welcome','WhatsNew','PreviewFrame','QuestSharePopup'})do _G['OneForAll'..suffix]=nil end
+for _,suffix in ipairs({'LowRank','Frame','ProfilePopup','Confirm','BugReport','Discord','CraftList','QuestChain','WeightEditor','TrainerSpells','TalentCode','Welcome','WhatsNew','PreviewFrame','QuestSharePopup'})do _G['OneForAll'..suffix]=nil end
 local timers, modules, looks, events = {}, {}, {}, {}
 local count = {objects=0,hooks=0,reads=0,geometry=0,fonts=0,scans=0,colours=0,children=0,regions=0,parent_reads=0,alpha_reads=0,vertex_reads=0,font_reads=0,texture_writes=0,timers=0}
 local enabled, combat, accent, face = true, false, {.1,.7,.9}, 'eui-font'
@@ -764,6 +764,11 @@ popup.action=UI.GoldButton(popup,'Import',90,24)
 popup.pic=popup:CreateTexture(nil,'ARTWORK');popup.pic:SetTexture(UI.ASSET_ROOT..'preview_example')
 flush();S.Shell(popup);assert(popup.pic.alpha==1,'late preview art lost on theme strip')
 assert(shells[popup] and popup.edit.euiEdit and popup.action.euiButton and popup.edit:GetText()=='keep this input')
+-- Named FramedPanel popups outside the original list (Low Rank, Guild Games, TSM search...).
+local lowRank=CreateFrame('Frame','OneForAllLowRank',UIParent)
+UI.FramedPanel(lowRank)
+lowRank.fix=UI.GoldButton(lowRank,'Fix',90,24)
+flush();assert(shells[lowRank] and lowRank.fix.euiButton,'named OneForAll popup left unskinned')
 if UI.OpenDropDown then
     local picked
     UI.OpenDropDown(p.button,{{key='first',label='First'},{key='second',label='Second',remove=true}},'second',function(k)picked=k end)

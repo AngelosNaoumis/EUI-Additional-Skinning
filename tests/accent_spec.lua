@@ -53,6 +53,17 @@ assert(iconCall[1] == icon and iconCall[2] == nil and iconCall[3] == 4,
     'soft icon adapter lost the rarity when leaving a decorative slot border alone')
 
 T.S.apiVersion = 1
+local providerStyle
+ns.SetConfiguredBorderStyleProvider(function() return providerStyle end)
 ns.CreateSkinHelper(T.S, {}).FloatingPanel(toast)
 assert(toast.skin.Panel == true and not toast.skin.Shell and toast.Center:GetAlpha() == 0,
     'animated panel did not use the public bordered panel primitive in place')
+-- With a configured border style, a floating panel (Field Guide toasts and target panel) gets that
+-- border instead of the panel's own 1px grey edge.
+local configured = {}
+EllesmereUI.ApplyBorderStyle = function(frame, size) configured[frame] = size end
+providerStyle = {size = 2, texture = 'pixel', r = 0, g = 0, b = 0, a = 1}
+local note = T.Frame('Frame'); note.Center = T.Texture(note, 'BACKGROUND')
+ns.CreateSkinHelper(T.S, {}).FloatingPanel(note)
+assert(type(note.skin.Panel) == 'table' and note.skin.Panel.noBorder and configured[note] == 2 and note.Center:GetAlpha() == 0,
+    'floating panel kept the grey edge instead of the configured border')

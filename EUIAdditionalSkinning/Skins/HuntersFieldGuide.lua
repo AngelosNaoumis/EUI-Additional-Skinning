@@ -1,7 +1,5 @@
 local ADDON, ns = ...
 
-local ACTION_HEIGHT = 18
-local EDGE_ALPHA = 0.65
 local FOOTER_MARGIN = 10
 local HEADER_CLEARANCE = 48
 local welcomeShift = setmetatable({}, {__mode = "k"})
@@ -11,17 +9,10 @@ local function PlainNumber(value)
     return type(value) == "number" and not (issecretvalue and issecretvalue(value))
 end
 
-local function Compact(H, button)
-    if H.Allowed(button) and H.Once(button, "compactGuideButton") then
-        button:SetHeight(ACTION_HEIGHT)
-        ns.SetNativeButtonBorderAlpha(button, EDGE_ALPHA)
-    end
-end
-
 local function Layout(C)
     local H, journal = C.H, _G.FieldGuideFrame
     if not H.Allowed(journal) then return end
-    Compact(H, journal.filter)
+    ns.CompactGuideButton(H, journal.filter, "HuntersFieldGuide")
     local welcome = journal.modeChoice
     if not H.Allowed(welcome) then return end
 
@@ -29,7 +20,7 @@ local function Layout(C)
     for _, key in ipairs(WELCOME_ACTIONS) do
         local action = welcome[key]
         if H.Allowed(action) then
-            Compact(H, action)
+            ns.CompactGuideButton(H, action, "HuntersFieldGuide")
             local visible = action:IsVisible()
             if not (issecretvalue and issecretvalue(visible)) and visible then
                 local bottom = action:GetBottom()

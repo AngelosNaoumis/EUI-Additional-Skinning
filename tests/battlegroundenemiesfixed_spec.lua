@@ -123,7 +123,18 @@ assert(not borderCalls[first.Role] and not BorderedChild(first.Role), 'role icon
 assert(not borderCalls[first.RaidTargetIcon] and not BorderedChild(first.RaidTargetIcon), 'raid target icon was bordered')
 assert(not borderCalls[first.CastBar] and not borderCalls[first.CastBar.CastBar]
     and not BorderedChild(first.CastBar) and not BorderedChild(first.CastBar.CastBar), 'castbar was skinned')
-for _, frame in ipairs({first.SpecClassPriority, first.CombatIndicator.Combat,
+-- The class/spec + CC surface is bordered from a host above its icon children, one pixel inside it.
+local function InnerHost(surface)
+    local host = BorderedChild(surface)
+    if not (host and borderCalls[host] == 1 and not borderCalls[surface]) then return end
+    local tl, br = host.points and host.points[1], host.points and host.points[2]
+    if not (tl and br and tl[1] == 'TOPLEFT' and tl[4] == 1 and tl[5] == -1
+        and br[1] == 'BOTTOMRIGHT' and br[4] == -1 and br[5] == 1) then return end
+    if (host.level or 0) <= (surface.level or 0) then return end
+    return host
+end
+assert(InnerHost(first.SpecClassPriority), 'SpecClassPriority border is not on an inset host above its icons')
+for _, frame in ipairs({first.CombatIndicator.Combat,
         first.CombatIndicator.OutOfCombat, first.DRTracking.childFrames[1]}) do
     assert(borderCalls[frame] == 1, 'supported BGE surface did not receive exactly one border')
 end
@@ -228,7 +239,7 @@ local protectedDR = second.DRTracking.childFrames[1]
 protectedDR.protected = true
 T.combat = true
 BGEEnemies:SetupButtonForNewPlayer(second)
-assert(borderCalls[second.SpecClassPriority] == 1
+assert(InnerHost(second.SpecClassPriority)
     and borderCalls[second.CombatIndicator.Combat] == 1
     and borderCalls[second.CombatIndicator.OutOfCombat] == 1,
     'combat-safe BGE surfaces waited for combat end')

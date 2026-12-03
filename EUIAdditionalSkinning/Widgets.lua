@@ -105,10 +105,6 @@ function ns.CreateSkinHelper(S, module)
         end
         S.Font(text, r, g, b)
     end
-    -- Fit the label of a styled text button without changing its geometry.
-    function H.FitButtonText(button, options)
-        if ns.FitButtonText then return ns.FitButtonText(button, options) end
-    end
     -- value when it is a Texture region, else nil.
     function H.Texture(value)
         local kind = type(value)
@@ -309,7 +305,7 @@ function ns.CreateSkinHelper(S, module)
         if up and S.PageButton then S.PageButton(up, "^") end
         if down and S.PageButton then S.PageButton(down, "v") end
     end
-    -- The building blocks in Helpers.lua (Strip, Wash, Glyph, Squared, Pooled, Ace, ...).
+    -- The building blocks in Helpers.lua (Strip, Glyph, Squared, Pooled, Ace, ...).
     if ns.AddSkinHelpers then ns.AddSkinHelpers(H, S) end
     return H
 end
@@ -392,17 +388,6 @@ function ns.CreateSoftSkin(S, module, borderless)
     return setmetatable(proxy, {__index = S})
 end
 
--- Button labels are fitted only for controls a skin passes through S.Button. Each label keeps its
--- font path/flags and intended size; only an oversized label is reduced, never below nine pixels by
--- default. Per-button hooks recalculate after real text/width/font changes, with no global hook or
--- polling. Set button.euiasAllowMultiline (or the label field) for an intentional multiline control.
--- Values are weak too: on Lua 5.1 a weak-key table still retains an entry when its value points
--- back to the key. Hook closures keep live states reachable; dead button/label cycles can collect.
-local fittedButtons = setmetatable({}, {__mode = "kv"})
-local fittedLabels = setmetatable({}, {__mode = "kv"})
-local EMPTY_TEXT_OPTIONS = {}
-local DEFAULT_TEXT_PADDING, DEFAULT_MIN_TEXT_SIZE, DEFAULT_ICON_GAP = 8, 8, 4
-
 local function PlainNumber(value)
     return type(value) == "number" and not (issecretvalue and issecretvalue(value))
 end
@@ -413,197 +398,8 @@ local function ButtonLabel(button)
     if label and label.GetObjectType and label:GetObjectType() == "FontString" then return label end
 end
 
-local function SetLabelFont(state, path, size, flags)
-    if not state.label.SetFont then return end
-    state.settingFont = true
-    state.label:SetFont(path, size, flags or "")
-    state.settingFont = false
-end
-
-local function RestoreLabelFont(state)
-    if not (state.basePath and state.baseSize) then return end
-    local path, size, flags = state.label:GetFont()
-    if path ~= state.basePath or size ~= state.baseSize or (flags or "") ~= state.baseFlags then
-        SetLabelFont(state, state.basePath, state.baseSize, state.baseFlags)
-    end
-end
-
-local function RestoreLabelLayout(state)
-    local label = state.label
-    if state.baseWordWrap ~= nil and label.GetWordWrap and label.SetWordWrap
-        and label:GetWordWrap() ~= state.baseWordWrap then label:SetWordWrap(state.baseWordWrap) end
-    if state.baseMaxLines ~= nil and label.GetMaxLines and label.SetMaxLines
-        and label:GetMaxLines() ~= state.baseMaxLines then label:SetMaxLines(state.baseMaxLines) end
-end
-
-local function ApplyLabelLayout(state)
-    if not state.disableWrap then RestoreLabelLayout(state); return end
-    local label = state.label
-    if label.GetWordWrap and label.SetWordWrap and label:GetWordWrap() ~= false then
-        label:SetWordWrap(false)
-    end
-    if label.GetMaxLines and label.SetMaxLines and label:GetMaxLines() ~= 1 then
-        label:SetMaxLines(1)
-    end
-end
-
-local function VisibleIconWidth(state)
-    local button = state.button
-    local icon = state.icon or button.icon or button.Icon
-    if not icon or icon == state.label or not icon.GetWidth then return 0 end
-    if icon.IsShown and not icon:IsShown() then return 0 end
-    local width = icon:GetWidth()
-    if not PlainNumber(width) or width <= 0 then return 0 end
-    return width + state.iconGap
-end
-
-local function MeasureLabel(label)
-    local width
-    if label.GetUnboundedStringWidth then width = label:GetUnboundedStringWidth()
-    elseif label.GetStringWidth then width = label:GetStringWidth() end
-    local height = label.GetStringHeight and label:GetStringHeight()
-    return width, height
-end
-
-local function FitLabel(state)
-    if not state.active or state.settingFont then return end
-    local button, label = state.button, state.label
-    if InCombatLockdown and InCombatLockdown() and button.IsProtected and button:IsProtected() then return end
-    local width, height = button.GetWidth and button:GetWidth(), button.GetHeight and button:GetHeight()
-    if not PlainNumber(width) or not PlainNumber(height) or width <= 0 or height <= 0 then return end
-    local text = label.GetText and label:GetText()
-    if text == nil or issecretvalue and issecretvalue(text) then return end
-    text = tostring(text)
-    local iconWidth = VisibleIconWidth(state)
-    local availableWidth = width - state.padding * 2 - iconWidth
-    local availableHeight = height - state.verticalPadding * 2
-    if availableWidth <= 0 or availableHeight <= 0 then return end
-
-    if button.euiasAllowMultiline or label.euiasAllowMultiline
-        or PlainNumber(state.baseMaxLines) and state.baseMaxLines > 1 then
-        RestoreLabelFont(state); RestoreLabelLayout(state)
-        button.euiasTextFitSize, button.euiasTextFitOverflow = nil, nil
-        state.lastText = nil
-        return
-    end
-    if state.lastText == text and state.lastWidth == availableWidth and state.lastHeight == availableHeight
-        and state.lastPath == state.basePath and state.lastSize == state.baseSize
-        and state.lastFlags == state.baseFlags and state.lastMin == state.minSize
-        and state.lastDisableWrap == state.disableWrap then return end
-    local currentHeight = label.GetStringHeight and label:GetStringHeight()
-    if height >= 36 and PlainNumber(currentHeight) and currentHeight > state.baseSize * 1.5 then return end
-
-    RestoreLabelFont(state)
-    local size = state.baseSize
-    local minSize = math.min(size, state.minSize)
-    local measuredWidth, measuredHeight = MeasureLabel(label)
-    local needsFit = not PlainNumber(measuredWidth) or measuredWidth > availableWidth
-        or PlainNumber(measuredHeight) and measuredHeight > availableHeight
-    if not needsFit then
-        ApplyLabelLayout(state)
-        button.euiasTextFitSize, button.euiasTextFitOverflow = size, nil
-        state.lastText, state.lastWidth, state.lastHeight = text, availableWidth, availableHeight
-        state.lastPath, state.lastSize, state.lastFlags = state.basePath, state.baseSize, state.baseFlags
-        state.lastMin, state.lastDisableWrap = state.minSize, state.disableWrap
-        return
-    end
-    ApplyLabelLayout(state)
-    measuredWidth, measuredHeight = MeasureLabel(label)
-    while size > minSize and (not PlainNumber(measuredWidth) or measuredWidth > availableWidth
-        or PlainNumber(measuredHeight) and measuredHeight > availableHeight) do
-        size = math.max(minSize, size - 1)
-        SetLabelFont(state, state.basePath, size, state.baseFlags)
-        measuredWidth, measuredHeight = MeasureLabel(label)
-    end
-    local overflow = not PlainNumber(measuredWidth) or measuredWidth > availableWidth
-        or PlainNumber(measuredHeight) and measuredHeight > availableHeight
-    button.euiasTextFitSize = size
-    button.euiasTextFitOverflow = overflow or nil
-    state.lastText, state.lastWidth, state.lastHeight = text, availableWidth, availableHeight
-    state.lastPath, state.lastSize, state.lastFlags = state.basePath, state.baseSize, state.baseFlags
-    state.lastMin, state.lastDisableWrap = state.minSize, state.disableWrap
-end
-
-local function InvalidateFit(state)
-    -- SetText/SetSize hooks run after the value is assigned. FitLabel already compares the
-    -- current text and available dimensions with its cached result, so preserving that cache
-    -- makes repeated assignments of an unchanged value a zero-measurement fast path.
-    FitLabel(state)
-end
-
-local function HookFit(object, method, callback)
+local function HookMethod(object, method, callback)
     if object and type(object[method]) == "function" then hooksecurefunc(object, method, callback) end
-end
-
--- Set or fit a styled button label without changing its geometry. Options: padding (horizontal,
--- default 8), verticalPadding (default 2), minSize (default 8), icon, iconGap, basePath, baseSize,
--- baseFlags, baseWordWrap, baseMaxLines, disableWrap and enabled (false applies baseSize without
--- measuring).
-function ns.FitButtonText(button, options)
-    local label = ButtonLabel(button)
-    if not label or not label.GetFont or not label.SetFont or not label.GetText then return end
-    local state = fittedButtons[button]
-    if state and state.label ~= label then
-        RestoreLabelFont(state); state.active = false; fittedLabels[state.label] = nil; state = nil
-    end
-    if not state then
-        local path, size, flags = label:GetFont()
-        if not path or not PlainNumber(size) then return end
-        state = {button = button, label = label, active = true, basePath = path, baseSize = size,
-            baseFlags = flags or "", baseWordWrap = label.GetWordWrap and label:GetWordWrap(),
-            baseMaxLines = label.GetMaxLines and label:GetMaxLines()}
-        fittedButtons[button], fittedLabels[label] = state, state
-        local changed = function() if state.active then InvalidateFit(state) end end
-        HookFit(button, "SetText", changed)
-        HookFit(button, "SetWidth", changed)
-        HookFit(button, "SetHeight", changed)
-        HookFit(button, "SetSize", changed)
-        HookFit(label, "SetText", changed)
-        local fontChanged = function()
-            if state.settingFont then return end
-            if state.reapply then state.reapply(); return end
-            if not state.active then return end
-            local fontPath, fontSize, fontFlags = label:GetFont()
-            if fontPath and PlainNumber(fontSize) then
-                state.basePath, state.baseSize, state.baseFlags = fontPath, fontSize, fontFlags or ""
-                InvalidateFit(state)
-            end
-        end
-        HookFit(label, "SetFont", fontChanged)
-        HookFit(label, "SetFontObject", fontChanged)
-    end
-    options = options or EMPTY_TEXT_OPTIONS
-    if options.basePath or PlainNumber(options.baseSize) or options.baseFlags ~= nil then
-        local path, size, flags = state.basePath, state.baseSize, state.baseFlags
-        if options.basePath then path = options.basePath end
-        if PlainNumber(options.baseSize) then size = options.baseSize end
-        if options.baseFlags ~= nil then flags = options.baseFlags end
-        if path and PlainNumber(size) then
-            state.basePath, state.baseSize, state.baseFlags = path, size, flags or ""
-        end
-    end
-    state.padding = PlainNumber(options.padding) and math.max(0, options.padding) or DEFAULT_TEXT_PADDING
-    state.verticalPadding = PlainNumber(options.verticalPadding) and math.max(0, options.verticalPadding) or 2
-    state.minSize = PlainNumber(options.minSize) and math.max(1, options.minSize) or DEFAULT_MIN_TEXT_SIZE
-    state.icon, state.iconGap = options.icon, PlainNumber(options.iconGap) and options.iconGap or DEFAULT_ICON_GAP
-    if options.baseWordWrap ~= nil then state.baseWordWrap = options.baseWordWrap end
-    if options.baseMaxLines ~= nil then state.baseMaxLines = options.baseMaxLines end
-    state.disableWrap = options.disableWrap == true
-    state.active = options.enabled ~= false
-    if not state.active then
-        RestoreLabelFont(state); RestoreLabelLayout(state)
-        button.euiasTextFitSize, button.euiasTextFitOverflow = state.baseSize, nil
-        state.lastText = nil
-        return state
-    end
-    FitLabel(state)
-    return state
-end
-
-local function RestoreFittedLabel(text)
-    local state = fittedLabels[text]
-    if state and state.active then RestoreLabelFont(state); state.lastText = nil end
-    return state
 end
 
 -- Button style (Skins page): "window" (the default) keeps EllesmereUI's window button; "gamemenu"
@@ -630,137 +426,14 @@ end
 local buttonState = setmetatable({}, {__mode = "k"}) -- button -> applied style
 local buttonInsets = setmetatable({}, {__mode = "k"}) -- button -> its Game Menu inset
 local buttonOwners = setmetatable({}, {__mode = "k"}) -- button -> the skin id that styled it
-local buttonTypography = setmetatable({}, {__mode = "k"}) -- live button -> true; state lives on its frame
-local pendingTypography = setmetatable({}, {__mode = "k"}) -- protected buttons created in combat
-
-local function CaptureButtonTypography(btn, id)
-    local label = ButtonLabel(btn)
-    if not label or not label.GetFont then return end
-    local state = btn.euiasTypographyState
-    if not state or state.label ~= label then
-        local path, size, flags = label:GetFont()
-        if not path or not PlainNumber(size) then return end
-        state = {label = label, originalPath = path, originalSize = size,
-            originalFlags = flags or "", originalWordWrap = label.GetWordWrap and label:GetWordWrap(),
-            originalMaxLines = label.GetMaxLines and label:GetMaxLines()}
-        btn.euiasTypographyState = state
-        buttonTypography[btn] = true
-    end
-    state.owner = id
-    return state
-end
-
-local function ApplyManagedWrapping(btn, managed, disabled)
-    local label = managed.label
-    local multiline = btn.euiasAllowMultiline or label.euiasAllowMultiline
-        or PlainNumber(managed.originalMaxLines) and managed.originalMaxLines > 1
-    local wordWrap, maxLines = managed.originalWordWrap, managed.originalMaxLines
-    if disabled and not multiline then wordWrap, maxLines = false, 1 end
-    if wordWrap ~= nil and label.GetWordWrap and label.SetWordWrap
-        and label:GetWordWrap() ~= wordWrap then label:SetWordWrap(wordWrap) end
-    if maxLines ~= nil and label.GetMaxLines and label.SetMaxLines
-        and label:GetMaxLines() ~= maxLines then label:SetMaxLines(maxLines) end
-end
-
--- Apply one skin's fixed/automatic button type setting. Automatic mode never grows past the
--- target's original size; fixed mode may do so only when the user explicitly chooses it.
-function ns.ApplyButtonTypography(btn, id)
-    if not (ns.SupportsButtonTypography and ns.SupportsButtonTypography(id)) then return end
-    local managed = CaptureButtonTypography(btn, id)
-    if not managed then return end
-    if InCombatLockdown and InCombatLockdown() and btn.IsProtected and btn:IsProtected() then
-        pendingTypography[btn] = id
-        return
-    end
-    pendingTypography[btn] = nil
-    local label = managed.label
-    local automatic = ns.AutoResizeButtonText and ns.AutoResizeButtonText(id) or false
-    local disableWrap = ns.ButtonTextWrappingDisabled and ns.ButtonTextWrappingDisabled(id) or false
-    local mode, preferred = "default", 8
-    if ns.ResolveButtonFontSize then mode, preferred = ns.ResolveButtonFontSize(id, managed.originalSize) end
-    managed.native = not automatic and mode == "addon"
-    if not automatic then
-        -- Fixed and native modes never enter the fitting engine. Besides avoiding measurements,
-        -- this means Auto Resize OFF installs no SetText/size/show hooks and allocates no fit
-        -- state. Addon's Font Size restores the captured font once, then relinquishes control.
-        ApplyManagedWrapping(btn, managed, disableWrap)
-        local path, size, flags = label:GetFont()
-        local wantedPath = managed.native and managed.originalPath or path or managed.originalPath
-        local wantedSize = managed.native and managed.originalSize or preferred
-        local wantedFlags = managed.native and managed.originalFlags or flags or managed.originalFlags
-        if wantedPath and PlainNumber(wantedSize)
-            and (path ~= wantedPath or size ~= wantedSize or (flags or "") ~= (wantedFlags or "")) then
-            label:SetFont(wantedPath, wantedSize, wantedFlags or "")
-        end
-        btn.euiasTextFitSize, btn.euiasTextFitOverflow = nil, nil
-        return
-    end
-
-    preferred = managed.originalSize
-    local minimum = ns.MinimumAutoFontSize and ns.MinimumAutoFontSize(id) or 8
-    minimum = math.min(preferred, minimum)
-    local options = managed.options
-    if not options then options = {}; managed.options = options end
-    local currentPath, _, currentFlags = label:GetFont()
-    options.enabled = true
-    options.basePath = currentPath or managed.originalPath
-    options.baseSize = preferred
-    options.baseFlags = currentFlags or managed.originalFlags
-    options.baseWordWrap = managed.originalWordWrap
-    options.baseMaxLines = managed.originalMaxLines
-    options.disableWrap = disableWrap
-    options.minSize = minimum
-    local state = ns.FitButtonText(btn, options)
-    if state then
-        if not state.reapply then
-            state.reapply = function()
-                local fontPath, fontSize, fontFlags = managed.label:GetFont()
-                if fontPath and PlainNumber(fontSize) then
-                    managed.originalPath, managed.originalSize = fontPath, fontSize
-                    managed.originalFlags = fontFlags or ""
-                end
-                if not managed.native then ns.ApplyButtonTypography(btn, managed.owner) end
-            end
-        end
-        state.owner = id
-    end
-end
-
-
--- A global default change touches only buttons that actually inherit it. Explicit sizes and the
--- native-font mode do no work and retain their current fonts.
-function ns.RefreshInheritedButtonTypography()
-    for btn in pairs(buttonTypography) do
-        local state = btn.euiasTypographyState
-        if ns.ButtonFontSelection and ns.ButtonFontSelection(state.owner) == "default" then
-            ns.ApplyButtonTypography(btn, state.owner)
-        end
-    end
-end
-
--- Repaint only the already-owned buttons of one skin (or all skins) after a typography change.
-function ns.RefreshButtonTypography(id)
-    for btn in pairs(buttonTypography) do
-        local state = btn.euiasTypographyState
-        if not id or state.owner == id then ns.ApplyButtonTypography(btn, state.owner) end
-    end
-end
-
--- Apply only protected button-font updates that were skipped in combat. Core calls this on the
--- existing PLAYER_REGEN_ENABLED event, so no typography-specific event frame or polling exists.
-function ns.FlushButtonTypography()
-    for btn, id in pairs(pendingTypography) do
-        pendingTypography[btn] = nil
-        ns.ApplyButtonTypography(btn, id)
-    end
-end
 
 local function ButtonParts(btn)
     local E = _G.EllesmereUI
     local bs = E and E._ModuleNS and E._ModuleNS.EllesmereUIBlizzardSkin
     local ws = bs and bs.WSkin
     local data = ws and ws.GetFFD and ws.GetFFD(btn)
-    return E, data and data.bg, E and (E.PanelPP or E.PP), data and data.hover
+    -- btnBorder: the window engine's own dark edge frame around the button (WSkin.ButtonBorder).
+    return E, data and data.bg, E and (E.PanelPP or E.PP), data and data.hover, data and data.btnBorder
 end
 
 local borderlessButtons = setmetatable({}, {__mode = "k"})
@@ -780,7 +453,7 @@ local function PaintButton(btn)
         buttonState[btn] = style
         return
     end
-    local _, fill, pp, hover = ButtonParts(btn)
+    local _, fill, pp, hover, edge = ButtonParts(btn)
     if menu then
         if not inset then
             -- A new child of a protected button can't be made in combat; the next pass does it.
@@ -806,12 +479,16 @@ local function PaintButton(btn)
         if hover then hover:ClearAllPoints(); hover:SetAllPoints(inset) end
         if fill then fill:SetAlpha(0) end
         if pp and pp.HideBorder then pp.HideBorder(btn) end
+        -- The Game Menu style has no black edge: the engine's button edge frame goes too. Shown or
+        -- hidden only; its alpha stays the adapter's (Field Guides set it to 0).
+        if edge and edge.Hide then edge:Hide() end
     else
         if inset then
             inset:Hide()
             if hover then hover:ClearAllPoints(); hover:SetAllPoints(btn) end
             if fill then fill:SetAlpha(1) end
             if pp and pp.ShowBorder then pp.ShowBorder(btn) end
+            if edge and edge.Show then edge:Show() end
         end
     end
     buttonState[btn] = style
@@ -844,8 +521,8 @@ local function EnsureButtonContrast(btn, S, id)
             painting = false
         end
         labelContrast[label] = paint
-        HookFit(label, "SetTextColor", paint)
-        HookFit(label, "SetFontObject", paint)
+        HookMethod(label, "SetTextColor", paint)
+        HookMethod(label, "SetFontObject", paint)
         if btn.HookScript then
             for _, script in ipairs({"OnEnable", "OnDisable"}) do
                 if not btn.HasScript or btn:HasScript(script) then btn:HookScript(script, paint) end
@@ -858,7 +535,7 @@ end
 -- The facade skin id receives, with S.Button drawing that skin's button style afterwards.
 function ns.StyledFacade(S, id)
     if type(S) ~= "table" or type(S.Button) ~= "function" then return S end
-    local button, font = S.Button, S.Font
+    local button = S.Button
     local shell = (S.apiVersion or 0) >= 4 and S.Shell or nil
     return setmetatable({Shell = shell and function(frame, opts)
         local result = shell(frame, opts)
@@ -866,31 +543,15 @@ function ns.StyledFacade(S, id)
         if border then ns.OwnFrames[border] = true end
         return result
     end, Button = function(btn, ...)
-        local managed = ns.SupportsButtonTypography and ns.SupportsButtonTypography(id)
-            and CaptureButtonTypography(btn, id)
-        local fitted = managed and fittedLabels[managed.label]
-        if fitted then fitted.settingFont = true end
         local result = button(btn, ...)
-        if fitted then fitted.settingFont = false end
         if type(btn) == "table" and btn.GetObjectType then
             buttonOwners[btn] = id
             PaintButton(btn)
             if borderlessButtons[btn] and ns.SetNativeButtonBorderAlpha then ns.SetNativeButtonBorderAlpha(btn, 0) end
-            if managed then ns.ApplyButtonTypography(btn, id) end
             EnsureButtonContrast(btn, S, id)
         end
         return result
-    end, Font = font and function(text, ...)
-        local state = RestoreFittedLabel(text)
-        if state then state.settingFont = true end
-        local result = font(text, ...)
-        if state then state.settingFont = false end
-        if state then
-            if state.owner then ns.ApplyButtonTypography(state.button, state.owner)
-            elseif state.active then FitLabel(state) end
-        end
-        return result
-    end or nil}, {__index = S})
+    end}, {__index = S})
 end
 
 -- Re-draws every styled button in the current style (the Skins page's Button style setting).

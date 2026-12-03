@@ -22,31 +22,16 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `ns.RegisterModule(id, label, available, install)` | - | `Core.lua:174` |
 | `ns.Apply()` | - | `Core.lua:207` |
 | `ns.OnEvent(event, callback)` | - | `Core.lua:227` |
-| `ns.Status(entry)` | - | `Core.lua:264` |
+| `ns.Status(entry)` | - | `Core.lua:263` |
 
 ## Settings.lua
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.SupportsButtonTypography(id)` | - | `Settings.lua:26` |
-| `ns.RegisterSkinSettings(id, sections, options)` | Associate declarative option sections with a known skin. | `Settings.lua:32` |
-| `ns.SkinSetting(id, key, default)` | Read one typed setting and use its default if the stored value is absent or invalid. | `Settings.lua:43` |
-| `ns.SetSkinSetting(id, key, value, default)` | Persist only an override. False is a valid override for a default-on setting. | `Settings.lua:50` |
-| `ns.DefaultButtonFontSize()` | - | `Settings.lua:67` |
-| `ns.SetDefaultButtonFontSize(value)` | - | `Settings.lua:71` |
-| `ns.ButtonFontSelection(id)` | - | `Settings.lua:76` |
-| `ns.SetButtonFontSelection(id, value)` | - | `Settings.lua:84` |
-| `ns.ResolveButtonFontSize(id, originalSize)` | - | `Settings.lua:92` |
-| `ns.DisableButtonTextWrapping()` | The global wrapping preference applies when a skin inherits the default. | `Settings.lua:100` |
-| `ns.SetDisableButtonTextWrapping(on)` | - | `Settings.lua:104` |
-| `ns.ButtonTextWrappingSelection(id)` | - | `Settings.lua:108` |
-| `ns.SetButtonTextWrappingSelection(id, value)` | - | `Settings.lua:115` |
-| `ns.ButtonTextWrappingDisabled(id)` | - | `Settings.lua:121` |
-| `ns.ConfiguredAutoResizeButtonText(id)` | - | `Settings.lua:128` |
-| `ns.AutoResizeButtonText(id)` | - | `Settings.lua:137` |
-| `ns.ButtonFontSelectionLocked(id)` | - | `Settings.lua:143` |
-| `ns.MinimumAutoFontSize(id)` | - | `Settings.lua:147` |
-| `ns.ResetSkinSettings(id)` | Reset just this skin's preferences, including its legacy style and component tables. | `Settings.lua:152` |
+| `ns.RegisterSkinSettings(id, sections, options)` | Associate declarative option sections with a known skin. | `Settings.lua:20` |
+| `ns.SkinSetting(id, key, default)` | Read one typed setting and use its default if the stored value is absent or invalid. | `Settings.lua:31` |
+| `ns.SetSkinSetting(id, key, value, default)` | Persist only an override. False is a valid override for a default-on setting. | `Settings.lua:38` |
+| `ns.ResetSkinSettings(id)` | Reset just this skin's preferences, including its legacy style and component tables. | `Settings.lua:56` |
 
 ## Skin.lua
 
@@ -69,25 +54,19 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `H.Queue(key, callback)` | Run callback once on the next frame, coalescing repeats under key (C.refresh uses this). | `Widgets.lua:65` |
 | `H.Fade(texture)` | Alpha 0, kept at 0 if the target re-shows it. Never Hide another addon's art. | `Widgets.lua:81` |
 | `H.Font(text, r, g, b)` | Fonts are re-checked on every pass; re-apply only when the EUI font, its flags or the requested colour are not already in place. | `Widgets.lua:95` |
-| `H.FitButtonText(button, options)` | Fit the label of a styled text button without changing its geometry. | `Widgets.lua:109` |
-| `H.Texture(value)` | value when it is a Texture region, else nil. | `Widgets.lua:113` |
-| `H.Icon(f)` | A button's icon Texture (.icon or .Icon), else nil. | `Widgets.lua:119` |
-| `H.Shell(f, refresh, options)` | Themed window shell, once; refresh queued on show. | `Widgets.lua:124` |
-| `H.Tab(f, selected)` | House tab with an explicit selected state (true, false, or nil for native). | `Widgets.lua:146` |
-| `H.Scan(root, refresh, visit, exclude)` | Paint only the supplied frame tree. Scroll callbacks share its current visitor and exclusions. | `Widgets.lua:258` |
-| `H.Action(f, keep)` | Flat button for backdrop-template buttons, keeping the named regions. | `Widgets.lua:268` |
-| `H.LegacySlider(f, keep)` | Classic Slider scroll bar: thin track, accent thumb, page arrows. | `Widgets.lua:283` |
-| `ns.CreateSoftSkin(S, module, borderless)` | Opt-in treatment for owned addon controls. Keep EUI primitives and their fills/hover states; soften only their newly created pixel-border containers. borderless(f): true for controls whose soft edge (and square-icon edge) stays hidden. | `Widgets.lua:320` |
-| `ns.FitButtonText(button, options)` | Set or fit a styled button label without changing its geometry. Options: padding (horizontal, default 8), verticalPadding (default 2), minSize (default 8), icon, iconGap, basePath, baseSize, baseFlags, baseWordWrap, baseMaxLines, disableWrap and enabled (false applies baseSize without measuring). | `Widgets.lua:542` |
-| `ns.ButtonStyle(id)` | The style for a skin's buttons (id), or the default (no id). | `Widgets.lua:617` |
-| `ns.SkinButtonSetting(id)` | A skin's own setting: "gamemenu", "window", or "default" (follows the default style). | `Widgets.lua:624` |
-| `ns.ApplyButtonTypography(btn, id)` | Apply one skin's fixed/automatic button type setting. Automatic mode never grows past the target's original size; fixed mode may do so only when the user explicitly chooses it. | `Widgets.lua:667` |
-| `ns.RefreshInheritedButtonTypography()` | A global default change touches only buttons that actually inherit it. Explicit sizes and the native-font mode do no work and retain their current fonts. | `Widgets.lua:732` |
-| `ns.RefreshButtonTypography(id)` | Repaint only the already-owned buttons of one skin (or all skins) after a typography change. | `Widgets.lua:742` |
-| `ns.FlushButtonTypography()` | Apply only protected button-font updates that were skipped in combat. Core calls this on the existing PLAYER_REGEN_ENABLED event, so no typography-specific event frame or polling exists. | `Widgets.lua:751` |
-| `ns.SkipButtonBorder(button)` | Keep the native button face and hover while letting an adapter draw its own selection edge. | `Widgets.lua:769` |
-| `ns.StyledFacade(S, id)` | The facade skin id receives, with S.Button drawing that skin's button style afterwards. | `Widgets.lua:859` |
-| `ns.RefreshButtonStyle(id)` | Re-draws every styled button in the current style (the Skins page's Button style setting). | `Widgets.lua:897` |
+| `H.Texture(value)` | value when it is a Texture region, else nil. | `Widgets.lua:109` |
+| `H.Icon(f)` | A button's icon Texture (.icon or .Icon), else nil. | `Widgets.lua:115` |
+| `H.Shell(f, refresh, options)` | Themed window shell, once; refresh queued on show. | `Widgets.lua:120` |
+| `H.Tab(f, selected)` | House tab with an explicit selected state (true, false, or nil for native). | `Widgets.lua:142` |
+| `H.Scan(root, refresh, visit, exclude)` | Paint only the supplied frame tree. Scroll callbacks share its current visitor and exclusions. | `Widgets.lua:254` |
+| `H.Action(f, keep)` | Flat button for backdrop-template buttons, keeping the named regions. | `Widgets.lua:264` |
+| `H.LegacySlider(f, keep)` | Classic Slider scroll bar: thin track, accent thumb, page arrows. | `Widgets.lua:279` |
+| `ns.CreateSoftSkin(S, module, borderless)` | Opt-in treatment for owned addon controls. Keep EUI primitives and their fills/hover states; soften only their newly created pixel-border containers. borderless(f): true for controls whose soft edge (and square-icon edge) stays hidden. | `Widgets.lua:316` |
+| `ns.ButtonStyle(id)` | The style for a skin's buttons (id), or the default (no id). | `Widgets.lua:413` |
+| `ns.SkinButtonSetting(id)` | A skin's own setting: "gamemenu", "window", or "default" (follows the default style). | `Widgets.lua:420` |
+| `ns.SkipButtonBorder(button)` | Keep the native button face and hover while letting an adapter draw its own selection edge. | `Widgets.lua:442` |
+| `ns.StyledFacade(S, id)` | The facade skin id receives, with S.Button drawing that skin's button style afterwards. | `Widgets.lua:536` |
+| `ns.RefreshButtonStyle(id)` | Re-draws every styled button in the current style (the Skins page's Button style setting). | `Widgets.lua:558` |
 
 ## Helpers.lua
 
@@ -100,19 +79,18 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `H.Artwork(f)` | Foreground art (spinners, icons) on a panel, with its alpha, to restore after a fade. | `Helpers.lua:27` |
 | `H.Readable(text)` | Text drawn for a light page (parchment, spellbook ink) made readable on EUI's dark panels: a dark colour (luminance under 0.3) turns white when near-grey, else a light tint of its hue. Light and coloured text (rarity, class, gold) is left alone. Compared before writing. | `Helpers.lua:40` |
 | `H.Strip(f)` | Strip an inset or list panel to nothing, keeping its foreground art. Once per frame. | `Helpers.lua:54` |
-| `H.Wash(f)` | EUI's results wash: a 2% white fill edged by 1px seams on the top and left. It sits on a child layer because EUI restrips the frame's own textures. Once per frame. | `Helpers.lua:63` |
-| `H.ScrollBar(bar)` | Scroll bars of both generations: classic Slider bars, and WowTrimScrollBar whose end caps sit on the bar itself and whose track art sits on a Background child. | `Helpers.lua:81` |
-| `H.Glyph(button)` | EUI's refresh glyph: the button's own art faded, a desaturated white refresh icon on top. Without the atlas the button stays native rather than going blank. | `Helpers.lua:94` |
-| `H.Squared(f, icon, inset)` | Square, inset icon on a pooled button, re-applied whenever the button is refilled. | `Helpers.lua:120` |
-| `H.Pooled(box, styleRow)` | Restyle a ScrollBox's rows whenever it refills them (rows are pooled and reused); only this box is touched, not a whole skin pass. | `Helpers.lua:133` |
-| `H.Ace(f, refresh)` | AceGUI widget frames (f.obj.frame == f): style the dropdown or checkbox the widget wraps, recheck on SetType/SetDisabled. True when f was such a widget; ns.Skin's ace flag uses it. | `Helpers.lua:140` |
-| `H.ThinBackdrop(f)` | Re-draw a backdrop frame with a 1px flat edge, keeping its colours (and again if the addon resets it). | `Helpers.lua:176` |
-| `H.Selection(f, selected)` | A flat button with an accent fill while selected (tree rows, list entries). | `Helpers.lua:195` |
-| `H.Toggle(f, expanded)` | An expand/collapse button drawn as a "+" or "-" glyph over its faded art. | `Helpers.lua:208` |
-| `H.Portrait(f, player, size)` | A window's round portrait replaced by a square one (player = the player's portrait); returns the icon. size: its side in pixels (default 28), centred in EUI's 25px title strip when it fits. | `Helpers.lua:227` |
-| `H.FloatingPanel(frame)` | Style a BackdropTemplate popup in place without adding window motion to its own fade. | `Helpers.lua:255` |
-| `H.InsetPortraitContainer(frame)` | Move a Field Guide portrait container in as a unit, preserving its art and home hit target. | `Helpers.lua:263` |
-| `H.Resize(f, force)` | A size-grabber's art faded and replaced by a small "+" (force: fade every texture). | `Helpers.lua:276` |
+| `H.ScrollBar(bar)` | Scroll bars of both generations: classic Slider bars, and WowTrimScrollBar whose end caps sit on the bar itself and whose track art sits on a Background child. | `Helpers.lua:63` |
+| `H.Glyph(button)` | EUI's refresh glyph: the button's own art faded, a desaturated white refresh icon on top. Without the atlas the button stays native rather than going blank. | `Helpers.lua:76` |
+| `H.Squared(f, icon, inset)` | Square, inset icon on a pooled button, re-applied whenever the button is refilled. | `Helpers.lua:102` |
+| `H.Pooled(box, styleRow)` | Restyle a ScrollBox's rows whenever it refills them (rows are pooled and reused); only this box is touched, not a whole skin pass. | `Helpers.lua:115` |
+| `H.Ace(f, refresh)` | AceGUI widget frames (f.obj.frame == f): style the dropdown or checkbox the widget wraps, recheck on SetType/SetDisabled. True when f was such a widget; ns.Skin's ace flag uses it. | `Helpers.lua:122` |
+| `H.ThinBackdrop(f)` | Re-draw a backdrop frame with a 1px flat edge, keeping its colours (and again if the addon resets it). The fill stays the frame's own: a backdrop without a background gets none. | `Helpers.lua:159` |
+| `H.Selection(f, selected)` | A flat button with an accent fill while selected (tree rows, list entries). | `Helpers.lua:178` |
+| `H.Toggle(f, expanded)` | An expand/collapse button drawn as a "+" or "-" glyph over its faded art. | `Helpers.lua:191` |
+| `H.Portrait(f, player, size)` | A window's round portrait replaced by a square one (player = the player's portrait); returns the icon. size: its side in pixels (default 28), centred in EUI's 25px title strip when it fits. | `Helpers.lua:210` |
+| `H.FloatingPanel(frame)` | Style a BackdropTemplate popup in place without adding window motion to its own fade. The edge is the configured EllesmereUI border; without one, the panel's own 1px grey edge. | `Helpers.lua:239` |
+| `H.InsetPortraitContainer(frame)` | Move a Field Guide portrait container in as a unit, preserving its art and home hit target. | `Helpers.lua:252` |
+| `H.Resize(f, force)` | A size-grabber's art faded and replaced by a small "+" (force: fade every texture). | `Helpers.lua:265` |
 
 ## Dev.lua
 

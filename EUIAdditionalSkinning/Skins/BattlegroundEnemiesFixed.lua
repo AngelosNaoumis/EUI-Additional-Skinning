@@ -20,6 +20,7 @@ local function DefineSkin()
         local pendingDividers = setmetatable({}, {__mode = "k"})
         local pendingIcons = setmetatable({}, {__mode = "k"})
         local pendingHighlights = setmetatable({}, {__mode = "k"})
+        local innerSurfaces = setmetatable({}, {__mode = "k"})
 
         local function Defer(bucket, object)
             bucket[object] = true
@@ -42,11 +43,15 @@ local function DefineSkin()
         -- The unit button itself is secure. Build its decorative host while unprotected, apply the
         -- configured EUI border once, and only then parent/anchor it out of combat. Return the frame
         -- that owns the border so target/focus can recolour that exact border in place.
+        -- Inner surfaces (SpecClassPriority) always get a host: their icon child frames sit at the
+        -- surface's own level and would cover a border drawn on it, so the host goes above them and
+        -- one pixel inside, clear of the unit frame's outer border.
         local function Border(target)
             if bordered[target] then return bordered[target] end
             if not Valid(target) or type(ns.ApplyConfiguredBorder) ~= "function" then return end
             local protected = target.IsProtected and target:IsProtected()
-            if not protected then
+            local inner = innerSurfaces[target]
+            if not protected and not inner then
                 if ns.ApplyConfiguredBorder(target) then
                     bordered[target] = target
                     pendingBorders[target] = nil
@@ -55,7 +60,7 @@ local function DefineSkin()
                 if InCombatLockdown and InCombatLockdown() then Defer(pendingBorders, target) end
                 return
             end
-            if InCombatLockdown and InCombatLockdown() then
+            if protected and InCombatLockdown and InCombatLockdown() then
                 Defer(pendingBorders, target)
                 return
             end
@@ -65,7 +70,13 @@ local function DefineSkin()
             Level(host, target, 7)
             if not ns.ApplyConfiguredBorder(host) then host:Hide(); return end
             host:SetParent(target)
-            host:SetAllPoints(target)
+            if inner then
+                local px = H.Pixel(target)
+                host:SetPoint("TOPLEFT", target, "TOPLEFT", px, -px)
+                host:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", -px, px)
+            else
+                host:SetAllPoints(target)
+            end
             if ns.OwnFrames then ns.OwnFrames[host] = true end
             bordered[target] = host
             pendingBorders[target] = nil
@@ -282,7 +293,10 @@ local function DefineSkin()
             if ns.SkinFeature("BattlegroundEnemiesFixed", "dividers") then PowerDivider(button.Power) end
             -- BGE uses one SpecClassPriority surface for its class/spec portrait and secure CC
             -- debuff. A single border follows whichever of those mutually exclusive visuals owns it.
-            if ns.SkinFeature("BattlegroundEnemiesFixed", "auras") then Border(button.SpecClassPriority) end
+            if ns.SkinFeature("BattlegroundEnemiesFixed", "auras") and button.SpecClassPriority then
+                innerSurfaces[button.SpecClassPriority] = true
+                Border(button.SpecClassPriority)
+            end
             if ns.SkinFeature("BattlegroundEnemiesFixed", "icons") then StyleAdditionalIcons(button) end
             -- Castbars are intentionally untouched and remain wholly owned by BGE.
         end

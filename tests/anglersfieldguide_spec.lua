@@ -1,6 +1,16 @@
--- Angler's Field Guide: journal/export shells; dark singleton toast, native panel border and native
+-- Angler's Field Guide: text actions with 1px black edge lines (none with the Game Menu style); journal/export shells; dark singleton toast, native panel border and native
 -- suppression; preserved entries, tabs, map/page controls, movement, notification lifecycle and gates.
 local T = dofile('tests/support.lua')
+local function BlackLines(button)
+    local count, shown = 0, 0
+    for _, region in ipairs(button.regions) do
+        if region.layer == 'BORDER' and region.color and region.color[1] == 0 and region.color[4] == 1 then
+            count = count + 1
+            if region:IsShown() then shown = shown + 1 end
+        end
+    end
+    return count, shown
+end
 local BasePanel = T.S.Panel
 local panelCalls = setmetatable({}, {__mode = 'k'})
 T.S.Panel = function(frame, options)
@@ -18,6 +28,14 @@ T.S.Panel = function(frame, options)
 end
 
 local ns = T.Load('Skins/AnglersFieldGuide.lua')
+-- The configured EllesmereUI border (Naowh's default style supplies one): recorded per frame.
+local configured = setmetatable({}, {__mode = 'k'})
+EllesmereUI.ApplyBorderStyle = function(frame, size) configured[frame] = size end
+local function ConfiguredPanel(frame)
+    return type(frame.skin.Panel) == 'table' and frame.skin.Panel.noBorder and configured[frame] ~= nil
+end
+local edgeAlpha = setmetatable({}, {__mode = 'k'})
+ns.SetNativeButtonBorderAlpha = function(button, alpha) edgeAlpha[button] = alpha end
 
 local nativeBorder = {'TopEdge', 'BottomEdge', 'LeftEdge', 'RightEdge', 'TopLeftCorner',
     'TopRightCorner', 'BottomLeftCorner', 'BottomRightCorner'}
@@ -92,6 +110,8 @@ local classicTab = T.Frame('CheckButton', window); classicTab.icon = T.Texture(c
 local gear = T.Frame('Button', window); gear.normal = T.Texture(gear, 'ARTWORK'); gear.normal.path = 'Interface\\WorldMap\\Gear_64Grey'
 local page = T.Frame('Button', window); page.normal = T.Texture(page, 'ARTWORK'); page.normal.path = 'Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up'
 local back = T.Frame('Button', window); back.label = T.FontString(back, 'Back')
+local filterButton = T.Frame('Button', window); filterButton:SetSize(60, 22)
+filterButton.label = T.FontString(filterButton, 'Filter')
 local search = T.Frame('EditBox', window, 'AnglerGuideSearch')
 local slot = T.Frame('Frame', window); slot.backdrop = {bgFile = 'Interface\\Buttons\\WHITE8x8', edgeFile = 'Interface\\Buttons\\WHITE8x8', edgeSize = 2}
 local filter = T.Frame('Frame', window, 'AnglerGuideFilterMenu'); filter.backdrop = {bgFile = 'Interface\\Tooltips\\UI-Tooltip-Background', edgeFile = 'Interface\\Tooltips\\UI-Tooltip-Border', edgeSize = 16}
@@ -123,6 +143,19 @@ assert(not entry.skin.Button and not (entry.icon.skin and entry.icon.skin.Square
 assert(not tab.skin.Button and not classicTab.skin.Checkbox and not window.home.skin.Button,
     'journal tab or portrait home target was restyled')
 assert(not gear.skin.Button and not page.skin.Button, 'gear or page-arrow art was restyled')
+assert(filterButton.skin.Button and filterButton:GetHeight() == 18 and filterButton:GetWidth() == 60
+    and back:GetHeight() == 24, 'a 22px text action not compacted, or another button resized')
+assert(edgeAlpha[filterButton] == 0 and edgeAlpha[back] == nil, 'text action kept the wide window-button edge')
+-- In place of EUI's edge: four 1px black lines on the button's own edges (as on GearQuest's
+-- buttons), hidden with the Game Menu style and back with the window style, without a reload.
+assert(select(1, BlackLines(filterButton)) == 4 and select(2, BlackLines(filterButton)) == 4, 'no 1px black lines on a text action')
+EUIAdditionalSkinningDB = EUIAdditionalSkinningDB or {}
+EUIAdditionalSkinningDB.buttonStyles = {AnglersFieldGuide = 'gamemenu'}
+ns.RefreshButtonStyle('AnglersFieldGuide')
+assert(select(2, BlackLines(filterButton)) == 0, 'black lines kept with the Game Menu style')
+EUIAdditionalSkinningDB.buttonStyles = nil
+ns.RefreshButtonStyle()
+assert(select(1, BlackLines(filterButton)) == 4 and select(2, BlackLines(filterButton)) == 4, 'lines not back, or created again')
 assert(back.skin.Button and search.skin.EditBox, 'button or search box not styled')
 assert(slot.backdrop.edgeSize == 1 and filter.backdrop.edgeSize == 1,
     'icon slot or filter menu did not receive a flat edge')
@@ -142,7 +175,7 @@ for _, key in ipairs(nativeBorder) do
     toast[key]:SetAlpha(1)
     assert(toast[key]:GetAlpha() == 0, 'native toast edge reappeared: ' .. key)
 end
-assert(toast.skin.Panel == true and panelCalls[toast] == 1 and toast.Center:GetAlpha() == 0,
+assert(ConfiguredPanel(toast) and panelCalls[toast] == 1 and toast.Center:GetAlpha() == 0,
     'toast did not replace its inset parchment with one EUI fill')
 toast.Center:SetAlpha(1)
 assert(toast.Center:GetAlpha() == 0, 'toast parchment reappeared')

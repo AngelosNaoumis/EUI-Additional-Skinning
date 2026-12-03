@@ -1,5 +1,15 @@
--- Hunter's Field Guide: journal/export shells; dark target/toast panels, native panel borders and native suppression; movement, visibility and notification reuse; contained portrait; controls; hooks, idempotence and gates.
+-- Hunter's Field Guide: text actions with 1px black edge lines (none with the Game Menu style); journal/export shells; dark target/toast panels, native panel borders and native suppression; movement, visibility and notification reuse; contained portrait; controls; hooks, idempotence and gates.
 local T = dofile('tests/support.lua')
+local function BlackLines(button)
+    local count, shown = 0, 0
+    for _, region in ipairs(button.regions) do
+        if region.layer == 'BORDER' and region.color and region.color[1] == 0 and region.color[4] == 1 then
+            count = count + 1
+            if region:IsShown() then shown = shown + 1 end
+        end
+    end
+    return count, shown
+end
 local BasePanel = T.S.Panel
 local panelCalls = setmetatable({}, {__mode = 'k'})
 T.S.Panel = function(frame, options)
@@ -16,6 +26,14 @@ T.S.Panel = function(frame, options)
     end
 end
 local ns = T.Load('Skins/HuntersFieldGuide.lua')
+-- The configured EllesmereUI border (Naowh's default style supplies one): recorded per frame.
+local configured = setmetatable({}, {__mode = 'k'})
+EllesmereUI.ApplyBorderStyle = function(frame, size) configured[frame] = size end
+local function ConfiguredPanel(frame)
+    return type(frame.skin.Panel) == 'table' and frame.skin.Panel.noBorder and configured[frame] ~= nil
+end
+local edgeAlpha = setmetatable({}, {__mode = 'k'})
+ns.SetNativeButtonBorderAlpha = function(button, alpha) edgeAlpha[button] = alpha end
 
 local nativeBorder = {'TopEdge', 'BottomEdge', 'LeftEdge', 'RightEdge', 'TopLeftCorner',
     'TopRightCorner', 'BottomLeftCorner', 'BottomRightCorner'}
@@ -77,6 +95,7 @@ window.home:SetScript('OnClick', homeClick); window.home:SetScript('OnEnter', ho
 local entry = T.Frame('Button', window); entry.backplate = T.Texture(entry, 'BACKGROUND'); entry.icon = T.Texture(entry, 'ARTWORK')
 local tab = T.Frame('Button', window); tab.active = T.Texture(tab, 'ARTWORK')
 local back = T.Frame('Button', window); back.label = T.FontString(back, 'Back')
+local scan = T.Frame('Button', window); scan:SetSize(90, 22); scan.label = T.FontString(scan, 'Scan now')
 local search = T.Frame('EditBox', window, 'FieldGuideSearch')
 window.filter = T.Frame('Button', window); window.filter:SetSize(60, 22)
 window.filter.label = T.FontString(window.filter, 'Filter')
@@ -122,6 +141,18 @@ assert(not tab.skin.Button and not window.home.skin.Button, 'icon tab or home bu
 assert(back.skin.Button and search.skin.EditBox, 'button or search box not styled')
 assert(window.filter:GetHeight() == 18 and welcome.next:GetHeight() == 18 and welcome.next:GetBottom() == 110,
     'welcome footer extends below the window or the controls are oversized')
+assert(scan:GetHeight() == 18 and scan:GetWidth() == 90, 'settings action left at the oversized 22px height')
+assert(edgeAlpha[scan] == 0 and edgeAlpha[window.filter] == 0, 'text actions kept the wide window-button edge')
+-- In place of EUI's edge: four 1px black lines on the button's own edges (as on GearQuest's
+-- buttons), hidden with the Game Menu style and back with the window style, without a reload.
+assert(select(1, BlackLines(scan)) == 4 and select(2, BlackLines(scan)) == 4, 'no 1px black lines on a text action')
+EUIAdditionalSkinningDB = EUIAdditionalSkinningDB or {}
+EUIAdditionalSkinningDB.buttonStyles = {HuntersFieldGuide = 'gamemenu'}
+ns.RefreshButtonStyle('HuntersFieldGuide')
+assert(select(2, BlackLines(scan)) == 0, 'black lines kept with the Game Menu style')
+EUIAdditionalSkinningDB.buttonStyles = nil
+ns.RefreshButtonStyle()
+assert(select(1, BlackLines(scan)) == 4 and select(2, BlackLines(scan)) == 4, 'lines not back, or created again')
 welcome.next:GetScript('OnClick')(welcome.next)
 T.Refresh('HuntersFieldGuide')
 assert(nextClicks == 1 and Shift() == 27 and welcome:GetNumPoints() == 1,
@@ -150,7 +181,7 @@ for _, panel in ipairs({target, toast}) do
     end
     assert(not panel:IsShown(), 'border creation showed a hidden panel')
 end
-assert(target.skin.Panel == true and target.Center:GetAlpha() == 0
+assert(ConfiguredPanel(target) and target.Center:GetAlpha() == 0
     and panelCalls[target] == 1,
     'target did not replace the tan native fill with one bordered EUI panel')
 target.Center:SetAlpha(1)
@@ -159,7 +190,7 @@ local targetDark = target.euiasTestPanelBackground
 assert(targetDark and targetDark.all == target and targetDark.color[1] == 0.07
     and targetDark.color[4] == 0.97,
     'target dark background does not match the active EUI panel colour or owner geometry')
-assert(toast.skin.Panel == true and toast.Center:GetAlpha() == 0
+assert(ConfiguredPanel(toast) and toast.Center:GetAlpha() == 0
     and panelCalls[toast] == 1,
     'toast dark background or existing one-panel treatment changed')
 toast.Center:SetAlpha(1)

@@ -1,81 +1,209 @@
--- Attune: main window shelled (no footer band), portrait left of the list/grid toggle, no status box, our own border frames never painted, the chrome's NineSlice never painted as a panel, graph nodes get a 1px backdrop, tree rows a selection fill and +/- glyph, the graph canvas untouched, Attune's own functions queue a refresh, combat defers, warm passes create nothing.
+-- Attune: flat window shell, header (Attunes/Results switch, options, close), status strip and survey menu, list rows and thin scrollbar, graph cards/connectors/OR pills/side boxes/chain header, detail panel, results table, Next window, live looks, combat deferral and off switch.
 local T = dofile('tests/support.lua')
 local ns = T.Load('Skins/Attune.lua')
 
+-- Minimal Attune environment matching Adapters/AttuneCompat.lua.
+UIParent = T.Frame('Frame', nil, 'UIParent')
+UnitClass = function() return 'Hunter', 'HUNTER' end
+UnitFactionGroup = function() return 'Alliance' end
+GameTooltip = {SetOwner = function() end, SetText = function() end, AddLine = function() end, Show = function() end, Hide = function() end}
+C_QuestLog = {IsOnQuest = function() return false end}
+
 Attune = {}
-local updates = 0
-Attune_UpdateTreeGroup = function() updates = updates + 1 end
-local main = T.Frame('Frame', nil, 'Attune_MainFrame')
--- The bronze chrome: a see-through PortraitFrameTemplate one level above the window.
+Attune_DB = {zoom = 1, iconView = false, showNextSteps = true, toons = {Tester = {done = {['10-1'] = true}, attuned = {['10'] = 50}}}}
+Attune_Data = {
+    attunes = {{ID = 10, NAME = 'Molten Core', SHORT = 'MC', FACTION = 'Both', LEVELS = '60', GROUPSIZE = 40, ICON = 135818, DESC = 'Core desc'}},
+    steps = {{ID = 1, ID_ATTUNE = '10', TYPE = 'Quest', ID_WOWHEAD = '111', LOCATION = 'Blackrock Depths', ICON = 134400}},
+    attuneById = {}, stepsByAttune = {},
+}
+Attune_Data.attuneById['10'] = Attune_Data.attunes[1]
+Attune_Data.stepsByAttune['10'] = Attune_Data.steps
+AttuneLang = {Survey = 'Survey', Results = 'Results', Attunes = 'Attunes', WillNotDo = 'Will not do',
+    NextSteps_TITLE = 'Attune: Next', Q1_111 = 'Attunement to the Core'}
+
+Attune_SlashCommandHandler = function() end
+Attune_Frame = function() end
+Attune_ToggleView = function() end
+Attune_UpdateWindowPortrait = function() end
+Attune_PathForAttune = function(id) return 'Raids\001' .. id end
+Attune_GetLastViewed = function() return 'Raids\00110' end
+Attune_ReloadAttuneTree = function() end
+Attune_SetIconView = function(on) Attune_DB.iconView = on end
+Attune_Select = function() Attune_GraphRoot:Show() end
+Attune_CreateNode = function() end
+Attune_DrawSideFeeder = function() end
+Attune_ApplyGraphPan = function() end
+Attune_UpdateGraphPanLimits = function() end
+Attune_ApplyGraphZoom = function(z) Attune_DB.zoom = z end
+Attune_CreateZoomSlider = function() end
+Attune_ReleaseZoomSlider = function() end
+Attune_ShowQuestDetail = function() end
+Attune_HideQuestDetail = function() end
+Attune_ShowQuestRewards = function() end
+Attune_ShowResultList = function() end
+Attune_EnsureResultHolder = function() end
+Attune_ResultRowHeight = function() return 26 end
+Attune_UpdateResultScroll = function() end
+Attune_NextFrameLayout = function() end
+Attune_NextFrameUpdate = function() end
+Attune_CreateSkipCheck = function() end
+Attune_UpdateSkipCheck = function() end
+Attune_RefreshOpenStatLabels = function() end
+showPatchStep = function() return true end
+
+local main = T.Frame('Frame', UIParent, 'Attune_MainFrame')
 local chrome = T.Frame('Frame', main, 'AttuneBronzeChrome')
-chrome.PortraitContainer = T.Frame('Frame', chrome); chrome.PortraitContainer.portrait = T.Texture(chrome.PortraitContainer, 'ARTWORK')
-chrome.PortraitContainer.portrait.path = 'attune-portrait'
--- Its NineSlice covers the window at level 517 and reports a backdrop with a bgFile, as in game.
-chrome.NineSlice = T.Frame('Frame', chrome); chrome.Bg = T.Texture(chrome, 'BACKGROUND')
-chrome.NineSlice.level = 517; chrome.NineSlice.backdrop = {bgFile = 'Interface/Tooltips/UI-Tooltip-Background'}
--- Zoom: a horizontal slider whose native thumb is 32x32.
-local zoom = T.Frame('Slider', main); zoom.width, zoom.height = 160, 17
-local thumb = T.Texture(zoom, 'OVERLAY'); thumb.width, thumb.height = 32, 32
-function zoom:GetThumbTexture() return thumb end
-function zoom:GetOrientation() return 'HORIZONTAL' end
-local node = T.Frame('Frame', main, 'Attune_Node_1')
-node.backdrop = {bgFile = 'Interface/Tooltips/UI-Tooltip-Background', edgeFile = 'Interface/Tooltips/UI-Tooltip-Border', edgeSize = 16}
-T.FontString(node, 'Molten Core')
-local row = T.Frame('Button', main); row.treeline = true; row.selected = true
-row.text = T.FontString(row, 'Attunements')
-row.toggle = T.Frame('Button', row); row.toggle.normal = T.Texture(row.toggle); row.toggle.normal.path = 'Interface/Buttons/UI-MinusButton-Up'
--- The graph canvas and its lines are never painted.
-local map = T.Frame('Frame', main); main.map = map
-local line = T.Texture(map, 'ARTWORK')
+chrome.CloseButton = T.Frame('Button', chrome)
+local guildBtn = T.Frame('Button', main, 'GuildButton')
+local surveyBtn = T.Frame('Button', main); surveyBtn.text = 'Survey'
+function surveyBtn:GetText() return self.text end
+local closeBtn = T.Frame('Button', main)
+local titleBar = T.Frame('Frame', main)
+local statusbg = T.Frame('Button', main)
+local sizerSE = T.Frame('Frame', main); T.Texture(sizerSE, 'OVERLAY')
+local widget = {
+    frame = main, content = T.Frame('Frame', main),
+    statustext = T.FontString(statusbg, 'Attune v16001-46'),
+    titletext = T.FontString(titleBar, 'Attune'),
+    sizer_se = sizerSE, sizer_s = T.Frame('Frame', main), sizer_e = T.Frame('Frame', main),
+}
+closeBtn.obj = widget
+main.obj = widget
 
--- The AceGUI window widget: its status line sits in a backdrop box (statusbg) at the bottom.
-local statusbg = T.Frame('Button', main); statusbg:SetBackdropColor(0.1, 0.1, 0.1)
-local widget = {frame = main, statustext = T.FontString(statusbg, 'Attune v16001-41')}; main.obj = widget
--- Attune's list/grid view toggle (40x16) above the content pane; the gap left of it is the portrait's.
-widget.attuneViewToggle = T.Frame('Frame', main)
+local surveyMenu = T.Frame('Frame', main, 'Attune_SurveyMenuFrame')
+surveyMenu.obj = {children = {}}
 
--- Our EllesmereUI window border on the shelled window: a host above the content whose textured
--- edge is a backdrop frame (bgFile) at level 517, as /eas probe found. It must never be painted.
-local borderHost = T.Frame('Frame', main); borderHost.level = 516; ns.OwnFrames[borderHost] = true
-local edge = T.Frame('Frame', borderHost); edge.level = 517; edge.width, edge.height = 1217, 737
-edge.backdrop = {bgFile = 'Interface/Buttons/WHITE8X8', edgeFile = 'Interface/AddOns/EllesmereUI/media/border.tga'}
+-- TreeGroup + ScrollFrame + GraphRoot
+local treeframe = T.Frame('Frame', main)
+local border = T.Frame('Frame', main)
+local dragger = T.Frame('Frame', main)
+local scrollbar = T.Frame('Slider', treeframe); local thumb = T.Texture(scrollbar, 'OVERLAY')
+function scrollbar:GetThumbTexture() return thumb end
+local treeRow = T.Frame('Button', treeframe)
+treeRow.text = T.FontString(treeRow, 'Molten Core (60)')
+treeRow.icon = T.Texture(treeRow, 'ARTWORK')
+treeRow.toggle = T.Frame('Button', treeRow)
+treeRow.treeline = {level = 2, text = 'Molten Core (60)', value = '10', icon = 135818}
+treeRow.selected = true
 
-T.Install('Attune')
-assert(not edge.skin.Panel and not borderHost.skin.Panel and edge.backdrop.edgeFile,
-    'our window border painted as a panel over the whole window (the dark overlay)')
-assert(main.skin.Shell and not (type(main.skin.Shell) == 'table' and main.skin.Shell.bottomBar), 'main window shelled with a dark footer band')
-assert(not chrome.skin.Shell, 'the see-through chrome got a second background')
-assert(chrome.Bg.alpha == 0, 'chrome background art not faded')
-local portrait
-for _, r in ipairs(chrome.regions) do if r.path == 'attune-portrait' and r ~= chrome.PortraitContainer.portrait then portrait = r end end
-local at = portrait and portrait.points[#portrait.points]
-assert(portrait and portrait.width == 16 and #portrait.points == 1 and at[1] == 'RIGHT' and at[2] == widget.attuneViewToggle
-    and at[3] == 'LEFT' and at[4] == -12 and at[5] == 0, 'portrait not anchored left of the list/grid toggle')
-assert(not statusbg.skin.Panel and select(4, statusbg:GetBackdropColor()) == 0 and statusbg.backdropBorder[4] == 0,
-    'status line still has a dark box along the bottom')
-assert(not chrome.NineSlice.skin.Panel, 'chrome border art painted as a panel over the whole window (the dark overlay)')
-assert(thumb.width == 8 and thumb.height == 14, 'zoom slider thumb is a block over its labels')
-assert(node.backdrop.edgeSize == 1 and node.backdrop.edgeFile == 'Interface/Buttons/WHITE8X8', 'node keeps its thick backdrop')
-assert(row.euiSelection and row.euiSelection.color[4] == 0.2, 'selected tree row has no accent fill')
-local glyph
-for _, r in ipairs(row.toggle.regions) do if r.kind == 'FontString' then glyph = r end end
-assert(glyph and glyph.text == '-', 'expanded toggle not drawn as "-"')
-assert(line.alpha == 1 and not map.skin.Panel, 'graph canvas was painted')
+local outer = T.Frame('Frame', border)
+local scroll = {
+    type = 'ScrollFrame', frame = outer, scrollframe = T.Frame('ScrollFrame', outer),
+    content = T.Frame('Frame', outer), scrollbar = T.Frame('Slider', outer),
+    DoLayout = function() end, children = {},
+}
+scroll.scrollframe.width, scroll.scrollframe.height = 500, 500
+scroll.content.width, scroll.content.height = 500, 900
+local headLabel = {type = 'Label', frame = T.Frame('Frame', scroll.content), label = T.FontString(scroll.content, 'Molten Core')}
+local headGroup = {type = 'SimpleGroup', frame = T.Frame('Frame', scroll.content), children = {headLabel}}
+local maskGroup = {type = 'SimpleGroup', frame = T.Frame('Frame', scroll.content), SetHeight = function(s, h) s.frame.height = h end}
+scroll.children = {headGroup, maskGroup}
+local art = T.Texture(outer, 'BACKGROUND'); art.path = 12345; art.alpha = 0.08
 
--- Attune's own redraw functions are post-hooked: they still run and queue a refresh.
-Attune_UpdateTreeGroup()
-assert(updates == 1 and #T.timers > 0, 'redraw hook missing or replaced the original')
-T.Flush()
+local tree = {
+    type = 'TreeGroup', frame = T.Frame('Frame', main),
+    treeframe = treeframe, border = border, dragger = dragger, scrollbar = scrollbar,
+    buttons = {treeRow}, localstatus = {groups = {}},
+    SelectByPath = function() end, RefreshTree = function() end, OnRelease = function() end,
+    children = {{children = {scroll}}},
+}
+treeRow.obj = tree
+widget.children = {tree}
 
--- Combat defers the pass; it runs once combat ends.
+Attune_GraphRoot = T.Frame('Frame', scroll.content, 'Attune_GraphRoot')
+Attune_GraphRoot:SetPoint('TOP', scroll.content, 'TOP', 0, -50)
+local node1 = T.Frame('Frame', Attune_GraphRoot, 'Attune_Node_1')
+node1:SetBackdropColor(0.373, 0.729, 0.275, 1)
+node1:SetPoint('TOP', Attune_GraphRoot, 'TOP', 0, -20)
+_G.Attune_Icon_1 = T.Texture(node1, 'ARTWORK')
+_G.Attune_Title_1 = T.FontString(node1, 'Attunement to the Core')
+_G.Attune_Type_1 = T.FontString(node1, 'Quest')
+_G.Attune_Notif_1 = T.Frame('Button', node1); _G.Attune_Notif_1:Hide()
+_G.Attune_NotifText_1 = T.FontString(node1, '')
+local or1 = T.Frame('Frame', Attune_GraphRoot, 'Attune_OrLabel_1')
+or1.ring = T.Texture(or1); or1.fill = T.Texture(or1); or1.label = T.FontString(or1, 'OR')
+local sideBox = T.Frame('Frame', Attune_GraphRoot, 'Attune_SideBox')
+local sideTitle = T.FontString(sideBox, 'Inside')
+_G.Attune_SideBoxTitle = sideTitle
+
+-- Next window
+local nextFrame = T.Frame('Frame', UIParent, 'AttuneNextFrame')
+nextFrame.scroll = T.Frame('ScrollFrame', nextFrame); nextFrame.content = T.Frame('Frame', nextFrame)
+nextFrame.empty = T.FontString(nextFrame, ''); nextFrame.grip = T.Frame('Frame', nextFrame)
+nextFrame.minBtn = T.Frame('Button', nextFrame); nextFrame.minBtn.text = T.FontString(nextFrame.minBtn, '_')
+local nextClose = T.Frame('Button', nextFrame); nextClose.width = 16; nextClose.text = T.FontString(nextClose, 'x')
+local nextRow = T.Frame('Button', nextFrame); nextRow.text = T.FontString(nextRow, 'Next step')
+T.Texture(nextRow, 'HIGHLIGHT')
+nextFrame.rows = {nextRow}
+
+-- Native EUI window border (AtlasBorder) mock matching Borders.lua's WSkin probe.
+local borderFrame
+local FFD = {}
+EllesmereUI._ModuleNS = {
+    EllesmereUIBlizzardSkin = {
+        WSkin = {
+            FFD = FFD,
+            GetFFD = function(f) return FFD[f] end,
+            RegisterWindowBorder = function() end,
+            AtlasBorder = function(host)
+                borderFrame = T.Frame('Frame', host)
+                FFD[host] = {atlasBorderFrame = borderFrame}
+                FFD[borderFrame] = {windowBorderBody = host}
+            end,
+        },
+    },
+}
+
+-- Combat defers install until PLAYER_REGEN_ENABLED.
 T.combat = true
-node.backdrop = {bgFile = 'x', edgeFile = 'thick', edgeSize = 8}
-T.Refresh('Attune')
+T.Install('Attune')
+assert(not T.Module('Attune').active, 'installed in combat')
 T.combat = false
 T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
+assert(T.Module('Attune').active, 'did not install after combat')
 
--- Warm passes create nothing new.
-local regions, rowRegions = #main.regions, #row.regions
-T.Refresh('Attune'); T.Refresh('Attune')
-assert(#main.regions == regions and #row.regions == rowRegions, 'warm pass created regions')
-print('PASS: Attune window shell, see-through chrome without a second background, compact zoom handle, node backdrops, tree selection and glyphs, untouched graph, post-hooked redraws, combat, warm passes')
+local P = ns.AttunePort
+assert(P.Modules.IsActive('window'), 'window module not active')
+assert(P.Modules.IsActive('tree'), 'tree module not active')
+assert(P.Modules.IsActive('graph'), 'graph module not active')
+assert(P.Modules.IsActive('nextWindow'), 'nextWindow module not active')
+
+local W = P.Skin.Window()
+assert(W and W.back and W.header and W.seg and W.survey, 'window chrome not built')
+assert(W.borderHost == borderFrame and ns.OwnFrames[borderFrame], 'native AtlasBorder not attached and tracked')
+assert(not W.back.fnBox.edges[1]:IsShown(), '1px edge should stay hidden when native AtlasBorder is active')
+assert(not chrome:IsShown(), 'bronze chrome not hidden')
+assert(guildBtn.alpha == 0 and surveyBtn.alpha == 0, 'original bottom buttons not concealed')
+
+-- Button style: gamemenu delegates Kit.Button to EUI S.Button and toggles back cleanly.
+assert(not W.survey.skin, 'default button style should use flat Kit.Button')
+EUIAdditionalSkinningDB.buttonStyles = {Attune = 'gamemenu'}
+ns.RefreshButtonStyle('Attune')
+assert(W.survey.skin and W.survey.skin.Button, 'gamemenu style did not invoke S.Button')
+assert(not W.survey.fnBox.bg:IsShown() and not W.survey.fnBox.edges[1]:IsShown(), 'flat box not hidden in gamemenu style')
+FFD[W.survey] = {bg = T.Texture(W.survey), hover = T.Texture(W.survey), btnBorder = T.Frame('Frame', W.survey)}
+EUIAdditionalSkinningDB.buttonStyles = {Attune = 'window'}
+ns.RefreshButtonStyle('Attune')
+assert(W.survey.fnBox.bg:IsShown() and not FFD[W.survey].btnBorder:IsShown(), 'switching back to window style did not restore flat button')
+EUIAdditionalSkinningDB.buttonStyles = {Attune = 'gamemenu'}
+ns.RefreshButtonStyle('Attune')
+assert(FFD[W.survey].btnBorder:IsShown() and FFD[W.survey].bg.alpha == 1, 'round-trip back to gamemenu style did not restore EUI button')
+
+Attune_CreateNode({ID = 1})
+Attune_Select('10')
+local gs = P.Skin.GraphState()
+assert(gs.decos[node1] and gs.decos[node1]:IsShown(), 'node decoration not shown')
+assert(gs.orDecos[or1] and gs.orDecos[or1]:IsShown(), 'OR pill not shown')
+assert(gs.side and gs.side:IsShown(), 'side box not styled')
+assert(gs.head and gs.head.clip:IsShown(), 'chain header not shown')
+assert(nextFrame.rows[1] and P.Skin.IsMine(nextFrame.rows[1].regions[2]), 'Next window row wash missing')
+
+-- Live EUI accent change repaints without error.
+T.accent = {0.9, 0.2, 0.3}
+for _, fn in ipairs(T.looks) do fn() end
+assert(P.Theme.Get().accent[1] == 0.9, 'live accent update did not reach Attune theme')
+
+-- Switched off marks the skin disabled.
+EUIAdditionalSkinningDB.skins = {Attune = false}
+assert(not ns.IsEnabled(T.Module('Attune')), 'Attune did not respect skins.Attune = false')
+print('PASS: Attune 1:1 BeautifulSkins port (window, tree, graph, Next window, live accent, combat, off switch)')

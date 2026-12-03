@@ -4,7 +4,7 @@
 
 ## Scope
 
-BugSack's window gets the shell (76px footer, no accent bar), square portrait, flat tabs along the bottom, and flat Previous/Next/Send/Wipe buttons with BugSack's own labels and click actions.
+BugSack's window gets the shell (76px footer, no accent bar), square portrait, flat tabs along the bottom, and compact single-line Previous/Next/Send/Wipe buttons with crisp white enabled labels and native click actions.
 
 Audited against the installed BugSack source; the final look still needs an in-game check.
 
@@ -20,7 +20,9 @@ Audited against the installed BugSack source; the final look still needs an in-g
 ## Decisions
 
 - `immediateShow` repaints the sack when it opens.
-- The error text viewport keeps an 8px gap above the compact navigation row. Its top anchor,
+- The error text viewport keeps a 10px gap above the compact navigation row (`y = 46`, `20`px tall,
+  single-line labels sized to fit cleanly at `104`px+ for Prev/Next and `136`px+ for Send/Wipe),
+  and footer button labels enforce crisp white (`1, 1, 1`) when enabled and `0.65` grey when disabled. Its top anchor,
   horizontal alignment, text selection and inline syntax colors keep their native behavior.
 
 ## Performance

@@ -20,11 +20,8 @@ Naowh Forever integration is not a frame skin at all (ARCHITECTURE.md).
 
 Each skin's EUI toggle and compact row on the **Additional Skinning** options page come from its
 catalog entry. Set `buttons = true` when the skin owns buttons and should expose the shared button
-style. Add `typography = true` only when changing those button labels is safe; this adds global
-font inheritance, native-font opt-out and automatic-resize controls to its three-dot popup. Optional settings are registered with
-`ns.RegisterSkinSettings(id, sections, options)` rather than a new page.
-Typography-capable skins also inherit the global wrapping preference and expose the shared
-Default/Enabled/Disabled selector; do not add a skin-specific wrapping option.
+style. Optional settings are registered with `ns.RegisterSkinSettings(id, sections, options)` rather
+than a new page.
 
 Custom settings are declarative and use EllesmereUI's cog row types (`toggle`, `slider`,
 `dropdown`, `colorpicker`, `input`, `button`). A simple `key`/`default` row is stored under
@@ -134,14 +131,6 @@ A window inside another skinned window (a tab panel) is `"controls"`.
   - minimise-art close buttons → `S.CloseButton`.
 - **Square icon buttons:** their icon is squared.
 - **Fonts:** every FontString is re-fonted once.
-- **Button typography:** every control passed through the skin facade's `S.Button` uses that skin's
-  configured fixed size (8 by default). Optional automatic resizing starts at the configured size,
-  caps it at the original size, and reduces an overflowing single-line label toward the configured
-  minimum (8 by default), without changing button geometry or font face/flags. Dynamic `SetText`, `SetWidth`,
-  `SetHeight`, `SetSize`, `SetFont` and `SetFontObject` calls invalidate only that button; unchanged
-  measurements are cached. Set `button.euiasAllowMultiline = true` (or the same field on its
-  FontString) for an intentionally wrapped label. The shared wrapping preference never overrides
-  that marker or a label whose captured maximum line count is greater than one.
 - **Hooks:** `OnShow`, `OnClick`, `OnEnable` and `OnDisable` queue a refresh, so new and changed
   controls get styled. A `ScrollFrame` refreshes only its own subtree on scroll.
 - **Header bars:** a list with a `HeaderContainer` gets `S.SortHeaderBar`. Override it in
@@ -157,7 +146,6 @@ A window inside another skinned window (a tab panel) is `"controls"`.
 | `H.Queue(key, fn)` | Coalesce work into the next frame (`C.refresh` already does this). |
 | `H.Fade(texture)` | Alpha 0, kept at 0 if the target re-shows it. Never `Hide()` someone else's art. |
 | `H.Font(text [, r, g, b])` | EUI font (and colour); a no-op when already applied. |
-| `H.FitButtonText(button [, options])` | Set or fit a styled button label without changing geometry. Usually managed automatically from the skin's typography settings. |
 | `H.Texture(v)` / `H.Icon(f)` | A Texture region or nil; an item/spell button's icon texture. |
 | `H.Shell(f, refresh, options)` | Themed window shell without a coloured top accent line; root modes call this. |
 | `H.Tab(tab, selected)` | House tab with an explicit selected state. |
@@ -165,7 +153,6 @@ A window inside another skinned window (a tab panel) is `"controls"`.
 | `H.Action(f, keepKeys)` / `H.LegacySlider(f)` | Backdrop-template buttons; classic `Slider` scroll bars. |
 | `H.ScrollBar(bar)` | Any scroll bar: classic `Slider` or `WowTrimScrollBar` (caps and Background track faded). |
 | `H.Strip(f)` | Clear an inset or list panel, keeping its foreground art (spinners, icons). Once per frame. |
-| `H.Wash(f)` | EUI's results-area tint: a 2% fill with 1px top and left seams, on a child layer. Once. |
 | `H.Glyph(button)` | EUI's white refresh glyph replacing a button's art; native if the atlas is missing. |
 | `H.Squared(button, icon [, inset])` | Square, inset icon, re-applied whenever a pooled button is refilled. |
 | `H.Pooled(scrollBox, styleRow)` | Restyle a ScrollBox's rows on every refill, without a skin pass. |
@@ -198,10 +185,7 @@ These are EllesmereUI's public primitives (its `SKINNING_API.md`):
 - **Queries:** `GetAccentColor`, `GetPanelColor`, `GetFont`, `GetStyle`, `OnLooksChanged`.
 
 Prefer them over drawing your own. Every primitive is safe to call again on the same frame.
-`ns.StyledFacade` automatically applies the shared fixed/fit policy after `S.Button`; do not call
-the helper manually unless a control needs non-default padding or icon accounting. If a label cannot
-fit at the configured minimum, `button.euiasTextFitOverflow` is set for diagnosis and the readable
-minimum is preserved. Icon-only controls and intentional multiline labels are skipped.
+`ns.StyledFacade` applies the button style after `S.Button`; it never changes a label's font or size.
 
 ## Recipes
 

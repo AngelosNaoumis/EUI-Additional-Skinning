@@ -1,243 +1,203 @@
--- GearQuest Forever: window/dialog shells; contained portrait + guide hit target; full button intro washes; aligned native side tabs with actions/tooltips preserved; readable parchment text; flat panel edges; controls; idempotence and gates.
+-- GearQuest Forever window (BeautifulSkins port): the side-tab rail sits 3px further right than GearQuest puts it and one strata under the window, after every GearQuest layout and when GearQuest drops the window to MEDIUM; the window gets EllesmereUI's window border instead of the 1px black edge, kept out of the walk; buttons are a flat fill with 1px black lines on their own edges (the Game Menu style uses the facade), and a button style change offers a reload; GearQuest's building/refreshing methods queue one pass (tooltip and scroll methods do not) and still run; a watch timer runs only while the window is shown; the chrome loses its metal frame, portrait and backgrounds and gets a flat panel; the title keeps its size in the EUI font; the X, template buttons, checkboxes, edit boxes and scroll bars go through the facade; parchment and fills become our greys and stay so; dark and gold text become light and accent and stay so; backdrops become flat with mapped colours; the portrait setting keeps the portrait; popups are walked when shown; nothing runs while the skin is off.
 local T = dofile('tests/support.lua')
 local ns = T.Load('Skins/GearQuestForever.lua')
-local METAL = 'Interface\\Tooltips\\UI-Tooltip-Border'
 
--- GearQuest's namespace (_G.GearQuest): the log builds and redraws the window; Preview the dialog.
 local calls = {}
 local function Method(name) return function() calls[name] = (calls[name] or 0) + 1 end end
-_G.GearQuest = {Log = {Init = Method('Init'), Show = Method('Show'), Refresh = Method('Refresh'), Toggle = Method('Toggle'),
-    }, Preview = {EnsureDialog = Method('EnsureDialog')}}
-
--- GearQuestLogFrame (PortraitFrameTemplate), as Log:Init builds it.
 UIParent = T.Frame('Frame', nil, 'UIParent')
-local window = T.Frame('Frame', nil, 'GearQuestLogFrame')
-window:SetFrameStrata('DIALOG'); window:SetFrameLevel(100)
-window.CloseButton = T.Frame('Button', window); window.CloseButton.width, window.CloseButton.height = 32, 32
-window.PortraitContainer = T.Frame('Frame', window)
-window.PortraitContainer:SetPoint('TOPLEFT', window, 'TOPLEFT', -6, 7)
-local guideHit = T.Frame('Button', window)
-guideHit:SetPoint('TOPLEFT', window, 'TOPLEFT', -6, 7)
-local guideClicks = 0
-local guideClick, guideEnter, guideLeave = function() guideClicks = guideClicks + 1 end, function() end, function() end
-guideHit:SetScript('OnClick', guideClick); guideHit:SetScript('OnEnter', guideEnter); guideHit:SetScript('OnLeave', guideLeave)
-local guideBubble = T.Frame('Frame', UIParent)
-guideBubble._blX, guideBubble._blY = 100, 200
-guideBubble:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMLEFT', 100, 200)
-_G.GearQuest.PortraitGuide = {
-    hit = guideHit, bubble = guideBubble, Begin = Method('Begin'), Open = Method('Open'),
-}
-_G.GearQuest.Log.frame = window
-window.listInset = T.Frame('Frame', window); window.listInset.backdrop = {edgeFile = METAL, edgeSize = 12}
-window.detailBg = T.Frame('Frame', window); window.detailBg.backdrop = {edgeFile = METAL, edgeSize = 12}
-window.detailBg.gqParchment = T.Texture(window.detailBg, 'BACKGROUND')
-local lore = T.FontString(window.detailBg, 'Kill boars'); lore:SetTextColor(0, 0, 0)
-local epic = T.FontString(window.detailBg, 'Epic sword'); epic:SetTextColor(0.64, 0.21, 0.93)
-local track = T.Frame('Button', window, 'GearQuestLogTrackButton'); track.label = T.FontString(track, 'Track')
-local trackClicks = 0
-local trackClick, trackEnter, trackLeave = function() trackClicks = trackClicks + 1 end, function() end, function() end
-track:SetScript('OnClick', trackClick); track:SetScript('OnEnter', trackEnter); track:SetScript('OnLeave', trackLeave)
-track.introWash = T.Texture(track, 'OVERLAY')
-track.introWash:SetPoint('TOPLEFT', track, 'TOPLEFT', 5, -4)
-track.introWash:SetPoint('BOTTOMRIGHT', track, 'BOTTOMRIGHT', -5, 4)
-window.trackBtn = track
-local play = T.Frame('Button', window, 'GearQuestPlayStyleButton'); play.label = T.FontString(play, 'Play style')
-local playClicks = 0
-local playClick = function() playClicks = playClicks + 1 end
-play:SetScript('OnClick', playClick)
-play.introWash = T.Texture(play, 'OVERLAY')
-play.introWash:SetPoint('TOPLEFT', play, 'TOPLEFT', 5, -4)
-play.introWash:SetPoint('BOTTOMRIGHT', play, 'BOTTOMRIGHT', -5, 4)
-window.playStyleBtn = play
-local row = T.Frame('Button', window, 'GearQuestLogRow1'); row.label = T.FontString(row, 'Wolf Pelt')
-local tab = T.Frame('Button', window); tab.label = T.FontString(tab, 'Hunts'); tab.gqFill = T.Texture(tab, 'BACKGROUND')
-local menu = T.Frame('Frame', window, 'GearQuestSourceFilterMenu')
-menu.backdrop = {bgFile = 'Interface/Tooltips/UI-Tooltip-Background', edgeFile = METAL, edgeSize = 16}
-local scale = T.Frame('Slider', window, 'GearQuestWindowScaleSlider'); scale.width, scale.height = 160, 17
-local thumb = T.Texture(scale, 'OVERLAY'); thumb.width, thumb.height = 32, 32
-function scale:GetThumbTexture() return thumb end
-function scale:GetOrientation() return 'HORIZONTAL' end
-window.gqOuterBorder = T.Frame('Frame', window); window.gqOuterBorder.backdrop = {edgeFile = METAL, edgeSize = 16}
-window.sideTabRail = T.Frame('Frame')
-local page = 'log'
-local sideClicks, sideEnters, sideLeaves = {}, {}, {}
-local strataWrites = 0
-for _, key in ipairs({'tabLog', 'tabLookup', 'tabSimulator', 'tabSettings'}) do
-    local button = T.Frame('Button', window.sideTabRail)
-    button:EnableMouse(true)
-    local setFrameStrata = button.SetFrameStrata
-    button.SetFrameStrata = function(self, strata) strataWrites = strataWrites + 1; setFrameStrata(self, strata) end
-    sideClicks[key], sideEnters[key], sideLeaves[key] = function() end, function() end, function() end
-    button:SetScript('OnClick', sideClicks[key]); button:SetScript('OnEnter', sideEnters[key]); button:SetScript('OnLeave', sideLeaves[key])
-    window[key] = button
+local GQ = {Log = {Init = Method('Init'), RefreshSettings = Method('RefreshSettings'), ShowTooltip = Method('ShowTooltip'),
+    UpdateScroll = Method('UpdateScroll'), Helper = Method('Helper')},
+    Toast = {ShowNext = Method('ShowNext')}, Popup = {ShowForSlot = Method('ShowForSlot')}, PortraitGuide = {}}
+_G.GearQuest = GQ
+-- GearQuest's side-tab rail layout: on UIParent, at the window's strata, 8px over the window.
+function GQ.Log:LayoutSideTabs(frame)
+    calls.Layout = (calls.Layout or 0) + 1
+    local rail = frame.sideTabRail
+    rail:SetFrameStrata('DIALOG'); rail:ClearAllPoints(); rail:SetPoint('TOPLEFT', frame, 'TOPRIGHT', -8, -48)
 end
-local sideKeys = {'tabLog', 'tabLookup', 'tabSimulator', 'tabSettings'}
-local sidePages = {'log', 'lookup', 'simulator', 'settings'}
-local function NativeLayoutSideTabs()
-    calls.LayoutSideTabs = (calls.LayoutSideTabs or 0) + 1
-    window.sideTabRail:ClearAllPoints()
-    window.sideTabRail:SetPoint('TOPLEFT', window, 'TOPRIGHT', -8, -123)
-    window.sideTabRail:SetSize(53, 242)
-    window.sideTabRail:SetFrameStrata('DIALOG'); window.sideTabRail:SetFrameLevel(105)
-    for index, key in ipairs(sideKeys) do
-        local button = window[key]
-        button:ClearAllPoints()
-        button:SetPoint('TOPLEFT', window.sideTabRail, 'TOPLEFT', 0, -(index - 1) * 63)
-        button:SetSize(53, 53)
-        button:SetFrameLevel(page == sidePages[index] and 112 or 106)
-        button.nativeSelected = page == sidePages[index]
-    end
-end
-function _G.GearQuest.Log:SetPageTab(nextPage)
-    calls.SetPageTab = (calls.SetPageTab or 0) + 1
-    page = nextPage
-    NativeLayoutSideTabs()
-end
-NativeLayoutSideTabs()
-local dialog = T.Frame('Frame', nil, 'GearQuestSimulateDialog')
-dialog.backdrop = {bgFile = 'Interface/DialogFrame/UI-DialogBox-Background'}
-
-T.Install('GearQuestForever')
-assert(window.skin.Shell and dialog.skin.Shell, 'log window or simulate dialog not shelled')
-local point, relative, relativePoint, x, y = window.PortraitContainer:GetPoint(1)
-assert(point == 'TOPLEFT' and relative == window and relativePoint == 'TOPLEFT' and x == 8 and y == -8,
-    'portrait container not placed wholly inside the window')
-point, relative, relativePoint, x, y = guideHit:GetPoint(1)
-guideHit:GetScript('OnClick')(guideHit)
-assert(x == 8 and y == -8 and guideClicks == 1 and guideHit:GetScript('OnEnter') == guideEnter
-    and guideHit:GetScript('OnLeave') == guideLeave,
-    'portrait guide hit target not aligned, or its action/tooltip changed')
-local _, bubbleRelative, _, bubbleX, bubbleY = guideBubble:GetPoint(1)
-assert(bubbleRelative == UIParent and bubbleX == 114 and bubbleY == 185,
-    'portrait guide bubble tail did not follow the contained portrait')
-guideBubble:ClearAllPoints(); guideBubble:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMLEFT', 100, 200)
-_G.GearQuest.PortraitGuide:Begin(window)
-_, bubbleRelative, _, bubbleX, bubbleY = guideBubble:GetPoint(1)
-assert(bubbleRelative == UIParent and bubbleX == 114 and bubbleY == 185,
-    'native guide open did not correct the bubble tail')
-guideBubble:ClearAllPoints(); guideBubble:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMLEFT', 100, 200)
-window:GetScript('OnDragStop')(window)
-_, bubbleRelative, _, bubbleX, bubbleY = guideBubble:GetPoint(1)
-assert(bubbleRelative == UIParent and bubbleX == 114 and bubbleY == 185,
-    'window drag stop did not correct the bubble tail')
-assert(dialog.backdrop == nil, "the dialog's own backdrop chrome left under the shell")
-assert(window.CloseButton.skin.CloseButton and not window.CloseButton.skin.Button, 'X boxed instead of a close button')
-assert(window.detailBg.gqParchment.alpha == 0, 'parchment not faded')
-assert(lore.textColor[1] == 1 and lore.textColor[2] == 1, 'black detail text left unreadable on the dark shell')
-assert(epic.textColor[1] == 0.64 and epic.textColor[3] == 0.93, 'rarity colour changed')
-for _, panel in ipairs({window.listInset, window.detailBg}) do
-    assert(not panel.backdrop and panel.skin.Panel.noBg,
-        'metal edge was not replaced by a native edge without a fill')
-end
-assert(window.gqOuterBorder.backdrop == nil, 'the fallback window border kept beside the shell')
-assert(menu.backdrop.edgeSize == 1 and menu.backdrop.bgFile, 'menu not given a flat edge with its fill')
-assert(track.skin.Button and play.skin.Button, 'animated action button not styled')
-for _, button in ipairs({track, play}) do
-    local wash = button.introWash
-    assert(#wash.points == 2 and wash.points[1][4] == 2 and wash.points[1][5] == -2
-        and wash.points[2][4] == -2 and wash.points[2][5] == 2,
-        'intro animation does not cover the full button interior')
-end
-track:GetScript('OnClick')(track); play:GetScript('OnClick')(play)
-assert(trackClicks == 1 and playClicks == 1 and track:GetScript('OnEnter') == trackEnter
-    and track:GetScript('OnLeave') == trackLeave,
-    'animated button actions or tooltip scripts changed')
-point, relative, relativePoint, x, y = window.sideTabRail:GetPoint(1)
-assert(point == 'TOPLEFT' and relative == window and relativePoint == 'TOPRIGHT' and x == -8 and y == -123
-    and window.sideTabRail:GetWidth() == 53 and window.sideTabRail:GetHeight() == 242,
-    'skin changed GearQuest-owned right-side tab rail geometry')
-for index, key in ipairs({'tabLog', 'tabLookup', 'tabSimulator', 'tabSettings'}) do
-    local button = window[key]
-    local _, buttonRelative, _, buttonX, buttonY = button:GetPoint(1)
-    assert(buttonRelative == window.sideTabRail and buttonX == 0 and buttonY == -(index - 1) * 63
-        and button:GetWidth() == 53 and button:GetHeight() == 53,
-        'skin changed GearQuest-owned right-side tab geometry')
-    assert(button:GetScript('OnClick') == sideClicks[key] and button:GetScript('OnEnter') == sideEnters[key]
-        and button:GetScript('OnLeave') == sideLeaves[key],
-        'right-side tab action or tooltip script changed')
-    assert(window:GetFrameStrata() == 'DIALOG' and window.sideTabRail:GetFrameStrata() == 'DIALOG'
-        and button:GetFrameStrata() == 'HIGH', 'right-side tab is not layered behind the main window')
-    assert(button:IsMouseEnabled(), 'visible right-side tab is not interactive')
-    assert(not button.skin.Button and not button.skin.SquareIcon, 'right-side tab received duplicate EUI artwork')
+function GQ.Log:ReleaseMouseForGameUI()
+    self.frame:SetFrameStrata('MEDIUM'); self.frame.sideTabRail:SetFrameStrata('MEDIUM')
 end
 
--- Page navigation re-runs GearQuest's layout and selected-state styling. The skin must not queue a
--- SetPageTab pass or restore competing coordinates after that native lifecycle finishes.
-local navigationTimers = #T.timers
-for round = 1, 3 do
-    for _, nextPage in ipairs({'lookup', 'simulator', 'settings', 'log'}) do
-        _G.GearQuest.Log:SetPageTab(nextPage)
-        if round == 1 and nextPage == 'lookup' then
-            assert(#T.timers == navigationTimers, 'SetPageTab queued a redundant skin refresh')
-        end
-        T.Flush()
-        T.Refresh('GearQuestForever')
-        local _, railRelative, _, railX, railY = window.sideTabRail:GetPoint(1)
-        assert(railRelative == window and railX == -8 and railY == -123
-            and window.sideTabRail:GetWidth() == 53 and window.sideTabRail:GetHeight() == 242,
-            'right-side tab rail moved or resized during repeated navigation')
-        for index, key in ipairs(sideKeys) do
-            local button = window[key]
-            local _, buttonRelative, _, buttonX, buttonY = button:GetPoint(1)
-            assert(buttonRelative == window.sideTabRail and buttonX == 0 and buttonY == -(index - 1) * 63
-                and button:GetWidth() == 53 and button:GetHeight() == 53,
-                'right-side tab moved or resized during repeated navigation')
-            assert(button.nativeSelected == (sidePages[index] == nextPage),
-                'native selected-state update was not preserved')
-            assert(button:GetFrameStrata() == 'HIGH', 'page navigation moved a side tab in front of the window')
-            assert(button:GetScript('OnClick') == sideClicks[key]
-                and button:GetScript('OnEnter') == sideEnters[key]
-                and button:GetScript('OnLeave') == sideLeaves[key],
-                'right-side tab handler changed during repeated navigation')
-        end
-    end
-end
-assert(calls.LayoutSideTabs == 13 and calls.SetPageTab == 12,
-    'repeated navigation did not exercise every native layout pass')
-assert(strataWrites == 4, 'side-tab strata was repeatedly rewritten during navigation or refresh')
-assert(not row.skin.Button and not tab.skin.Button, 'hunt row or tab boxed (their fill shows selection and quality)')
-assert(thumb.width == 8 and thumb.height == 14, 'horizontal slider not styled')
+-- The window exists before the skin installs (GearQuest builds it at login).
+local win = T.Frame('Frame', UIParent, 'GearQuestLogFrame'); win.shown = false; win.strata = 'DIALOG'
+win.sideTabRail = T.Frame('Frame', UIParent)
+GQ.Log.frame = win
+GQ.Log:LayoutSideTabs(win)
+win.NineSlice = T.Frame('Frame', win); win.Bg = T.Texture(win, 'BACKGROUND')
+win.PortraitContainer = T.Frame('Frame', win)
+win.TitleContainer = T.Frame('Frame', win); win.TitleContainer.TitleText = T.FontString(win.TitleContainer, 'GearQuest')
+win.TitleContainer.TitleText.size = 14
+win.CloseButton = T.Frame('Button', win)
+local button = T.Frame('Button', win); button.Left = T.Texture(button); button.Middle = T.Texture(button)
+button.Right = T.Texture(button); button.label = T.FontString(button, 'Track')
+local check = T.Frame('CheckButton', win); check.checkedTexture = T.Texture(check)
+check.Text = T.FontString(check, 'Only upgrades'); check.Text:SetTextColor(0.1, 0.1, 0.1)
+local edit = T.Frame('EditBox', win); edit.Left = T.Texture(edit)
+local bar = T.Frame('Slider', win); bar.ScrollUpButton = T.Frame('Button', bar)
+local thumb = T.Texture(bar, 'OVERLAY'); local barArt = T.Texture(bar, 'BACKGROUND'); barArt.path = 'track'
+function bar:GetThumbTexture() return thumb end
+local detail = T.Frame('Frame', win)
+detail.gqParchment = T.Texture(detail, 'BACKGROUND'); detail.gqFill = T.Texture(detail, 'BACKGROUND')
+detail.gqEdgeTop = T.Texture(detail, 'BORDER')
+local lore = T.FontString(detail, 'Lore'); lore:SetTextColor(0.2, 0.15, 0.1)
+local heading = T.FontString(detail, 'Heading'); heading:SetTextColor(1, 0.82, 0)
+local epic = T.FontString(detail, 'Epic'); epic:SetTextColor(0.64, 0.21, 0.93)
+local menu = T.Frame('Frame', win); menu.backdropInfo = {bgFile = 'x', edgeFile = 'y'}
+menu.backdropColor = {0, 0, 0, 0.9}
+local edgeOnly = T.Frame('Frame', win); edgeOnly.backdropInfo = {edgeFile = 'y'}
 
--- Its own methods are post-hooked: they still run and queue a pass.
-_G.GearQuest.Log.Refresh(); _G.GearQuest.Preview.EnsureDialog()
-assert(calls.Refresh == 1 and calls.EnsureDialog == 1 and #T.timers > 0, 'a hook replaced the original or queued nothing')
+-- EllesmereUI's window engine: AtlasBorder adds a border host child registered in FFD.
+local ffd = {}
+local function AtlasBorder(frame)
+    local host = T.Frame('Frame', frame); host.border = true
+    ffd[frame] = {atlasBorderFrame = host}; ffd[host] = {windowBorderBody = frame}
+end
+EllesmereUI._ModuleNS = {EllesmereUIBlizzardSkin = {WSkin = {FFD = ffd, RegisterWindowBorder = function() end,
+    AtlasBorder = AtlasBorder}}}
+local popups = {}
+EllesmereUI.ShowConfirmPopup = function(_, popup) popups[#popups + 1] = popup end
+
+local module = T.Install('GearQuestForever')
+assert(module.active, 'skin did not install')
+
+-- Side tabs: shifted and lowered at install and after every GearQuest layout.
+local function RailX() local p = win.sideTabRail.points[#win.sideTabRail.points]; return p[4], p[5] end
+assert(select(1, RailX()) == -5 and select(2, RailX()) == -48 and win.sideTabRail.strata == 'HIGH', 'rail not placed at install')
+GQ.Log:LayoutSideTabs(win)
+assert(calls.Layout == 2 and select(1, RailX()) == -5 and win.sideTabRail.strata == 'HIGH', 'rail not placed after a layout')
+GQ.Log:ReleaseMouseForGameUI()
+assert(win.sideTabRail.strata == 'LOW', 'rail not under a MEDIUM window')
+win.strata = 'DIALOG'; GQ.Log:LayoutSideTabs(win); T.Flush()
+
+-- Hooks: one queued pass from a building method, none from a tooltip or scroll method; all still run.
+GQ.Log:RefreshSettings(); GQ.Log:ShowTooltip(); GQ.Log:UpdateScroll(); GQ.Log:Helper()
+assert(calls.RefreshSettings == 1 and calls.ShowTooltip == 1 and calls.UpdateScroll == 1, 'a GearQuest method was replaced')
+assert(#T.timers == 1, 'one coalesced pass expected, got ' .. #T.timers)
 T.Flush()
-window.listInset:SetBackdrop({edgeFile = METAL, edgeSize = 12})
+assert(not button.skin.Button, 'a hidden window was walked')
+
+-- Showing the window starts the watch timer and a pass; hiding stops it.
+win:Show()
+assert(#T.tickers >= 1, 'no watch timer')
+local watch = T.tickers[#T.tickers]
+assert(watch.every == 0.5 and not watch.cancelled, 'watch timer not every 0.5 s')
 T.Flush()
-assert(not window.listInset.backdrop and window.listInset.skin.Panel.noBg,
-    're-applying the target backdrop brought its metal edge back')
+win:Hide()
+assert(watch.cancelled, 'watch timer still running with the window hidden')
+win:Show(); T.Flush()
 
--- The dialog re-applies its backdrop each time it opens: removed again on the next pass.
-dialog.backdrop = {bgFile = 'Interface/DialogFrame/UI-DialogBox-Background'}
-T.Refresh('GearQuestForever')
-assert(dialog.backdrop == nil, 're-applied dialog chrome kept')
--- Ink set again by a redraw is lifted again; light text is never rewritten.
-lore:SetTextColor(0, 0, 0); T.Refresh('GearQuestForever')
-assert(lore.textColor[1] == 1, 'redrawn detail text not lifted')
+-- Chrome.
+assert(win.NineSlice.alpha == 0 and win.Bg.alpha == 0, 'metal frame or background still shown')
+assert(win.PortraitContainer.alpha == 0, 'portrait shown with Hide Portrait on')
+local host = ns.NativeWindowBorder(win)
+assert(host and host.border and ns.OwnFrames[host], 'no EUI window border, or not ours')
+local flat, edges = nil, {}
+for _, region in ipairs(win.regions) do
+    if region.layer == 'BACKGROUND' and region.color and region.color[1] == 0.067 then flat = region end
+    if region.layer == 'BORDER' then edges[#edges + 1] = region end
+end
+assert(flat and flat.color[4] == 0.95, 'no flat panel on the window')
+assert(#edges == 4 and edges[1].shown == false and edges[4].shown == false, 'black window edge still shown under the border')
+assert(win.TitleContainer.TitleText.font == 'eui' and win.TitleContainer.TitleText.size == 14, 'title not EUI font at its size')
+assert(win.CloseButton.skin.CloseButton, 'X not an EUI close button')
 
--- Warm passes create nothing and do not rewrite.
-local counts = {#window.regions, #window.children, #window.listInset.regions}
-T.Refresh('GearQuestForever'); T.Refresh('GearQuestForever')
-assert(#window.regions == counts[1] and #window.children == counts[2] and #window.listInset.regions == counts[3],
-    'warm pass created UI objects')
+-- Controls through the facade.
+assert(not button.skin.Button and button.Left.alpha == 0 and button.Middle.alpha == 0, 'template art left or EUI button used')
+local fill, lines = nil, 0
+for _, region in ipairs(button.regions) do
+    if region.layer == 'BACKGROUND' and region.color and region.color[1] == 0.11 then fill = region end
+    if region.layer == 'BORDER' and region.color and region.color[1] == 0 and region.color[4] == 1 then lines = lines + 1 end
+end
+assert(fill and fill.all == button and lines == 4, 'button not a flat fill with four black lines')
+assert(button.normalFont and button.normalFont.textColor[1] == 0.92, 'button label colours not set')
+assert(button.highlightFont.textColor[1] == 1 and button.disabledFont.textColor[1] == 0.45, 'button state colours')
+assert(check.skin.Checkbox, 'checkbox not EUI')
+assert(check.Text.textColor[1] == 0.92, 'checkbox label still dark')
+assert(edit.skin.EditBox, 'edit box not EUI')
+assert(thumb.color and thumb.color[1] == T.accent[1] and barArt.alpha == 0, 'scroll bar not EUI')
 
--- GearQuest not loaded: nothing installs, nothing is touched.
+-- Parchment, fills and edges stay ours after GearQuest repaints them.
+assert(detail.gqParchment.color[1] == 0.035, 'parchment not a dark fill')
+detail.gqParchment:SetTexture('Interface/GearQuest/Parchment')
+assert(detail.gqParchment.color[1] == 0.035, 'parchment came back')
+assert(detail.gqFill.color[1] == 0.035, 'fill not our grey')
+detail.gqFill:SetColorTexture(1, 1, 1, 1)
+assert(detail.gqFill.color[1] == T.accent[1] and detail.gqFill.color[4] == 0.25, 'a light fill is not a faint accent')
+assert(detail.gqEdgeTop.color[1] == 0 and detail.gqEdgeTop.color[4] == 1, 'gold edge not a black line')
+
+-- Text: dark to light, gold to accent tint, quality colours kept; GearQuest's later colours mapped too.
+assert(lore.textColor[1] == 0.92, 'dark lore text not lifted')
+local ar = T.accent[1] + (1 - T.accent[1]) * 0.15
+assert(math.abs(heading.textColor[1] - ar) < 1e-6, 'gold heading not accent')
+assert(epic.textColor[1] == 0.64, 'quality colour changed')
+lore:SetTextColor(0, 0, 0)
+assert(lore.textColor[1] == 0.92, 'a new dark colour was not lifted')
+
+-- Backdrops: flat, mapped fill, black edge; an edge-only backdrop gets no visible fill.
+assert(menu.backdrop and menu.backdrop.edgeSize == 1, 'menu backdrop not flat')
+assert(menu.backdropColor[1] == 0.035 and menu.backdropColor[4] == 0.9, 'menu fill not mapped')
+assert(menu.backdropBorder[1] == 0, 'menu edge not black')
+menu:SetBackdropColor(1, 1, 1, 1)
+assert(menu.backdropColor[1] == T.accent[1] and menu.backdropColor[4] == 0.25, 'new light fill not a faint accent')
+assert(edgeOnly.backdropColor[4] == 0, 'edge-only backdrop got a fill')
+
+-- Repeat passes create nothing new.
+local regions = #win.regions
+for _ = 1, 3 do GQ.Log:RefreshSettings(); T.Flush() end
+assert(#win.regions == regions, 'textures recreated on repeat passes')
+
+-- Popups: hooked when they exist (discovery retries 30 times every 2 s) and walked on show.
+local discovery
+for _, t in ipairs(T.tickers) do if t.every == 2 then discovery = t end end
+assert(discovery and discovery.count == 30, 'no popup discovery')
+local toast = T.Frame('Frame', UIParent, 'GearQuestObtainToast'); toast.shown = false
+local toastText = T.FontString(toast, 'Hunt obtained'); toastText:SetTextColor(0.1, 0.1, 0.1)
+discovery.fn()
+toast:Show(); T.Flush()
+assert(toastText.textColor[1] == 0.92, 'popup not walked on show')
+
+-- A button style change offers a reload (the style is read once).
+EUIAdditionalSkinningDB = EUIAdditionalSkinningDB or {}
+ns.RefreshButtonStyle('GearQuestForever'); T.Flush()
+assert(#popups == 0, 'reload offered without a change')
+EUIAdditionalSkinningDB.buttonStyles = {GearQuestForever = 'gamemenu'}
+ns.RefreshButtonStyle('GearQuestForever'); T.Flush()
+assert(#popups == 1 and popups[1].reload, 'no reload offered for a new button style')
+EUIAdditionalSkinningDB.buttonStyles = nil
+
+-- The setting keeps the portrait (read at the first pass).
 local T2 = dofile('tests/support.lua')
-_G.GearQuest = nil
-T2.Load('Skins/GearQuestForever.lua')
-local stray = T2.Frame('Frame', nil, 'GearQuestLogFrame')
-T2.Install('GearQuestForever')
-assert(not stray.skin.Shell and not T2.Module('GearQuestForever').active, 'installed without GearQuest')
-
--- Its EUI toggle off: nothing installs.
-local T3 = dofile('tests/support.lua')
+local ns2 = T2.Load('Skins/GearQuestForever.lua')
+EUIAdditionalSkinningDB = {skinSettings = {GearQuestForever = {hidePortrait = false}}}
 _G.GearQuest = {Log = {}}
-T3.S.IsEnabled = function() return false end
+UIParent = T2.Frame('Frame', nil, 'UIParent')
+local win2 = T2.Frame('Frame', UIParent, 'GearQuestLogFrame'); win2.PortraitContainer = T2.Frame('Frame', win2)
+T2.Install('GearQuestForever'); T2.Flush()
+assert(win2.PortraitContainer.alpha ~= 0, 'portrait hidden with Hide Portrait off')
+-- With the Game Menu button style, buttons go through the facade.
+local T4 = dofile('tests/support.lua')
+T4.Load('Skins/GearQuestForever.lua')
+EUIAdditionalSkinningDB = {buttonStyles = {GearQuestForever = 'gamemenu'}}
+_G.GearQuest = {Log = {}}
+UIParent = T4.Frame('Frame', nil, 'UIParent')
+local win4 = T4.Frame('Frame', UIParent, 'GearQuestLogFrame')
+local menuButton = T4.Frame('Button', win4); menuButton.Left = T4.Texture(menuButton)
+menuButton.Middle = T4.Texture(menuButton); menuButton.Right = T4.Texture(menuButton)
+T4.Install('GearQuestForever'); T4.Flush()
+assert(menuButton.skin.Button, 'Game Menu style did not use the facade button')
+assert(ns2.skinSettings.GearQuestForever, 'settings not registered')
+
+-- Switched off: no hooks, no timers.
+local T3 = dofile('tests/support.lua')
 T3.Load('Skins/GearQuestForever.lua')
-local other = T3.Frame('Frame', nil, 'GearQuestLogFrame')
+EUIAdditionalSkinningDB = {skins = {GearQuestForever = false}}
+local log = {Refresh = function() end}
+local original = log.Refresh
+_G.GearQuest = {Log = log}
+T3.Entry('GearQuestForever')
 T3.loaded.GearQuestForever = true
 T3.Fire('ADDON_LOADED', 'GearQuestForever')
-T3.registered[T3.PREFIX .. 'GearQuest Forever'](T3.S); T3.Flush()
-assert(not other.skin.Shell and #T3.ns.modules == 0, 'installed with its EUI toggle off')
-_G.GearQuest = nil
-print('PASS: GearQuest Forever shells, contained portrait/guide hit target, full intro washes, aligned native side tabs with handlers/tooltips preserved, readable text, flat edges, controls, post-hooks, idempotence and gates')
+assert(log.Refresh == original and #T3.tickers == 0, 'switched off but hooked or timed')
+EUIAdditionalSkinningDB = nil
+print('gearquestforever_spec: ok')

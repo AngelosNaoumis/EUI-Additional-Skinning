@@ -1,5 +1,57 @@
 local ADDON, ns = ...
 -- Notes: docs/skins/OneForAll.md.
+
+-- The "OFA" Auction House tab (UI/AHTab.lua): its tab and its page live inside AuctionHouseFrame,
+-- built at the first AUCTION_HOUSE_SHOW (the tab one frame later). Plain Blizzard templates, so
+-- the shared scan styles them; nothing runs while the tab does not exist.
+local function AuctionHouse(S, module, A)
+    local AT = A.AHTab
+    if type(AT) ~= "table" then return end
+    local H = ns.CreateSkinHelper(S, module)
+    local page, refresh
+    local function Page()
+        if page then return page end
+        local host = _G.AuctionHouseFrame
+        if not H.Allowed(host) then return end
+        for _, child in ipairs(H.Children(host)) do
+            if child.listFrame and child.nav then page = child; break end
+        end
+        return page
+    end
+    local function Tab()
+        local tab = _G.OneForAllAHTab
+        local lib = not tab and _G.LibStub and _G.LibStub("LibAHTab-1-0", true)
+        if lib and lib.GetButton then
+            local ok, button = pcall(lib.GetButton, lib, "OneForAll")
+            if ok then tab = button end
+        end
+        return H.Allowed(tab) and tab
+    end
+    -- The buy question's NineSlicePanelTemplate border goes; its dialog becomes an EUI panel.
+    local function Visit(frame, kind)
+        if kind == "Frame" and frame.TopLeftCorner and frame.BottomRightCorner then
+            S.FadeNineSlice(frame)
+            local dialog = frame:GetParent()
+            if H.Allowed(dialog) and H.Once(dialog, "ofaBuyDialog") then S.Panel(dialog) end
+            return true
+        end
+    end
+    local function Paint()
+        if InCombatLockdown and InCombatLockdown() then return end
+        local panel, tab = Page(), Tab()
+        local shown = panel and panel:IsShown() or false
+        if issecretvalue and issecretvalue(shown) then return end
+        if tab then H.Tab(tab, shown) end
+        if shown then H.Scan(panel, refresh, Visit) end
+    end
+    refresh = function() H.Queue(AT, Paint) end
+    for _, name in ipairs({"OnShown", "OnHidden", "Show", "Ask"}) do H.Hook(AT, name, refresh) end
+    -- One frame after OneForAll's own deferred tab creation on the same event.
+    ns.OnEvent("AUCTION_HOUSE_SHOW", function()
+        if ns.IsEnabled(module) then C_Timer.After(0, refresh) end
+    end)
+end
+
 local function DefineSkin()
 ns.RegisterModule("OneForAll", "OneForAll", function()
     return _G.OneForAll and _G.OneForAll.UI
@@ -13,7 +65,9 @@ end, function(S, module)
     local excludedNames = {OneForAllMinimapCollectorBar=true, OneForAllMinimapCollector=true,
         OneForAllBuffReminder=true, OneForAllLootFeed=true, OneForAllChatHideButton=true,
         OneForAllDungeonMapKey=true}
-    for _, suffix in ipairs({"Frame", "Confirm", "BugReport", "Discord", "CraftList", "ProfilePopup", "QuestChain", "WeightEditor", "TrainerSpells", "TalentCode", "Welcome", "WhatsNew", "PreviewFrame", "QuestSharePopup", "CopyChat", "BagsFull", "NearbyAlert"}) do
+    for _, suffix in ipairs({"Frame", "Confirm", "BugReport", "Discord", "CraftList", "ProfilePopup", "QuestChain", "WeightEditor", "TrainerSpells", "TalentCode", "Welcome", "WhatsNew", "PreviewFrame", "QuestSharePopup", "CopyChat", "BagsFull", "NearbyAlert",
+        "GuildGames", "GuildGamesTurn", "GuildGamesInvite", "TrackerSettings", "TSMSearch", "TextBox",
+        "SkillUpGuide", "LowRank", "WorldMapMenu"}) do
         windowNames["OneForAll"..suffix] = true
     end
     local Walk, Flush, Queue, Window
@@ -862,6 +916,7 @@ end, function(S, module)
         Flush()
     end
     Flush()
+    AuctionHouse(S, module, A)
 end)
 end
 local register = ns.DefineSkin or ns.RegisterSkinDefinition

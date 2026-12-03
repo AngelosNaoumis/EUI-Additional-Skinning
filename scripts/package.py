@@ -1,5 +1,6 @@
 """Validate the TOC and versions, run the tests, then build and verify dist/EUIAdditionalSkinning-<version>.zip:
-the EUIAdditionalSkinning folder, which holds exactly what WoW loads (TOC, its files, the licence).
+the EUIAdditionalSkinning folder, which holds exactly what WoW loads (TOC, its files, the art in
+Media/, the licence).
 
 Run from anywhere: python scripts/package.py [--out DIR]
 """
@@ -28,8 +29,11 @@ skins = {p.relative_to(addon).as_posix() for p in (addon / 'Skins').glob('*.lua'
 assert skins == {p for p in loaded if p.startswith('Skins/')}, 'Every skin file must be listed in the TOC'
 subprocess.run([sys.executable, 'tests/run.py'], cwd=root, check=True)
 
-# The player payload: the TOC, the files it loads, and the licence.
-files = [f'{NAME}.toc', *loaded, 'LICENSE']
+# The player payload: the TOC, the files it loads, the art the code loads by path, and the licence.
+media = sorted(p.relative_to(addon).as_posix() for p in (addon / 'Media').rglob('*.tga'))
+for path in media:
+    assert f'"{path.split("/")[-1][:-4]}"' in ''.join((addon / p).read_text() for p in loaded), f'Unused art: {path}'
+files = [f'{NAME}.toc', *loaded, *media, 'LICENSE']
 assert (addon / 'LICENSE').read_bytes() == (root / 'LICENSE').read_bytes(), 'EUIAdditionalSkinning/LICENSE differs from LICENSE'
 present = {p.relative_to(addon).as_posix() for p in addon.rglob('*') if p.is_file()}
 assert present == set(files), f'The addon folder must hold only what WoW loads; extra: {sorted(present - set(files))}'

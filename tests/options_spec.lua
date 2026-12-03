@@ -1,4 +1,4 @@
--- Options: compact skin rows with native EUI cogs, declarative popup settings, live typography/style,
+-- Options: compact skin rows with native EUI cogs, declarative popup settings, live style,
 -- persistence, reload-gated components, target switches and /eas options.
 local T = dofile('tests/support.lua')
 local plugin, popups, opened, refreshes = nil, {}, nil, 0
@@ -76,18 +76,12 @@ assert(EUIAdditionalSkinningDB.debug == nil and not ns.profiling and #popups == 
 
 -- Button style: EllesmereUI windows by default, Game Menu opt-in. In the Game Menu style a button
 -- the facade styles gets one inset 2px inside it with the Popup Menu button colour and
--- EllesmereUI's configured border (the Game Menu's calls); the window fill and border are hidden.
+-- EllesmereUI's configured border (the Game Menu's calls); the window fill, border and the window
+-- engine's dark button edge frame are hidden (its alpha left alone).
 -- The dropdown switches live, both ways, without a reload.
 local styleRow = assert(byText['Default button style'], 'no Default button style setting on the Skins page')
-local globalFontRow = assert(byText['Default Button Font Size'], 'no global default button font size')
-local globalWrappingRow = assert(byText['Disable Button Text Wrapping'], 'no global wrapping toggle')
-assert(globalFontRow.getValue() == 8 and globalFontRow.min == 4 and globalFontRow.max == 32,
-    'global font default or range is wrong')
-assert(not globalWrappingRow.getValue(), 'global wrapping disable is on by default')
-globalWrappingRow.setValue(true)
-assert(globalWrappingRow.getValue() and EUIAdditionalSkinningDB.disableButtonTextWrapping,
-    'global wrapping toggle did not persist or apply live')
-globalWrappingRow.setValue(false)
+assert(not byText['Default Button Font Size'] and not byText['Disable Button Text Wrapping'],
+    'removed font settings still on the Skins page')
 assert(styleRow.getValue() == 'window', 'Button style not EllesmereUI windows by default')
 local borders, ffd = {}, {}
 EllesmereUI._applyBlizzardConfiguredBorder = function(owner, prefix, legacy) borders[#borders + 1] = {owner, prefix, legacy} end
@@ -103,7 +97,8 @@ assert(EUIAdditionalSkinningDB.buttonStyle == 'gamemenu' and styleRow.getValue()
 borders = {}
 local facade = ns.StyledFacade(T.S)
 local btn = T.Frame('Button', T.Frame('Frame')); btn.label = T.FontString(btn, 'Search')
-ffd[btn] = {bg = T.Texture(btn, 'BACKGROUND'), hover = T.Texture(btn, 'HIGHLIGHT')}
+ffd[btn] = {bg = T.Texture(btn, 'BACKGROUND'), hover = T.Texture(btn, 'HIGHLIGHT'), btnBorder = T.Frame('Frame')}
+ffd[btn].btnBorder.alpha = 0.5
 facade.Button(btn)
 local inset = btn.children[1]
 assert(btn.skin.Button and inset and ns.OwnFrames[inset] and #btn.children == 1, 'no Game Menu inset (or not marked as our own frame)')
@@ -111,6 +106,7 @@ assert(inset.points[1][2] == 2 and inset.points[1][3] == -2 and inset.points[2][
 assert(inset.bg.color[1] == 0.54 and inset.bg.color[4] == 0.4, 'inset not in the Popup Menu button colour')
 assert(#borders == 1 and borders[1][1] == inset and borders[1][2] == 'popupMenuButton' and borders[1][3] == 1, 'Popup Menu border not applied')
 assert(ffd[btn].bg.alpha == 0 and btn.ppHidden == true and inset.shown, 'window fill or border still showing')
+assert(not ffd[btn].btnBorder.shown and ffd[btn].btnBorder.alpha == 0.5, 'black button edge still showing, or its alpha changed')
 assert(ffd[btn].hover.all == inset, 'hover wash not on the inset (it shows in the corners around the border)')
 facade.Button(btn)
 assert(#btn.children == 1 and #borders == 1, 'a second pass rebuilt the inset or the border')
@@ -118,9 +114,11 @@ before = #popups
 styleRow.setValue('window'); T.Flush()
 assert(EUIAdditionalSkinningDB.buttonStyle == nil and not inset.shown and ffd[btn].bg.alpha == 1 and btn.ppHidden == false
     and ffd[btn].hover.all == btn and #popups == before, 'switching to the window style is not live')
+assert(ffd[btn].btnBorder.shown and ffd[btn].btnBorder.alpha == 0.5, 'button edge not back in the window style')
 styleRow.setValue('gamemenu'); T.Flush()
 assert(EUIAdditionalSkinningDB.buttonStyle == 'gamemenu' and inset.shown and ffd[btn].bg.alpha == 0 and btn.ppHidden == true
     and ffd[btn].hover.all == inset and #btn.children == 1, 'switching back to the Game Menu style is not live')
+assert(not ffd[btn].btnBorder.shown, 'button edge back in the Game Menu style')
 -- Without EllesmereUI's configured-border call, buttons keep the window style untouched.
 -- The main page contains only one toggle and one native three-dot control per skin; the global
 -- default remains above the SKINS header.
@@ -260,44 +258,20 @@ assert(ns.SkinFeature('BattlegroundEnemiesFixed', 'dividers') and EUIAdditionalS
 assert(#popups == bgePopups + 2 and refreshes == bgeRefreshes + 2,
     'BGE feature changes did not use the standard reload/refresh lifecycle')
 
--- Typography is isolated per applicable skin. Default inherits the global value, native and
--- explicit options remain independent, and auto-resize is reload-gated.
-local sackTypography = CogRows('BugSack')
-local attuneTypography = CogRows('Attune')
-for _, popup in ipairs({sackTypography, attuneTypography}) do
-    assert(popup['Button Font Size'].get() == 'default' and not popup['Auto Resize Button Text'].get()
-        and popup['Button Text Wrapping'].get() == 'default'
-        and popup['Minimum Auto Font Size'].get() == 8, 'typography defaults are wrong')
-    assert(not popup['Button Font Size'].disabled(), 'font dropdown disabled while auto resize is off')
-    assert(popup['Minimum Auto Font Size'].disabled(), 'minimum size is enabled while auto resize is off')
+-- No skin offers font size, wrapping or auto-resize settings any more.
+for _, id in ipairs({'BugSack', 'Attune', 'NaowhForever'}) do
+    local popup = CogRows(id)
+    assert(not popup['Button Font Size'] and not popup['Auto Resize Button Text'] and not popup['Button Text Wrapping']
+        and not popup['Minimum Auto Font Size'], id .. ' still shows typography settings')
 end
-local typographyPopups = #popups
-sackTypography['Button Font Size'].set(11)
-sackTypography['Button Text Wrapping'].set('disabled')
-sackTypography['Auto Resize Button Text'].set(true)
-sackTypography['Minimum Auto Font Size'].set(6)
-T.Flush()
-assert(ns.ButtonFontSelection('BugSack') == 11 and ns.ConfiguredAutoResizeButtonText('BugSack')
-    and not ns.AutoResizeButtonText('BugSack') and ns.ButtonTextWrappingDisabled('BugSack')
-    and ns.MinimumAutoFontSize('BugSack') == 6, 'BugSack typography did not persist')
-assert(ns.ButtonFontSelection('Attune') == 'default' and not ns.AutoResizeButtonText('Attune'),
-    'one skin typography changed another')
-assert(sackTypography['Button Font Size'].disabled() and not sackTypography['Minimum Auto Font Size'].disabled()
-    and #popups == typographyPopups + 1 and popups[#popups].confirmText == 'Reload UI',
-    'auto-resize did not preserve pending state or request the required reload')
-assert(not CogRows('DeadlyBossMods')['Button Font Size'], 'buttonless DBM exposes typography controls')
-local naowhTypography = CogRows('NaowhForever')
-assert(not naowhTypography['Button Font Size'] and not naowhTypography['Auto Resize Button Text']
-    and not naowhTypography['Button Text Wrapping'] and not naowhTypography['Minimum Auto Font Size'],
-    'Naowh exposes shared typography controls')
 
 -- Changes made through another entry point invalidate this plugin's cached page only.
 local earlierRefreshes = refreshes
 activeModule = 'another-module'
-ns.RequestSettingReload('button styling')
+ns.SettingChanged(false, 'button styling')
 assert(refreshes == earlierRefreshes and invalidated == moduleKey,
     'settings changes refreshed another module or left the plugin page cached')
 
 SlashCmdList.EUIADDITIONALSKINNING('options')
 assert(opened == T.ADDON, '/eas options does not open the page')
-print('PASS: compact skin rows, native cog settings, isolated typography, optional components, persistence, reload lifecycle and /eas options')
+print('PASS: compact skin rows, native cog settings, optional components, persistence, reload lifecycle and /eas options')

@@ -1,59 +1,54 @@
 # Attune
 
-`Skins/Attune.lua` · tests: `attune_spec`
+`Skins/Attune.lua`, `Attune/*` · tests: `attune_spec`, `attune_extras_spec`
 
 ## Scope
 
-Attune's main, raid, survey, sync, quest-reward and quest-detail windows get the shell (no footer band); graph nodes a 1px backdrop; the tree a flat selection fill and +/- glyphs. The graph canvas and its lines are never painted.
+1:1 port of `BeautifulSkins_Attune` (MIT, Copyright (c) 2026 HeartOfD2; full notice in `Attune/Core.lua`), wired to EllesmereUI's live accent, panel colour, and font through `ns.RegisterModule`:
 
-Installed on Forever (16001-41): check in game.
+- **Window (`Attune/Skin/Window.lua`):** EllesmereUI native window border (`AtlasBorder` on `Attune_MainFrame` via `ns.GetNativeWindowEngine()`, with 1px flat border fallback), custom header with logo, title, `Attunes` / `Results` segmented switch, Next window toggle, Attune options button, skin options button, and close button; bottom status strip with resize grip and `Survey` button; upward-opening `Attune_SurveyMenuFrame`; window scale (70–130 %).
+- **List (`Attune/Skin/Tree.lua`):** themed decoration frames per TreeGroup row (icon, level range, progress percentage or green check, section chevrons and counts), thin scrollbar, draggable divider, and `Hide Icon View` option.
+- **Chain (`Attune/Skin/Graph.lua`):** flat cards with status stripe, edge, icon frame, completion check, and guild badges (`Modern` or `Attune Classic` status schemes); crisp connectors at `Fine` / `Normal` / `Strong` weight with closed corners; `OR` pills; `Attune_SideBox` / `Attune_FollowBox`; custom chain header card (icon, name, level/size/faction/class tags, progress bar, description) with optional dungeon art `Banner`, `Background`, or `Off`.
+- **Zoom (`Attune/Skin/Zoom.lua`):** pill zoom bar (`-`, `%`, `+`, `Fit`) replacing Attune's slider; 10–150 % (`Zoom Above 100 %`), Ctrl + mouse wheel zoom, saved zoom restored after login.
+- **Will not do (`Attune/Skin/SkipCheck.lua`):** pill checkbox matching the zoom bar.
+- **Search (`Attune/Search/Index.lua`, `Attune/Search/SearchUI.lua`):** search strip above the list, result overlay with filter chips (`All`, `Attunements`, `Quests`, `NPCs`, `Items`, `Zones`), `Only open` toggle, accent match highlighting (accent/umlaut folding), status dots, keyboard navigation, jump with vertical scroll, pulse and edge arrow, and chain card marking/dimming.
+- **Details & rewards (`Attune/Skin/Detail.lua`):** `AttuneQuestDetail` panel (sheet, map box, +/- buttons, quality-tinted reward frames), `AttuneQuestRewardFrame`, and `AttuneGiverTip`.
+- **Results (`Attune/Skin/Results.lua`):** `attunelocal_resultHolder` with zebra stripes, thin scrollbars, and themed AceGUI controls/labels.
+- **Attune: Next (`Attune/Skin/NextWindow.lua`):** flat background/border, title bar, close/minimize glyphs, and accent row highlight.
+
+## Settings (three-dot menu on the Attune row)
+
+| Section | Setting | Default |
+| --- | --- | --- |
+| Status | Status Colors | Modern |
+| Window | Window Scale | 100 % |
+| Window | Hide Icon View | On |
+| Chain | Line Weight | Normal |
+| Chain | Dungeon Picture | Banner |
+| Chain | Zoom Above 100 % | On |
+| Search | Mark Matches in the Chain | On |
+| Search | Only Open Steps | Off |
+
+The active search filter (`searchFilter`) and chain zoom (`zoom`) are also persisted under `EUIAdditionalSkinningDB.skinSettings.Attune`.
 
 ## Frame map
 
-| Part | Frames and hooks |
-| --- | --- |
-| Windows | `Attune_MainFrame`, `AttuneBronzeChrome`, `Attune_MainRaidFrame`, `Attune_SurveyMenuFrame`, `Attune_SyncProgress_Frame`, `AttuneQuestRewardFrame`, `AttuneQuestDetail` |
-| Redraws | 13 global `Attune_*` functions post-hooked (`Attune_Frame`, `Attune_UpdateTreeGroup`, ...) |
-| Graph | `frame.map` and everything under `Attune_GraphRoot` excluded from the walk |
+See `Attune/Adapters/AttuneCompat.lua` for the full contract of Attune globals, frames, fields, and `hooksecurefunc` entry points (`Attune_MainFrame`, `AttuneBronzeChrome`, `Attune_SurveyMenuFrame`, `Attune_GraphRoot`, `Attune_Node_*`, `Attune_Line1/2/3_*`, `Attune_OrLabel_*`, `Attune_SideBox`, `Attune_FollowBox`, `AttuneSkipCheck`, `AttuneQuestDetail`, `AttuneQuestRewardFrame`, `AttuneGiverTip`, `attunelocal_resultHolder`, `AttuneNextFrame`, etc.).
 
 ## Decisions
 
-- The bronze chrome keeps its title's drag handlers.
-- Nodes keep their own colours; only the edge becomes 1px.
-
-## Performance
-
-Two hook sites plus the 13 global redraw hooks; every refresh is the coalesced scoped pass.
-
-## Fixes
-
-- **Bronze chrome** (`AttuneBronzeChrome`): Attune lays this see-through `PortraitFrameTemplate`
-  one level above its AceGUI window (`Attune_MainFrame`) for the title, portrait, close button and
-  border. Shelling both laid the chrome's background, which covered the window's own level-100
-  content (the Survey view read as dimmed) and the window got two borders. The chrome is now
-  styled as controls only (art faded, title, close button and portrait kept); the window's shell
-  is the one background.
-- **Dark overlay (root cause, `/eas probe mouse`: `painted=Attune backdrop`, 1217x737, level
-  517):** our own **Border EllesmereUI windows** host on the shelled window sits above the
-  window's content, and a textured border style draws on a backdrop frame inside it. The scoped
-  shape's backdrop-panel rule painted that frame with an inset `WSkin.Panel`, darkening every
-  HIGH-strata Attune frame; only the DIALOG-strata Survey and guild buttons stayed bright.
-  `H.Allowed` now refuses this addon's own border frames (`ns.OwnFrames`), so no skin walks into
-  them. (The chrome's `NineSlice` is also never painted as a panel: border art.)
-- **Portrait:** 16px, anchored 12px left of Attune's list/grid view toggle (`widget.attuneViewToggle`,
-  the gap Attune leaves for its portrait under the title strip); in the title strip it hung below
-  it or looked cramped.
-- **Footer band:** none (`bottomBar` drew a dark strip along the bottom).
-- **Status line:** the AceGUI status box's backdrop is faded to transparent; it was painted as a
-  dark inset panel along the bottom.
-- **Zoom slider:** the shared `H.LegacySlider` keeps a compact 8x14 handle on horizontal sliders
-  (it turned the native 32x32 thumb into a solid block over the value labels).
+- **Private sub-namespace (`ns.AttunePort`):** keeps BeautifulSkins_Attune's `Theme`, `Kit`, `Skin`, `Attune`, `Search`, and `Modules` separate from EUI Additional Skinning's own `ns.Skin` and `ns.Modules`.
+- **Lazy activation:** `Attune/*.lua` files register modules and tables without creating frames, registering events, or hooking Attune until `Skins/Attune.lua`'s `ns.RegisterModule` installs once Attune is loaded and enabled.
+- **EUI live bindings:** `Attune/Theme.lua` feeds `EUITokens` from `S.GetPanelColor()`, `S.GetAccentColor()`, `S.GetFont()`, and `S.OnLooksChanged()`.
+- **Native window border (`Borders.lua`):** `Attune/Skin/Window.lua` attaches `WSkin.AtlasBorder(host)`, registers the resulting border host in `ns.OwnFrames`, and suppresses `w.back`'s 1px edge while `AtlasBorder` is active.
+- **Game Menu button style (`Catalog.lua` & `Attune/Kit.lua`):** `Attune` sets `buttons = true` so users can choose **Window** or **Game Menu** button styling; when set to `"gamemenu"`, `Kit.Button` delegates to `ns.S.Button(b)` and hides its flat backdrop/border, refreshing all live buttons on `RefreshButtonStyle`.
+- **ASCII source:** UTF-8 glyphs (`·`, `–`, `…`, and umlaut folding tables in `Search/Index.lua`) are encoded as Lua byte escapes so `scripts/lint.py` passes cleanly.
 
 ## Known limits
 
-- Runs on `Scoped.lua`/`Menus.lua` and the shared helpers.
-- Mock specs check the behaviour listed in the spec header; the look itself needs an in-game check.
+- Mock specs verify module activation, settings, zoom, search, and frame decoration logic offline; visual layout and in-game behaviour require verification in the WoW Forever client.
 
 ## History
 
-- 2.0.0: added.
+- 2.0.0: initial scoped skin.
+- Unreleased: replaced with a 1:1 port of `BeautifulSkins_Attune` (MIT, HeartOfD2).
