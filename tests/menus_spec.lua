@@ -2,6 +2,16 @@
 local timers, errors, looks = {}, {}, {}
 local combat, accent = false, 0.4
 local ns = {IsEnabled = function(module) return module and module.enabled end}
+-- Core's shared event delivery and own-frame set, which the real TOC loads first.
+local listeners = {}
+function ns.OnEvent(event, callback)
+    listeners[event] = listeners[event] or {}
+    listeners[event][#listeners[event] + 1] = callback
+end
+local function Fire(event, ...)
+    for _, callback in ipairs(listeners[event] or {}) do callback(event, ...) end
+end
+ns.OwnFrames = {}
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return combat end
 geterrorhandler = function() return function(e) errors[#errors + 1] = e end end
@@ -62,11 +72,8 @@ local function frame(kind, name, parent)
     if name then _G[name] = f end
     return f
 end
-local events
 CreateFrame = function(kind, _, parent)
-    local f = frame(kind, nil, parent)
-    if not parent then events = f end
-    return f
+    return frame(kind, nil, parent)
 end
 local lib = {ToggleDropDownMenu = function() return 'lib-original' end, UIDropDownMenu_AddButton = function() end}
 local questLib = {ToggleDropDownMenu = function() return 'quest-menu-native' end, UIDropDownMenu_AddButton = function() end}
@@ -149,7 +156,7 @@ assert(L_DropDownList1.Backdrop.alpha == 0)
 emoteModule.enabled = false; for _, fn in ipairs(looks) do fn() end; flush()
 assert(L_DropDownList1.Backdrop.alpha == 1)
 emoteModule.enabled = true; combat = true; ns.RefreshPopupMenus(); flush(); assert(L_DropDownList1.Backdrop.alpha == 1)
-combat = false; events.scripts.OnEvent(events, 'PLAYER_REGEN_ENABLED'); flush(); assert(L_DropDownList1.Backdrop.alpha == 0)
+combat = false; Fire('PLAYER_REGEN_ENABLED'); flush(); assert(L_DropDownList1.Backdrop.alpha == 0)
 L_DropDownList1:Hide()
 -- Questie's private menu namespace paints immediately and restores on native reuse.
 local questOwner = frame(); local questModule = {enabled = true}

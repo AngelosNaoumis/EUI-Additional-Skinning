@@ -14,6 +14,11 @@
   window-button edge is replaced by 1px black lines on the button's own edges, as on GearQuest's
   buttons; the Game Menu button style keeps its own inner border. Their notifications and the
   Hunter's target panel get the configured EllesmereUI border instead of a 1px grey edge.
+  The 1px lines are at least one screen pixel and snap to the pixel grid, so none goes missing
+  at EllesmereUI's pixel-perfect UI scale.
+- Internal: one shared builder for the manual border options (Skins page and Naowh Forever), one
+  manual border resolver and size-step table, one panel colour helper (`ns.PanelColor`), and the
+  Attune adapter split into `Attune.lua` and `AttuneViews.lua` (each under 1500 lines).
 - What's Training: skin its floating window, settings window, Train All confirmation and its
   dropdown menus. Icon toggles show only the icon (no box), the Filter button loses its oversized
   background, and menu rows are plain text.

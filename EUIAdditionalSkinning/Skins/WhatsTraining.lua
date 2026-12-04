@@ -200,5 +200,4 @@ local function DefineSkin()
     })
 end
 
-local register = ns.DefineSkin or ns.RegisterSkinDefinition
-if register then register("WhatsTraining", DefineSkin) else DefineSkin() end
+ns.DefineSkin("WhatsTraining", DefineSkin)

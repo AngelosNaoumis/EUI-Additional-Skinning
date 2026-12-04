@@ -6,7 +6,19 @@ local ns = {
     IsEnabled = function() return enabled end,
     PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
 }
+-- Core's shared event delivery and own-frame set, which the real TOC loads first.
+function ns.OnEvent(event, callback)
+    local f = CreateFrame('Frame'); f:RegisterEvent(event)
+    f:SetScript('OnEvent', function(_, ...) callback(...) end)
+end
+ns.OwnFrames = {}
+function ns.PanelColor(S, r, g, b) -- Core's, as the TOC loads it
+    local pr, pg, pb, pa = S and S.GetPanelColor and S.GetPanelColor()
+    if type(pr) == 'number' and type(pg) == 'number' and type(pb) == 'number' then return pr, pg, pb, pa end
+    return r, g, b
+end
 function ns.RegisterModule(id, _, available, install) modules[id] = {available = available, install = install} end
+function ns.DefineSkin(_, factory) factory() end -- Core runs it once the target loads
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return combat end
 geterrorhandler = function() return function(e) error(e) end end

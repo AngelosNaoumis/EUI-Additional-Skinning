@@ -5,26 +5,14 @@ local function Plain(value)
 end
 
 local function SoftEdgeColor(S)
-    local pr, pg, pb = 0.06, 0.06, 0.06
-    if S.GetPanelColor then
-        local r, g, b = S.GetPanelColor()
-        if ns.PlainNumber(r) and ns.PlainNumber(g) and ns.PlainNumber(b) then
-            pr, pg, pb = r, g, b
-        end
-    end
+    local pr, pg, pb = ns.PanelColor(S, 0.06, 0.06, 0.06)
     local lum = 0.2126 * pr + 0.7152 * pg + 0.0722 * pb
     local factor = lum < 0.2 and 0.8 or 0.55
     return pr * factor, pg * factor, pb * factor
 end
 
 local function TrackColor(S)
-    local pr, pg, pb = 0.06, 0.06, 0.08
-    if S.GetPanelColor then
-        local r, g, b = S.GetPanelColor()
-        if ns.PlainNumber(r) and ns.PlainNumber(g) and ns.PlainNumber(b) then
-            pr, pg, pb = r, g, b
-        end
-    end
+    local pr, pg, pb = ns.PanelColor(S, 0.06, 0.06, 0.08)
     return math.min(1, pr + 0.14), math.min(1, pg + 0.14), math.min(1, pb + 0.16), 1
 end
 
@@ -50,7 +38,7 @@ function ns.CreateSkinHelper(S, module)
     function H.Allowed(f)
         local kind = type(f)
         return (kind == "table" or kind == "userdata") and type(f.GetObjectType) == "function"
-            and not (ns.OwnFrames and ns.OwnFrames[f])
+            and not ns.OwnFrames[f]
             and not (f.IsForbidden and f:IsForbidden())
             and not (f.IsProtected and f:IsProtected())
     end
@@ -513,7 +501,6 @@ local function PaintButton(btn)
                 if value ~= 1 then alphaLock = true; tex:SetAlpha(1); alphaLock = false end
             end)
             buttonInsets[btn] = inset
-            ns.OwnFrames = ns.OwnFrames or setmetatable({}, {__mode = "k"})
             ns.OwnFrames[inset] = true
         end
         local db = EllesmereUIDB
@@ -600,7 +587,6 @@ local function SyncButtonOverlay(btn, source, S, r, g, b)
     if not entry then
         local host = CreateFrame("Frame", nil, btn)
         if not (host and host.CreateFontString) then return end
-        ns.OwnFrames = ns.OwnFrames or setmetatable({}, {__mode = "k"})
         ns.OwnFrames[host] = true
         if host.EnableMouse then host:EnableMouse(false) end
         if host.SetAllPoints then host:SetAllPoints(btn) end

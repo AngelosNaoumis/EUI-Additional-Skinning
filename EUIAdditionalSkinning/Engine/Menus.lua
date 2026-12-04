@@ -578,14 +578,7 @@ EnsureHooks = function()
         InstallHooks()
         if Needed() then ns.RefreshPopupMenus() end
     end
-    if ns.OnEvent then
-        ns.OnEvent("ADDON_LOADED", RefreshHooks)
-        ns.OnEvent("PLAYER_REGEN_ENABLED", RefreshHooks)
-    else
-        local frame = CreateFrame("Frame")
-        frame:RegisterEvent("ADDON_LOADED")
-        frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-        frame:SetScript("OnEvent", RefreshHooks)
-    end
+    ns.OnEvent("ADDON_LOADED", RefreshHooks)
+    ns.OnEvent("PLAYER_REGEN_ENABLED", RefreshHooks)
     InstallHooks()
 end

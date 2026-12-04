@@ -47,97 +47,18 @@ local function ManualCfg(cfg, textured)
     return cfg
 end
 
--- The style's own offsets and shifts for the manual border's size (EllesmereUI's "blizzardSkin"
--- registry, matching EllesmereUI Windows), shown while no override is set.
-local function ShiftDefaults()
-    local E = _G.EllesmereUI
-    local m = M()
-    if not E.GetBorderDefaults then return 0, 0 end
-    local ok, _, _, sx, sy = pcall(E.GetBorderDefaults, "blizzardSkin", m.texture, m.thickness)
-    if not ok then return 0, 0 end
-    return sx or 0, sy or 0
-end
-local function Shift(text, key, pick)
-    return ManualCfg({type = "slider", text = text, min = -10, max = 10, step = 1,
-        tooltip = "Moves the textured border. Matches the default unless changed.",
-        getValue = function()
-            local v = M()[key]
-            if v ~= nil then return v end
-            return pick(ShiftDefaults())
-        end,
-        setValue = function(v)
-            v = math.floor(v + 0.5)
-            M()[key] = (v ~= pick(ShiftDefaults())) and v or nil
-            Changed("this border")
-        end}, true)
-end
-
--- A style pick resets what EllesmereUI's action bar page resets: offsets, shifts and exact size,
--- and takes the style's default size, colour and Show Behind.
-local function PickStyle(v)
-    local E = _G.EllesmereUI
-    local m = M()
-    m.texture = v
-    m.offX, m.offY, m.shiftX, m.shiftY, m.px = nil, nil, nil, nil, false
-    if E.GetBorderDefaultSize then
-        local ok, size = pcall(E.GetBorderDefaultSize, "blizzardSkin", v)
-        if ok and type(size) == "number" then size = Config.LABEL_OF_STEP[size] end
-        if ok and Config.STEP_OF[size] then m.thickness = size end
-    end
-    if E.GetBorderStyleSelectDefaults then
-        local ok, color, behind = pcall(E.GetBorderStyleSelectDefaults, v)
-        if ok and type(color) == "table" then
-            m.r, m.g, m.b, m.a, m.classColor = color.r or 0, color.g or 0, color.b or 0, 1, false
-            m.behind = behind == true
-        end
-    end
-    Changed("this border")
-end
-
--- Manual border option set (EllesmereUI's Blizzard Skin registry), built from
--- EllesmereUI's own border controls, which exist once its options are loaded (page build time).
+-- Manual border option set (Core/Settings.lua), locked unless Border Source is Manual;
+-- offsets and shifts also need a textured style.
+local SHIFT_TIP = "Moves the textured border. Matches the default unless changed."
 local function ManualRows()
-    local E = _G.EllesmereUI
-    local rows = {}
-    local values, order
-    if E.GetBorderTextureDropdown then values, order = E.GetBorderTextureDropdown() end
-    rows[#rows + 1] = ManualCfg({type = "dropdown", text = "Border Style", values = values or {solid = "Solid"},
-        order = order or {"solid"}, getValue = function() return M().texture end, setValue = PickStyle})
-    local function Step() return Config.STEP_OF[M().thickness] or 1 end
-    if E.BorderPxSliderCfg then
-        rows[#rows + 1] = ManualCfg(E.BorderPxSliderCfg{text = "Border Size",
-            getStep = Step, setStep = function(step) M().thickness = Config.LABEL_OF_STEP[step] or "thin" end,
-            getTex = function() return M().texture end,
-            getPx = function() return M().px end, setPx = function(v) M().px = v end,
-            apply = function() Changed("this border") end})
-    end
-    if E.BorderOffsetRowCfgs then
-        local width, height = E.BorderOffsetRowCfgs{addonKey = "blizzardSkin",
-            getTex = function() return M().texture end, getStep = Step,
-            getSizeKey = function() return M().thickness end, getPx = function() return M().px end,
-            getX = function() return M().offX end, setX = function(v) M().offX = v end,
-            getY = function() return M().offY end, setY = function(v) M().offY = v end,
-            apply = function() Changed("this border") end}
-        rows[#rows + 1] = ManualCfg(width, true)
-        rows[#rows + 1] = ManualCfg(height, true)
-    end
-    rows[#rows + 1] = Shift("Shift X", "shiftX", function(x) return x end)
-    rows[#rows + 1] = Shift("Shift Y", "shiftY", function(_, y) return y end)
-    rows[#rows + 1] = ManualCfg({type = "colorpicker", text = "Border Color", hasAlpha = true,
-        getValue = function() local m = M(); return m.r, m.g, m.b, m.a end,
-        setValue = function(r, g, b, a)
-            local m = M()
-            m.r, m.g, m.b, m.a, m.classColor = r, g, b, a or m.a, false
-            Changed("this border")
-        end})
-    rows[#rows + 1] = ManualCfg({type = "toggle", text = "Class Color", tooltip = "Draw the border in your class colour.",
-        getValue = function() return M().classColor end,
-        setValue = function(on) M().classColor = on and true or false; Changed("this border") end})
-    rows[#rows + 1] = ManualCfg({type = "toggle", text = "Show Behind",
-        tooltip = "Draw the border under the element's content instead of above it.",
-        getValue = function() return M().behind end,
-        setValue = function(on) M().behind = on and true or false; Changed("this border") end})
-    return rows
+    return A.ManualBorderRows({
+        get = M,
+        changed = function() Changed("this border") end,
+        decorate = ManualCfg,
+        tooltip = {shiftX = SHIFT_TIP, shiftY = SHIFT_TIP,
+            classColor = "Draw the border in your class colour.",
+            behind = "Draw the border under the element's content instead of above it."},
+    })
 end
 
 local BORDER_SOURCE_VALUES = {

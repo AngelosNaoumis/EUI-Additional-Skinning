@@ -5,6 +5,9 @@ local ns = {
     IsEnabled = function() return enabled end,
     PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
 }
+-- What Core provides before these files load (no events fire in this workload).
+ns.OnEvent = function() end
+ns.OwnFrames = {}
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 geterrorhandler = function() return function(e) error(e) end end
 hooksecurefunc = function(object, key, callback)

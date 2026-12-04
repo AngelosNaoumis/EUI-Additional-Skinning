@@ -1,16 +1,17 @@
 local ADDON, ns = ...
-ns.OwnFrames = ns.OwnFrames or setmetatable({}, {__mode = "k"})
 
 local SOLID = "solid"
 local MAX_LEVEL = 9000
-local CHILD_DEPTH = 3
 
 local provider
 local layers = setmetatable({}, {__mode = "k"})
 local clipHosts = setmetatable({}, {__mode = "k"})
 local DIVIDER_AXES = {"vertical", "horizontal"}
 local STYLE_FIELDS = {"size", "px", "texture", "r", "g", "b", "a", "offX", "offY", "shiftX", "shiftY", "sizeKey", "behind"}
+-- Border size steps, as EllesmereUI.BORDER_LABEL_OF_STEP (copied: we load before its options).
 local STEP_OF = { none = 0, thin = 1, normal = 2, heavy = 3, strong = 4 }
+ns.BORDER_STEP_OF = STEP_OF
+ns.BORDER_LABEL_OF_STEP = { [0] = "none", "thin", "normal", "heavy", "strong" }
 local HUD_SKINS = {
     BattlegroundEnemiesFixed = true,
     DeadlyBossMods = true,
@@ -37,11 +38,17 @@ local function Clamp(value, minimum, maximum)
     return math.max(minimum, math.min(maximum, value))
 end
 
--- Identify native window edges without allocating frame data for unrelated owners.
-function ns.GetNativeWindowEngine()
+-- EllesmereUIBlizzardSkin's window engine table (WSkin), or nil.
+local function WSkin()
     local E = _G.EllesmereUI
     local package = E and E._ModuleNS and E._ModuleNS.EllesmereUIBlizzardSkin
     local engine = package and package.WSkin
+    if type(engine) == "table" then return engine end
+end
+
+-- Identify native window edges without allocating frame data for unrelated owners.
+function ns.GetNativeWindowEngine()
+    local engine = WSkin()
     if engine and type(engine.RegisterWindowBorder) == "function" and type(engine.FFD) == "table" then
         return engine
     end
@@ -55,18 +62,16 @@ function ns.SetNativeButtonBorderAlpha(button, alpha)
     if type(current) == "number" and Plain(current) and current ~= alpha then edge:SetAlpha(alpha) end
 end
 
--- Toggle native EUI button background, hover, and borders without callers reaching into WSkin internals.
 -- The window engine's data for one button (bg, hover, btnBorder). Needs only GetFFD or FFD,
 -- not the whole window-border API.
 function ns.NativeButtonData(button)
-    local E = _G.EllesmereUI
-    local package = E and E._ModuleNS and E._ModuleNS.EllesmereUIBlizzardSkin
-    local engine = package and package.WSkin
-    if type(engine) ~= "table" then return end
+    local engine = WSkin()
+    if not engine then return end
     if type(engine.GetFFD) == "function" then return engine.GetFFD(button) end
     if type(engine.FFD) == "table" then return engine.FFD[button] end
 end
 
+-- Toggle native EUI button background, hover, and borders without callers reaching into WSkin internals.
 function ns.SetNativeButtonPartsShown(button, show)
     local data = ns.NativeButtonData(button)
     if not data then return end
@@ -400,7 +405,7 @@ local function WatchWindowBorderChanges()
         queued = true
         if C_Timer and C_Timer.After then C_Timer.After(0, Run) else Run() end
     end)
-    if ns.OnEvent then ns.OnEvent("PLAYER_REGEN_ENABLED", Run) end
+    ns.OnEvent("PLAYER_REGEN_ENABLED", Run)
 end
 
 local function ResolveBlizzWindowBorderStyle()
@@ -444,6 +449,7 @@ local function ResolveBlizzWindowBorderStyle()
 end
 ns.GetWindowBorderStyle = ResolveBlizzWindowBorderStyle
 
+-- A manual border config (see Core/Settings.lua) as the style EllesmereUI draws.
 local function ResolveManualBorderStyle(cfg)
     local E = _G.EllesmereUI
     local thickness = cfg.thickness or "thin"
@@ -466,6 +472,7 @@ local function ResolveManualBorderStyle(cfg)
         sizeKey = thickness, behind = cfg.behind == true, addonKey = "blizzardSkin",
     }
 end
+ns.ResolveManualBorderStyle = ResolveManualBorderStyle
 
 local function ResolveBorderStyle(id)
     local key = id or "__default"
@@ -487,18 +494,16 @@ function ns.AfterCombat(fn)
     combatQueue[fn] = true
 end
 
-if ns.OnEvent then
-    ns.OnEvent("PLAYER_LOGIN", WatchWindowBorderChanges)
-    ns.OnEvent("ADDON_LOADED", function(_, name)
-        if name == "EllesmereUIBlizzardSkin" or name == "EllesmereUI" then WatchWindowBorderChanges() end
-    end)
-    ns.OnEvent("PLAYER_REGEN_ENABLED", function()
-        for fn in pairs(combatQueue) do
-            combatQueue[fn] = nil
-            fn()
-        end
-    end)
-end
+ns.OnEvent("PLAYER_LOGIN", WatchWindowBorderChanges)
+ns.OnEvent("ADDON_LOADED", function(_, name)
+    if name == "EllesmereUIBlizzardSkin" or name == "EllesmereUI" then WatchWindowBorderChanges() end
+end)
+ns.OnEvent("PLAYER_REGEN_ENABLED", function()
+    for fn in pairs(combatQueue) do
+        combatQueue[fn] = nil
+        fn()
+    end
+end)
 
 -- Register a custom style resolver; when unset, unified Element/Window Borders config is used.
 function ns.SetConfiguredBorderStyleProvider(resolve)
@@ -543,17 +548,6 @@ local function OwnChildren(frame)
     local pp, bd = ns.GetConfiguredBorderHosts(frame)
     if pp and pp ~= frame then ns.OwnFrames[pp] = true end
     if bd and bd ~= frame then ns.OwnFrames[bd] = true end
-end
-
--- Raise or lower border hosts relative to `frame`'s child depth according to `behind`.
-function ns.ApplyBorderFrameLevel(frame, behind)
-    local pp, bd = ns.GetConfiguredBorderHosts(frame)
-    if not (pp or bd) then return end
-    OwnChildren(frame)
-    local level = behind and frame:GetFrameLevel()
-        or math.min(ns.HighestFrameLevel(frame, CHILD_DEPTH) + 1, MAX_LEVEL)
-    if pp and pp.SetFrameLevel then pp:SetFrameLevel(level) end
-    if bd and bd.SetFrameLevel then bd:SetFrameLevel(level) end
 end
 
 -- Render the resolved configured style and record the decorative children as owned.

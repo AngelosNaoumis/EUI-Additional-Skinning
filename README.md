@@ -72,7 +72,8 @@ EUI's options panel has an **Additional Skinning** section (`/eas options`):
 - **EllesmereUI 10 window borders:** use **Window Skins > Global Settings > Border Style** for
   the character sheet, merchant, quest window, world map and third-party window shells.
   Naowh Forever 1.7 windows keep their own edge, shadow and EllesmereUI corner radius.
-- **EllesmereUI:** **Border EllesmereUI bags** controls the optional outer edge (inheriting the border source), and **HUD Borders** lets HUD skins default to **EllesmereUI Windows** or a custom **Manual** border. Manage Blizzard windows and EllesmereUI Friends in EllesmereUI itself.
+- **General:** **HUD Borders** lets HUD skins default to **EllesmereUI Windows** or a custom **Manual** border.
+- **EllesmereUI:** **Border EllesmereUI bags** controls the optional outer edge (inheriting the border source). Manage Blizzard windows and EllesmereUI Friends in EllesmereUI itself.
 
 **Button style** (takes effect at once): **EllesmereUI windows** (default) keeps the window skins'
 dark grey button; **Game Menu** draws the buttons like EllesmereUI's Game Menu buttons, in your

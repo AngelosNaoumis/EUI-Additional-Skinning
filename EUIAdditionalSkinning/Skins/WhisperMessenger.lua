@@ -254,8 +254,7 @@ end, function(S, module)
         RestoreFirst()
         if button:GetParent() ~= cf then button:SetParent(cf) end
         button:SetSize(CORNER_SIZE, CORNER_SIZE)
-        local pr, pg, pb = 0.05, 0.05, 0.05
-        if S.GetPanelColor then pr, pg, pb = S.GetPanelColor() end
+        local pr, pg, pb = ns.PanelColor(S, 0.05, 0.05, 0.05)
         fill:SetColorTexture(pr, pg, pb, CORNER_FILL_ALPHA)
         icon:ClearAllPoints()
         icon:SetPoint("TOPLEFT", button, "TOPLEFT", 2, -2)

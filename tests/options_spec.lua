@@ -84,6 +84,18 @@ assert(EUIAdditionalSkinningDB.debug == nil and not ns.profiling and #popups == 
 local styleRow = assert(byText['Default button style'], 'no Default button style setting on the Skins page')
 local borderDefaultRow = assert(byText['Default border source'], 'no Default border source setting on the Skins page')
 local hudBorderRow = assert(byText['HUD Borders'], 'no HUD Borders setting on the Skins page')
+-- HUD Borders sits under General, on its own row with its cog; Border EllesmereUI bags stays under EllesmereUI.
+local section, hudSection, bagSection = nil, nil, nil
+for _, row in ipairs(rows) do
+    if row.header then section = row.header end
+    if row[1] == hudBorderRow then
+        hudSection = section
+        assert(row[2] == nil and row.frame._leftRegion.cog and row.frame._leftRegion.cog.title == 'HUD Borders',
+            'HUD Borders not on its own row with its cog')
+    end
+    if row[1] and row[1].text == 'Border EllesmereUI bags' then bagSection = section end
+end
+assert(hudSection == 'GENERAL' and bagSection == 'ELLESMEREUI', 'HUD Borders not under General, or the bag border moved')
 assert(not byText['HUD borders follow Action Bar 1'], 'obsolete HUD borders follow Action Bar 1 setting still shown')
 assert(borderDefaultRow.getValue() == 'blizzWin' and hudBorderRow.getValue() == 'blizzWin',
     'border defaults are not EllesmereUI Windows')
@@ -151,7 +163,8 @@ for _, entry in ipairs(ns.skinCatalog) do
     assert(mainRow and mainRow[2] == nil and mainRow.frame._leftRegion.cog,
         entry.label .. ' main row contains inline settings or has no cog')
 end
-assert(#cogs == #ns.skinCatalog, 'a skin created no cog or duplicate cogs')
+-- One cog per skin, plus HUD Borders' (the mock rows have no right region, so the border default's is not built).
+assert(#cogs == #ns.skinCatalog + 1, 'a skin created no cog or duplicate cogs')
 -- Per button-bearing frame skin: "Default" until set; a skin's own choice wins over the default,
 -- live; "Default" again clears it. Every skin exposes Border Source set to Default initially.
 for _, entry in ipairs(ns.skinCatalog) do
@@ -182,6 +195,21 @@ sackRow.set('default'); T.Flush()
 assert(EUIAdditionalSkinningDB.buttonStyles == nil and sackInset.shown, '"Default" did not hand the skin back to the default')
 sackBorderRow.set('manual'); T.Flush()
 assert(ns.SkinBorderSetting('BugSack') == 'manual' and ns.ResolvedBorderMode('BugSack') == 'manual', 'per-skin border override failed')
+-- The manual rows (shared with Naowh Forever) keep this page's labels, show only with Manual
+-- (shifts only for a textured style), fall back to a Thickness dropdown and save per skin.
+for _, label in ipairs({'Border Style', 'Thickness', 'Shift X', 'Shift Y', 'Border Color', 'Class Colored', 'Behind Frame'}) do
+    assert(sackPopup[label] and not sackPopup[label].hidden() == (label ~= 'Shift X' and label ~= 'Shift Y'),
+        'manual row missing or wrongly shown: ' .. label)
+end
+sackPopup['Thickness'].set('heavy'); sackPopup['Behind Frame'].set(true); sackPopup['Class Colored'].set(true)
+local sackCfg = ns.GetBorderConfig('BugSack')
+assert(sackCfg.thickness == 'heavy' and sackCfg.behind == true and sackCfg.classColor == true, 'a manual value did not save')
+sackPopup['Border Color'].set(0.2, 0.3, 0.4, 0.5)
+assert(sackCfg.r == 0.2 and sackCfg.a == 0.5 and sackCfg.classColor == false, 'colour did not save or kept class colour')
+sackPopup['Border Style'].set('pixels')
+assert(sackCfg.texture == 'pixels' and sackCfg.px == false and not sackPopup['Shift X'].hidden(), 'style pick not saved or shift still hidden')
+sackPopup['Shift X'].set(3)
+assert(sackCfg.shiftX == 3 and sackPopup['Shift X'].get() == 3, 'shift did not save')
 sackBorderRow.set('default'); T.Flush()
 assert(ns.SkinBorderSetting('BugSack') == 'default' and ns.ResolvedBorderMode('BugSack') == 'blizzWin', 'Border Source Default failed')
 EllesmereUI._applyBlizzardConfiguredBorder = nil
@@ -191,7 +219,7 @@ assert(#plain.children == 0 and ffd[plain].bg.alpha == 1 and not plain.ppHidden,
 EllesmereUI.PP, EllesmereUI._ModuleNS, EllesmereUIDB = nil, nil, nil
 -- Rows come from the catalog, so a skin has its row before its code loads.
 for _, entry in ipairs(ns.skinCatalog) do assert(byText[entry.label], entry.id .. ' has no row on the options page') end
--- Each TOC skin file defines a catalog entry (ns.RegisterSkinDefinition), and each skin entry has a file.
+-- Each TOC skin file defines a catalog entry (ns.DefineSkin), and each skin entry has a file.
 local defined = 0
 for _, entry in ipairs(ns.skinCatalog) do if entry.defined then defined = defined + 1 end end
 assert(defined == catalogSkins, 'a TOC skin file did not define a catalog entry (' .. defined .. ' of ' .. catalogSkins .. ')')
@@ -232,8 +260,8 @@ master.setValue(false); T.Flush()
 assert(EUIAdditionalSkinningDB.disabled and not ns.IsEnabled() and skin.disabled() and #popups == 4, 'master off')
 master.setValue(true); T.Flush()
 assert(not EUIAdditionalSkinningDB.disabled and ns.IsEnabled() and not skin.disabled() and #popups == 5, 'master on')
--- Six switch changes, plus two border-mode changes above (they show or hide the manual rows).
-assert(refreshes == 8, 'page refreshed after each change')
+-- Six switch changes, two border-mode changes and one border style pick above (they show or hide rows).
+assert(refreshes == 9, 'page refreshed after each change')
 
 -- Another skinning addon being loaded locks nothing (no old-addon guard).
 T.loaded.OtherSkins = true

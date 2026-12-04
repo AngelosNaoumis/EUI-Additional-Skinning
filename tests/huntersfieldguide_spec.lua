@@ -25,6 +25,8 @@ T.S.Panel = function(frame, options)
         frame.euiasTestPanelBackground = background
     end
 end
+-- At a pixel-perfect UI scale one screen pixel is more than 1 unit: the lines must use it.
+PixelUtil = {GetNearestPixelSize = function(size, _, minPixels) return minPixels == 1 and 1.25 or size end}
 local ns = T.Load('Skins/HuntersFieldGuide.lua')
 -- The configured EllesmereUI border (Naowh's default style supplies one): recorded per frame.
 local configured = setmetatable({}, {__mode = 'k'})
@@ -146,6 +148,12 @@ assert(edgeAlpha[scan] == 0 and edgeAlpha[window.filter] == 0, 'text actions kep
 -- In place of EUI's edge: four 1px black lines on the button's own edges (as on GearQuest's
 -- buttons), hidden with the Game Menu style and back with the window style, without a reload.
 assert(select(1, BlackLines(scan)) == 4 and select(2, BlackLines(scan)) == 4, 'no 1px black lines on a text action')
+for _, region in ipairs(scan.regions) do
+    if region.layer == 'BORDER' and region.color and region.color[1] == 0 then
+        assert(region.snap == true and region.snapBias == 0, 'black line not snapped to the pixel grid')
+        assert(region.height == 1.25 or region.width == 1.25, 'black line thinner than one screen pixel')
+    end
+end
 EUIAdditionalSkinningDB = EUIAdditionalSkinningDB or {}
 EUIAdditionalSkinningDB.buttonStyles = {HuntersFieldGuide = 'gamemenu'}
 ns.RefreshButtonStyle('HuntersFieldGuide')

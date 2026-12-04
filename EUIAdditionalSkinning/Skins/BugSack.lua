@@ -129,5 +129,4 @@ ns.Skin("BugSack", {
 })
 
 end
-local register = ns.DefineSkin or ns.RegisterSkinDefinition
-if register then register("BugSack", DefineSkin) else DefineSkin() end
+ns.DefineSkin("BugSack", DefineSkin)

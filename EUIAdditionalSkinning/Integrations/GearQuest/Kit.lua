@@ -34,14 +34,8 @@ local function CreatePalette(S)
         dim = {0.45, 0.45, 0.45},
     }
     local function Refresh()
-        local r, g, b, a = DEFAULT_PANEL[1], DEFAULT_PANEL[2], DEFAULT_PANEL[3], 0.95
-        if S and S.GetPanelColor then
-            local pr, pg, pb, pa = S.GetPanelColor()
-            if ns.PlainNumber(pr) and ns.PlainNumber(pg) and ns.PlainNumber(pb) then
-                r, g, b = pr, pg, pb
-                if ns.PlainNumber(pa) then a = pa end
-            end
-        end
+        local r, g, b, a = ns.PanelColor(S, DEFAULT_PANEL[1], DEFAULT_PANEL[2], DEFAULT_PANEL[3])
+        a = a or 0.95
         colors.panel[1], colors.panel[2], colors.panel[3] = r, g, b
         colors.panelAlpha = a
         colors.inset[1] = math.max(0.01, r * 0.55)

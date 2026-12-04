@@ -461,10 +461,8 @@ end, function(S, module)
     local function Palette()
         fontGeneration = fontGeneration + 1
         local r, g, b = S.GetAccentColor()
-        if S.GetPanelColor then
-            local pr, pg, pb, pa = S.GetPanelColor()
-            if pr and pg and pb then panelR, panelG, panelB, panelA = pr, pg, pb, pa or 0.96 end
-        end
+        local pr, pg, pb, pa = ns.PanelColor(S)
+        if pr then panelR, panelG, panelB, panelA = pr, pg, pb, pa or 0.96 end
         borderR, borderG, borderB = DerivedColor(-0.015, 0.02)
         for _, canvas in pairs(canvases) do PaintCanvas(canvas) end
         for _, theme in pairs(journal.THEMES or {}) do
@@ -874,5 +872,4 @@ end, function(S, module)
 end)
 
 end
-local register = ns.DefineSkin or ns.RegisterSkinDefinition
-if register then register("ForeverDungeonJournal", DefineSkin) else DefineSkin() end
+ns.DefineSkin("ForeverDungeonJournal", DefineSkin)

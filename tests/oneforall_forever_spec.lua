@@ -1,7 +1,8 @@
--- OneForAll on Forever: real TOC/Core/catalog activation with modern and legacy addon APIs, late EUI, combat deferral, one activation.
--- Real Camelot manifest/Core/Loader/adapter activation with both addon API shapes.
+-- OneForAll on Forever: real TOC/Core/catalog activation with the C_AddOns API, late EUI, combat deferral, one activation.
+-- Real Camelot manifest/Core/Loader/adapter activation. The client (16001) and EllesmereUI both need
+-- C_AddOns, so the old global add-on API is not modelled.
 -- This models API availability, not the Forever executable or its secure runtime.
-for _, legacy in ipairs({false, true}) do
+do
     local ns, callbacks, frames, errors = {}, {}, {}, {}
     local loaded, disabled, combat, skinEnabled = {}, false, false, true
     EUIAdditionalSkinningDB = {}; SlashCmdList = {}; OneForAll = nil
@@ -27,12 +28,6 @@ for _, legacy in ipairs({false, true}) do
     local function noLoad() error('must not force-load target') end
     C_AddOns={GetAddOnInfo=info,GetAddOnEnableState=modernState,IsAddOnLoaded=isLoaded,LoadAddOn=noLoad}
     GetAddOnInfo,GetAddOnEnableState,IsAddOnLoaded,LoadAddOn=nil,nil,nil,nil
-    if legacy then
-        C_AddOns=nil; GetAddOnInfo=info; IsAddOnLoaded=isLoaded; LoadAddOn=noLoad
-        GetAddOnEnableState=function(character,name)
-            assert(character=='ForeverTester' and name=='OneForAll'); return disabled and 0 or 2
-        end
-    end
     local function event(name)
         local budget=#frames
         for i=1,budget do if frames[i].OnEvent then frames[i].OnEvent(frames[i],name) end end
@@ -65,21 +60,14 @@ for _, legacy in ipairs({false, true}) do
     local count=#frames
     for i=1,50 do event('PLAYER_REGEN_ENABLED') end
     assert(#frames==count and #ns.modules==1,'warm recovery duplicated activation')
-    -- Character disable is evaluated with the correct modern/legacy argument order.
+    -- Character disable is evaluated with the character's GUID.
     disabled=true
     UnitGUID=function() return 'Player-DisabledForever' end
-    if legacy then
-        UnitName=function() return 'DisabledForever' end
-        GetAddOnEnableState=function(character,name)
-            assert(character=='DisabledForever' and name=='OneForAll'); return 0
-        end
-    else
-        C_AddOns.GetAddOnEnableState=function(name,guid)
-            assert(name=='OneForAll' and guid=='Player-DisabledForever'); return 0
-        end
+    C_AddOns.GetAddOnEnableState=function(name,guid)
+        assert(name=='OneForAll' and guid=='Player-DisabledForever'); return 0
     end
     assert(not ns.TargetEnabled(entry))
 end
 C_AddOns,GetAddOnInfo,GetAddOnEnableState,IsAddOnLoaded,LoadAddOn=nil,nil,nil,nil,nil
 OneForAll=nil
-print('PASS: OneForAll actual Camelot TOC, modern/legacy APIs, late EUI/namespace, disabled toggle/character, combat deferral, one activation, no force loading or idle allocations')
+print('PASS: OneForAll actual Camelot TOC, C_AddOns API, late EUI/namespace, disabled toggle/character, combat deferral, one activation, no force loading or idle allocations')

@@ -147,5 +147,4 @@ local function DefineSkin()
     ns.RegisterModule(ID, "Deadly Boss Mods", Ready, Attach)
 end
 
-local register = ns.DefineSkin or ns.RegisterSkinDefinition
-if register then register(ID, DefineSkin) else DefineSkin() end
+ns.DefineSkin(ID, DefineSkin)

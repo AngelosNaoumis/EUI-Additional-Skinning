@@ -149,8 +149,8 @@ ns.Skin("Auctionator", {
             end
             if not headers[container] then
                 local strip = container:CreateTexture(nil, "BACKGROUND", nil, 1)
-                local pr, pg, pb = S.GetPanelColor and S.GetPanelColor()
-                strip:SetColorTexture((pr or 0.06) * 0.4, (pg or 0.06) * 0.4, (pb or 0.07) * 0.4, 0.5)
+                local pr, pg, pb = ns.PanelColor(S, 0.06, 0.06, 0.07)
+                strip:SetColorTexture(pr * 0.4, pg * 0.4, pb * 0.4, 0.5)
                 strip:SetAllPoints(container)
                 headers[container] = strip
             end
@@ -829,5 +829,4 @@ ns.Skin("Auctionator", {
     end,
 })
 end
-local register = ns.DefineSkin or ns.RegisterSkinDefinition
-if register then register("Auctionator", DefineSkin) else DefineSkin() end
+ns.DefineSkin("Auctionator", DefineSkin)

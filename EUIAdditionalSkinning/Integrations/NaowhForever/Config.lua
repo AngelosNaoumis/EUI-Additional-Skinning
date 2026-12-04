@@ -119,9 +119,9 @@ function Config:Get()
     return self.db or self:Load()
 end
 
--- Border size steps, as EllesmereUI.BORDER_LABEL_OF_STEP (copied: this loads before its options).
-Config.LABEL_OF_STEP = { [0] = "none", "thin", "normal", "heavy", "strong" }
-Config.STEP_OF = { none = 0, thin = 1, normal = 2, heavy = 3, strong = 4 }
+-- Border size steps (Engine/Borders.lua).
+Config.LABEL_OF_STEP = A.BORDER_LABEL_OF_STEP
+Config.STEP_OF = A.BORDER_STEP_OF
 
 -- The manual border, used while Border Source is Manual (edgeMode "manual"): the
 -- option set EllesmereUI's window borders expose, under its keys' meanings.

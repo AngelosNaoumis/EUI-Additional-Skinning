@@ -31,6 +31,9 @@ ToggleDropDownMenu = function() end
 UIDropDownMenu_AddButton = function() end
 
 local ns = {IsEnabled = function() return true end}
+-- What Core provides before these files load (no events fire in this workload).
+ns.OnEvent = function() end
+ns.OwnFrames = {}
 assert(loadfile(root .. '/Engine/Menus.lua'))('EUIAdditionalSkinning', ns)
 local function Workload()
     reads = 0

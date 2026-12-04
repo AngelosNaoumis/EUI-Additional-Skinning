@@ -196,6 +196,8 @@ assert(FFD[W.survey].btnBorder:IsShown() and FFD[W.survey].bg.alpha == 1, 'round
 
 Attune_CreateNode({ID = 1})
 Attune_Select('10')
+-- A selection notes the chain's height, which zoom needs to fit the content.
+assert(P.Attune.GraphHeight() ~= nil and P.Attune.FitGraphContent(), 'chain height not noted on selection')
 local gs = P.Skin.GraphState()
 assert(gs.decos[node1] and gs.decos[node1]:IsShown(), 'node decoration not shown')
 assert(gs.orDecos[or1] and gs.orDecos[or1]:IsShown(), 'OR pill not shown')

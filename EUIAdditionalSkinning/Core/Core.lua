@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 ns.VERSION = "2.3.2"
-ns.OwnFrames = ns.OwnFrames or setmetatable({}, {__mode = "k"})
+ns.OwnFrames = setmetatable({}, {__mode = "k"})
 ns.modules = {}
 ns.SlashCommands = ns.SlashCommands or {}
 
@@ -20,6 +20,19 @@ end
 -- Plain numeric value that is safe to compare and use in arithmetic.
 function ns.PlainNumber(value)
     return type(value) == "number" and not (issecretvalue and issecretvalue(value))
+end
+
+-- EllesmereUI's panel colour from a skin facade, or r, g, b when it is missing or not plain.
+-- The fourth result is its alpha when plain, else nil.
+function ns.PanelColor(S, r, g, b)
+    if S and S.GetPanelColor then
+        local pr, pg, pb, pa = S.GetPanelColor()
+        if ns.PlainNumber(pr) and ns.PlainNumber(pg) and ns.PlainNumber(pb) then
+            if not ns.PlainNumber(pa) then pa = nil end
+            return pr, pg, pb, pa
+        end
+    end
+    return r, g, b, nil
 end
 
 -- True when object is a real non-forbidden UI object outside OwnFrames; protected objects
@@ -74,8 +87,7 @@ end
 
 -- Returns whether a target folder has finished loading in this session.
 function ns.AddOnLoaded(name)
-    local check = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
-    return check and check(name) and true or false
+    return C_AddOns.IsAddOnLoaded(name) and true or false
 end
 
 -- The optional EllesmereUI Bags outer edge is on by default.
@@ -113,30 +125,20 @@ function ns.IsEnabled(module)
     return facade ~= nil and ns.IsSwitchedOn(module.id) and (not facade.IsEnabled or facade.IsEnabled())
 end
 
-local function ReadEnabled(name, character, modern)
-    local info = C_AddOns and C_AddOns.GetAddOnInfo or GetAddOnInfo
-    if not info then return false end
-    local ok, folder = pcall(info, name)
+-- C_AddOns only: the client (16001) and EllesmereUI both require it.
+local function ReadEnabled(name, character)
+    local ok, folder = pcall(C_AddOns.GetAddOnInfo, name)
     if not (ok and folder) then return false end
-    local state
-    if modern then state = modern(name, character)
-    elseif GetAddOnEnableState then state = GetAddOnEnableState(character, name) end
-    return (state or 0) > 0
+    return (C_AddOns.GetAddOnEnableState(name, character) or 0) > 0
 end
 
--- The modern add-on API uses character GUIDs. Older hosts use the character name.
+-- Enable state is per character, keyed by the character's GUID.
 function ns.TargetEnabled(entry)
-    local modern = C_AddOns and C_AddOns.GetAddOnEnableState
-    local character
-    if modern then
-        if UnitGUID then character = UnitGUID("player") end
-    elseif UnitName then
-        character = UnitName("player")
-    end
+    local character = UnitGUID("player")
     if not character then return false end
     if characterKey ~= character then characterKey, targetState = character, {} end
     for _, name in ipairs(entry.targets) do
-        if targetState[name] == nil then targetState[name] = ReadEnabled(name, character, modern) end
+        if targetState[name] == nil then targetState[name] = ReadEnabled(name, character) end
         if targetState[name] then return true end
     end
     return false
@@ -192,7 +194,6 @@ function ns.DefineSkin(id, factory)
     entry.defined, entry.factory = true, factory
     ns.LoadSkin(entry)
 end
-ns.RegisterSkinDefinition = ns.DefineSkin
 
 function ns.RegisterModule(id, label, available, install)
     if modulesByID[id] then error("Duplicate skin module: " .. id) end

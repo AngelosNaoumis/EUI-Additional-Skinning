@@ -79,7 +79,7 @@ local function DefineSkin()
             else
                 host:SetAllPoints(target)
             end
-            if ns.OwnFrames then ns.OwnFrames[host] = true end
+            ns.OwnFrames[host] = true
             bordered[target] = host
             pendingBorders[target] = nil
             return host
@@ -124,7 +124,7 @@ local function DefineSkin()
                     if highlightStates[button] then SyncHighlight(highlightStates[button]) end
                 end
                 pendingDividers[power] = nil
-                if ns.OwnFrames then ns.OwnFrames[host] = true end
+                ns.OwnFrames[host] = true
             else
                 host:Hide()
                 if InCombatLockdown and InCombatLockdown() then Defer(pendingDividers, power) end
@@ -207,7 +207,7 @@ local function DefineSkin()
                 host:SetAllPoints(icon)
                 data = {icon = icon, host = host}
                 iconBorders[container] = data
-                if ns.OwnFrames then ns.OwnFrames[host] = true end
+                ns.OwnFrames[host] = true
             end
             local host = data.host
             if not Border(host) then
@@ -367,5 +367,4 @@ local function DefineSkin()
     end)
 end
 
-local register = ns.DefineSkin or ns.RegisterSkinDefinition
-if register then register("BattlegroundEnemiesFixed", DefineSkin) else DefineSkin() end
+ns.DefineSkin("BattlegroundEnemiesFixed", DefineSkin)

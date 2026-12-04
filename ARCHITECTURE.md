@@ -106,7 +106,10 @@ styling until after combat when a target window inherits protection.
 Font-size, wrapping and auto-resize keys from earlier versions are no longer read. Existing `buttonStyles`, `skinFeatures` and `naowh` keys remain in their
 original locations for SavedVariables compatibility.
 
-`Core/Settings.lua` owns the declarative registry and compact saved values. `Core/Options.lua` renders toggles,
+`Core/Settings.lua` owns the declarative registry and compact saved values, plus the manual border rows
+(`ns.ManualBorderRows`) that the Skins page cogs and Naowh Forever's popup share, each with its own labels
+and lock style. `Engine/Borders.lua` resolves a manual config into a drawn style (`ns.ResolveManualBorderStyle`)
+for both. `Core/Options.lua` renders toggles,
 the **Default border source** and **HUD Borders** cogs, plus EllesmereUI's native `BuildInlineCog` on every catalog row; the lazy shared cog popup
 is populated from button metadata, optional features and `ns.RegisterSkinSettings`. Disabled or
 absent targets remain configurable. Naowh registers all of its former page sections into the same

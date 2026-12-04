@@ -30,6 +30,7 @@ Integrations\Attune\Theme.lua
 Integrations\Attune\Kit.lua
 Integrations\Attune\Adapters\AttuneCompat.lua
 Integrations\Attune\Adapters\Attune.lua
+Integrations\Attune\Adapters\AttuneViews.lua
 Integrations\Attune\Skin\Skin.lua
 Integrations\Attune\Skin\Window.lua
 Integrations\Attune\Skin\Tree.lua

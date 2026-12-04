@@ -6,7 +6,7 @@ Forever, Hunter's Field Guide, OneForAll, What's Training? and Naowh Forever, in
 
 **Layout:** the repository's `EUIAdditionalSkinning/` folder is the addon, exactly what WoW loads
 (the TOC, its Lua files, the `.tga` art in `Media/` that the code loads, and `LICENSE`, a copy of
-the root one; `scripts/package.py` refuses anything else). Lua paths in the docs (`Core.lua`, `Skins/<Addon>.lua`) are relative to it. Docs, `tests/`,
+the root one; `scripts/package.py` refuses anything else). Lua paths in the docs (`Core/Core.lua`, `Skins/<Addon>.lua`) are relative to it. Docs, `tests/`,
 `benchmarks/` and `scripts/` stay outside it; run every command from the repository root. Locally,
 `Interface/AddOns/EUIAdditionalSkinning` is a junction to that folder.
 
@@ -15,7 +15,7 @@ the root one; `scripts/package.py` refuses anything else). Lua paths in the docs
 | Task | Read | Skip |
 | --- | --- | --- |
 | How it fits together | `ARCHITECTURE.md` | Every Lua file |
-| Write a new skin | `SKIN-DEVELOPMENT.md`, `docs/API.md`, a frame dump | Other skins' Lua, `Widgets.lua` internals |
+| Write a new skin | `SKIN-DEVELOPMENT.md`, `docs/API.md`, a frame dump | Other skins' Lua, `Engine/Widgets.lua` internals |
 | Change an existing skin | `docs/skins/<Addon>.md`, then the section of `Skins/<Addon>.lua` it names | The rest |
 | Naowh Forever styling | `ARCHITECTURE.md` "Naowh Forever", then `Integrations/NaowhForever/Runtime.lua` by section | Frame-skin docs |
 | Look up a helper | `docs/API.md` (signature, purpose, file:line) | Whole files |

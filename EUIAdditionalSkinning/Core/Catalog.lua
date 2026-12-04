@@ -1,7 +1,6 @@
 local ADDON, ns = ...
 
 ns.TITLE = "Additional Skinning"
-ns.LABEL = "Additional Skinning"
 
 -- Target addons this addon can skin. Keeping it declarative makes the list, the
 -- EUI options page and the status output agree on names, targets and defaults.

@@ -1,5 +1,4 @@
 local ADDON, ns = ...
-local LABEL = "Additional Skinning"
 local MODULE_KEY = "Skins"
 
 local function RefreshOptions()
@@ -130,158 +129,32 @@ end
 
 local BORDER_MODES = {blizzWin = "EllesmereUI Windows", manual = "Manual"}
 local SKIN_BORDER_MODES = {default = "Default", blizzWin = "EllesmereUI Windows", manual = "Manual"}
-local BORDER_THICKNESS = {none = "None", thin = "Thin", normal = "Normal", heavy = "Heavy", strong = "Strong"}
-local STEP_TO_THICKNESS = {[0] = "none", "thin", "normal", "heavy", "strong"}
-local THICKNESS_TO_STEP = {none = 0, thin = 1, normal = 2, heavy = 3, strong = 4}
 
 local function BorderChanged(targetId)
     if ns.InvalidateBorderStyle then ns.InvalidateBorderStyle() end
     if ns.RefreshConfiguredBorders then ns.RefreshConfiguredBorders(targetId) end
 end
 
-local function ShiftDefaults(cfg)
-    local E = _G.EllesmereUI
-    if not (E and E.GetBorderDefaults) then return 0, 0 end
-    local ok, _, _, sx, sy = pcall(E.GetBorderDefaults, "blizzardSkin", cfg.texture or "solid", cfg.thickness or "thin")
-    if not ok then return 0, 0 end
-    return sx or 0, sy or 0
-end
-
-local function PickBorderStyle(targetId, texture)
-    local E = _G.EllesmereUI
-    local cfg = ns.EditBorderConfig(targetId)
-    cfg.texture = texture
-    cfg.offX, cfg.offY, cfg.shiftX, cfg.shiftY, cfg.px = nil, nil, nil, nil, false
-    if E and E.GetBorderDefaultSize then
-        local ok, size = pcall(E.GetBorderDefaultSize, "blizzardSkin", texture)
-        if ok and type(size) == "number" then size = STEP_TO_THICKNESS[size] end
-        if ok and THICKNESS_TO_STEP[size] then cfg.thickness = size end
-    end
-    if E and E.GetBorderStyleSelectDefaults then
-        local ok, color, behind = pcall(E.GetBorderStyleSelectDefaults, texture)
-        if ok and type(color) == "table" then
-            cfg.r, cfg.g, cfg.b, cfg.a, cfg.classColor = color.r or 0, color.g or 0, color.b or 0, 1, false
-            cfg.behind = behind == true
-        end
-    end
-    BorderChanged(targetId); RefreshOptions()
-end
-
+-- The manual border rows (Core/Settings.lua) in this page's row format, hidden unless the
+-- border source is Manual; offsets and shifts also need a textured style.
 local function ManualBorderRows(targetId, isManual)
-    local E = _G.EllesmereUI
     local function Cfg() return ns.GetBorderConfig(targetId) end
-    local function Edit() return ns.EditBorderConfig(targetId) end
-    local function Changed() BorderChanged(targetId) end
     local function Hidden() return not isManual() end
     local function SolidHidden() return Hidden() or (Cfg().texture or "solid") == "solid" end
-    local function Step() return THICKNESS_TO_STEP[Cfg().thickness or "thin"] or 1 end
-
-    local manualRows = {}
-    local texValues, texOrder
-    if E and E.GetBorderTextureDropdown then texValues, texOrder = E.GetBorderTextureDropdown() end
-    manualRows[#manualRows + 1] = {
-        type = "dropdown", label = "Border Style",
-        hidden = Hidden,
-        values = texValues or {solid = "Solid"},
-        order = texOrder or {"solid"},
-        get = function() return Cfg().texture or "solid" end,
-        set = function(texture) PickBorderStyle(targetId, texture) end,
-    }
-    if E and E.BorderPxSliderCfg then
-        local pxCfg = E.BorderPxSliderCfg({
-            text = "Border Size",
-            getStep = Step,
-            setStep = function(step) Edit().thickness = STEP_TO_THICKNESS[step] or "thin" end,
-            getTex = function() return Cfg().texture or "solid" end,
-            getPx = function() return Cfg().px end,
-            setPx = function(v) Edit().px = v end,
-            apply = Changed,
-        })
-        pxCfg.label = pxCfg.text
-        pxCfg.get, pxCfg.set = pxCfg.getValue, pxCfg.setValue
-        pxCfg.hidden = Hidden
-        manualRows[#manualRows + 1] = pxCfg
-    else
-        manualRows[#manualRows + 1] = {
-            type = "dropdown", label = "Thickness",
-            values = BORDER_THICKNESS, order = {"none", "thin", "normal", "heavy", "strong"},
-            hidden = Hidden,
-            get = function() return Cfg().thickness or "thin" end,
-            set = function(value) Edit().thickness = value; Changed() end,
-        }
-    end
-    if E and E.BorderOffsetRowCfgs then
-        local widthCfg, heightCfg = E.BorderOffsetRowCfgs({
-            addonKey = "blizzardSkin",
-            getTex = function() return Cfg().texture or "solid" end,
-            getStep = Step,
-            getSizeKey = function() return Cfg().thickness or "thin" end,
-            getPx = function() return Cfg().px end,
-            getX = function() return Cfg().offX end,
-            setX = function(v) Edit().offX = v end,
-            getY = function() return Cfg().offY end,
-            setY = function(v) Edit().offY = v end,
-            apply = Changed,
-        })
-        for _, cfg in ipairs({widthCfg, heightCfg}) do
-            cfg.label = cfg.text
-            cfg.get, cfg.set = cfg.getValue, cfg.setValue
-            cfg.hidden = SolidHidden
-            manualRows[#manualRows + 1] = cfg
-        end
-    end
-    manualRows[#manualRows + 1] = {
-        type = "slider", label = "Shift X", min = -10, max = 10, step = 1, hidden = SolidHidden,
-        get = function()
-            local cfg = Cfg()
-            if cfg.shiftX ~= nil then return cfg.shiftX end
-            return (ShiftDefaults(cfg))
+    local function Changed() BorderChanged(targetId) end
+    return ns.ManualBorderRows({
+        get = Cfg,
+        edit = function() return ns.EditBorderConfig(targetId) end,
+        changed = Changed,
+        picked = function() Changed(); RefreshOptions() end,
+        thicknessFallback = true,
+        text = {classColor = "Class Colored", behind = "Behind Frame"},
+        decorate = function(row, textured)
+            row.label = row.text
+            row.get, row.set = row.getValue, row.setValue
+            row.hidden = textured and SolidHidden or Hidden
         end,
-        set = function(v)
-            v = math.floor(v + 0.5)
-            local sx = ShiftDefaults(Cfg())
-            Edit().shiftX = (v ~= sx) and v or nil
-            Changed()
-        end,
-    }
-    manualRows[#manualRows + 1] = {
-        type = "slider", label = "Shift Y", min = -10, max = 10, step = 1, hidden = SolidHidden,
-        get = function()
-            local cfg = Cfg()
-            if cfg.shiftY ~= nil then return cfg.shiftY end
-            local _, sy = ShiftDefaults(cfg)
-            return sy
-        end,
-        set = function(v)
-            v = math.floor(v + 0.5)
-            local _, sy = ShiftDefaults(Cfg())
-            Edit().shiftY = (v ~= sy) and v or nil
-            Changed()
-        end,
-    }
-    manualRows[#manualRows + 1] = {
-        type = "colorpicker", label = "Border Color", hasAlpha = true, hidden = Hidden,
-        get = function()
-            local cfg = Cfg()
-            return cfg.r or 0, cfg.g or 0, cfg.b or 0, cfg.a or 1
-        end,
-        set = function(r, g, b, a)
-            local cfg = Edit()
-            cfg.r, cfg.g, cfg.b, cfg.a, cfg.classColor = r, g, b, a or cfg.a, false
-            Changed()
-        end,
-    }
-    manualRows[#manualRows + 1] = {
-        type = "toggle", label = "Class Colored", hidden = Hidden,
-        get = function() return Cfg().classColor == true end,
-        set = function(on) Edit().classColor = on and true or false; Changed() end,
-    }
-    manualRows[#manualRows + 1] = {
-        type = "toggle", label = "Behind Frame", hidden = Hidden,
-        get = function() return Cfg().behind == true end,
-        set = function(on) Edit().behind = on and true or false; Changed() end,
-    }
-    return manualRows
+    })
 end
 
 local function PopupSections(entry)
@@ -524,6 +397,15 @@ local function BuildSkins(_, parent, y)
             gap = 8,
         })
     end
+    local hudRow = AddRow(ElementBorderRow())
+    if hudRow and hudRow._leftRegion and host.BuildInlineCog then
+        host.BuildInlineCog(hudRow._leftRegion, {
+            title = "HUD Borders",
+            sections = ElementBorderSections(),
+            minWidth = 280,
+            gap = 8,
+        })
+    end
 
     Section("SKINS", 10)
     for _, entry in ipairs(ns.skinCatalog) do
@@ -539,22 +421,14 @@ local function BuildSkins(_, parent, y)
     end
 
     Section("ELLESMEREUI", 10)
-    local borderRow = AddRow(BagBorderRow(), ElementBorderRow())
-    if borderRow and borderRow._rightRegion and host.BuildInlineCog then
-        host.BuildInlineCog(borderRow._rightRegion, {
-            title = "HUD Borders",
-            sections = ElementBorderSections(),
-            minWidth = 280,
-            gap = 8,
-        })
-    end
+    AddRow(BagBorderRow())
     return math.abs(y)
 end
 
 local EUI = _G.EllesmereUI
 if EUI and EUI.RegisterPlugin then
     EUI.RegisterPlugin(ADDON, {
-        label = LABEL,
+        label = ns.TITLE,
         modules = {{
             key = MODULE_KEY, title = "Skins",
             description = "Turn skinning on or off, as a whole or per addon. /eas for status.",

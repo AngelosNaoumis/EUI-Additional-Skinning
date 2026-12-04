@@ -26,8 +26,14 @@ local ns={
         return true
     end,
 }
+-- Core's shared event delivery and own-frame set, which the real TOC loads first.
+function ns.OnEvent(event, callback)
+    local f = CreateFrame('Frame'); f:RegisterEvent(event)
+    f:SetScript('OnEvent', function(_, ...) callback(...) end)
+end
+ns.OwnFrames = {}
 function ns.RegisterModule(id,_,available,install) modules[id]={available=available,install=install} end
-function ns.RegisterSkinDefinition(_,fn) fn() end
+function ns.DefineSkin(_,fn) fn() end
 InCombatLockdown=function()return combat end
 C_Timer={After=function(_,fn)count.timers=count.timers+1;timers[#timers+1]=fn end}
 geterrorhandler=function()return function(err)error(err)end end
@@ -860,6 +866,7 @@ enabled=true;m.refresh();flush();assert(late.euiButton)
 combat=true;local locked=UI.GoldButton(root,'combat',90,24);assert(not locked.euiButton)
 UI.banner:SetAlpha(0);for _,t in ipairs(shells[root])do t:SetAlpha(1)end
 combat=false;for _,f in ipairs(events)do if f.events and f.events.PLAYER_REGEN_ENABLED then f.scripts.OnEvent(f,'PLAYER_REGEN_ENABLED')end end
+flush();assert(locked.euiButton,'combat end did not resume the constructor deferred in combat')
 m.refresh();flush();assert(locked.euiButton and UI.banner.alpha==1)
 for _,t in ipairs(shells[root])do assert(t.alpha==.7)end
 -- Optional target absent and the pre-existing Forever Companion namespace stay independent.

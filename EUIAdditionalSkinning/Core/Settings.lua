@@ -73,3 +73,126 @@ function ns.ResetSkinSettings(id)
     if ns.RefreshButtonStyle then ns.RefreshButtonStyle(id) end
     if ns.RefreshConfiguredBorders then ns.RefreshConfiguredBorders(id) end
 end
+
+-------------------------------------------------------------------------------
+--  Manual border options, shared by the Skins pages and Naowh Forever's page.
+--  A manual border config holds EllesmereUI's window-border keys: texture, thickness (a size
+--  label), px, r, g, b, a, classColor, offX, offY, shiftX, shiftY, behind. Built from
+--  EllesmereUI's own border controls ("blizzardSkin" registry) when its options are loaded.
+-------------------------------------------------------------------------------
+local THICKNESS_NAMES = {none = "None", thin = "Thin", normal = "Normal", heavy = "Heavy", strong = "Strong"}
+local THICKNESS_ORDER = {"none", "thin", "normal", "heavy", "strong"}
+
+-- The style's own shifts for the config's size, shown while no override is set.
+local function ShiftDefaults(cfg)
+    local E = _G.EllesmereUI
+    if not (E and E.GetBorderDefaults) then return 0, 0 end
+    local ok, _, _, sx, sy = pcall(E.GetBorderDefaults, "blizzardSkin", cfg.texture or "solid", cfg.thickness or "thin")
+    if not ok then return 0, 0 end
+    return sx or 0, sy or 0
+end
+
+-- A style pick resets what EllesmereUI's action bar page resets (offsets, shifts, exact size)
+-- and takes the style's default size, colour and Show Behind.
+local function PickBorderStyle(cfg, texture)
+    local E = _G.EllesmereUI
+    cfg.texture = texture
+    cfg.offX, cfg.offY, cfg.shiftX, cfg.shiftY, cfg.px = nil, nil, nil, nil, false
+    if E and E.GetBorderDefaultSize then
+        local ok, size = pcall(E.GetBorderDefaultSize, "blizzardSkin", texture)
+        if ok and type(size) == "number" then size = ns.BORDER_LABEL_OF_STEP[size] end
+        if ok and ns.BORDER_STEP_OF[size] then cfg.thickness = size end
+    end
+    if E and E.GetBorderStyleSelectDefaults then
+        local ok, color, behind = pcall(E.GetBorderStyleSelectDefaults, texture)
+        if ok and type(color) == "table" then
+            cfg.r, cfg.g, cfg.b, cfg.a, cfg.classColor = color.r or 0, color.g or 0, color.b or 0, 1, false
+            cfg.behind = behind == true
+        end
+    end
+end
+
+-- The manual border rows in EllesmereUI's row format (text, getValue, setValue).
+-- spec: get() reads the config, edit() returns it for writing, changed() after an edit,
+-- picked() after a style pick (default changed), decorate(row, textured) adds the page's
+-- lock, text[id] and tooltip[id] override a row's label and tooltip (ids: style, size,
+-- thickness, shiftX, shiftY, color, classColor, behind), thicknessFallback adds a
+-- Thickness dropdown when EllesmereUI's size slider is missing.
+function ns.ManualBorderRows(spec)
+    local E = _G.EllesmereUI
+    local Cfg, Edit, Changed = spec.get, spec.edit or spec.get, spec.changed
+    local text, tooltip = spec.text or {}, spec.tooltip or {}
+    local rows = {}
+    local function Add(id, row, textured)
+        row.text = text[id] or row.text
+        row.tooltip = tooltip[id] or row.tooltip
+        spec.decorate(row, textured)
+        rows[#rows + 1] = row
+    end
+    local function Step() return ns.BORDER_STEP_OF[Cfg().thickness or "thin"] or 1 end
+    local function Texture() return Cfg().texture or "solid" end
+
+    local values, order
+    if E and E.GetBorderTextureDropdown then values, order = E.GetBorderTextureDropdown() end
+    Add("style", {type = "dropdown", text = "Border Style", values = values or {solid = "Solid"},
+        order = order or {"solid"}, getValue = Texture,
+        setValue = function(texture)
+            PickBorderStyle(Edit(), texture)
+            ;(spec.picked or Changed)()
+        end})
+    if E and E.BorderPxSliderCfg then
+        Add("size", E.BorderPxSliderCfg({text = "Border Size", getStep = Step,
+            setStep = function(step) Edit().thickness = ns.BORDER_LABEL_OF_STEP[step] or "thin" end,
+            getTex = Texture, getPx = function() return Cfg().px end,
+            setPx = function(v) Edit().px = v end, apply = Changed}))
+    elseif spec.thicknessFallback then
+        Add("thickness", {type = "dropdown", text = "Thickness", values = THICKNESS_NAMES, order = THICKNESS_ORDER,
+            getValue = function() return Cfg().thickness or "thin" end,
+            setValue = function(value) Edit().thickness = value; Changed() end})
+    end
+    if E and E.BorderOffsetRowCfgs then
+        local width, height = E.BorderOffsetRowCfgs({addonKey = "blizzardSkin", getTex = Texture, getStep = Step,
+            getSizeKey = function() return Cfg().thickness or "thin" end, getPx = function() return Cfg().px end,
+            getX = function() return Cfg().offX end, setX = function(v) Edit().offX = v end,
+            getY = function() return Cfg().offY end, setY = function(v) Edit().offY = v end,
+            apply = Changed})
+        Add("width", width, true)
+        Add("height", height, true)
+    end
+    for _, axis in ipairs({"X", "Y"}) do
+        local key, y = "shift" .. axis, axis == "Y"
+        local function Default(cfg)
+            local sx, sy = ShiftDefaults(cfg)
+            if y then return sy end
+            return sx
+        end
+        Add(key, {type = "slider", text = "Shift " .. axis, min = -10, max = 10, step = 1,
+            getValue = function()
+                local cfg = Cfg()
+                if cfg[key] ~= nil then return cfg[key] end
+                return Default(cfg)
+            end,
+            setValue = function(v)
+                v = math.floor(v + 0.5)
+                Edit()[key] = (v ~= Default(Cfg())) and v or nil
+                Changed()
+            end}, true)
+    end
+    Add("color", {type = "colorpicker", text = "Border Color", hasAlpha = true,
+        getValue = function()
+            local cfg = Cfg()
+            return cfg.r or 0, cfg.g or 0, cfg.b or 0, cfg.a or 1
+        end,
+        setValue = function(r, g, b, a)
+            local cfg = Edit()
+            cfg.r, cfg.g, cfg.b, cfg.a, cfg.classColor = r, g, b, a or cfg.a, false
+            Changed()
+        end})
+    Add("classColor", {type = "toggle", text = "Class Color",
+        getValue = function() return Cfg().classColor == true end,
+        setValue = function(on) Edit().classColor = on and true or false; Changed() end})
+    Add("behind", {type = "toggle", text = "Show Behind",
+        getValue = function() return Cfg().behind == true end,
+        setValue = function(on) Edit().behind = on and true or false; Changed() end})
+    return rows
+end

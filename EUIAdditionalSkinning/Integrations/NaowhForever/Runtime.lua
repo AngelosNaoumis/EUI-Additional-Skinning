@@ -70,11 +70,8 @@ local function Accent()
 end
 
 local function PanelColor()
-    if skin and skin.GetPanelColor then
-        local r, g, b = skin.GetPanelColor()
-        if r and g and b then return Rgb(r, g, b) end
-    end
-    return Rgb(0.06, 0.06, 0.07)
+    local r, g, b = A.PanelColor(skin, 0.06, 0.06, 0.07)
+    return Rgb(r, g, b)
 end
 
 local function BorderLineColor(edgeStyle)
@@ -321,36 +318,12 @@ local edgesReady = false
 local SOLID = "solid"
 local edgeStyleCache
 
--- The manual border: its saved option set, resolved as EllesmereUI resolves a border.
-local function ManualStyle()
-    local m = NS.Config:Manual()
-    local E = _G.EllesmereUI
-    local step = NS.Config.STEP_OF[m.thickness] or 1
-    local texture = m.texture or SOLID
-    local px
-    if m.px and E.BorderPx then
-        local ok, value = pcall(E.BorderPx, m.px, step, texture)
-        if ok then px = value end
-    end
-    local r, g, b = m.r, m.g, m.b
-    if m.classColor and UnitClass then
-        local _, class = UnitClass("player")
-        local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-        if c then r, g, b = c.r, c.g, c.b end
-    end
-    return {
-        size = step, px = px, texture = texture, r = r, g = g, b = b, a = m.a,
-        offX = m.offX, offY = m.offY, shiftX = m.shiftX, shiftY = m.shiftY,
-        sizeKey = m.thickness, behind = m.behind, addonKey = "blizzardSkin",
-    }
-end
-
 local function EdgeStyle()
     if edgeStyleCache then return edgeStyleCache end
     local mode = db and db.edgeMode or "default"
     local style
     if mode == "manual" or mode == "solid" then
-        style = ManualStyle()
+        style = A.ResolveManualBorderStyle(NS.Config:Manual())
     elseif mode == "blizzWin" and A.GetWindowBorderStyle then
         style = A.GetWindowBorderStyle()
     elseif A.GetConfiguredBorderStyle then

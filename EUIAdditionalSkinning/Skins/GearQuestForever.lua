@@ -434,5 +434,4 @@ end, function(S, module)
 end)
 end
 -- Runs once GearQuest Forever is enabled and loaded (Catalog.lua lists it).
-local register = ns.DefineSkin or ns.RegisterSkinDefinition
-if register then register(ID, DefineSkin) else DefineSkin() end
+ns.DefineSkin(ID, DefineSkin)

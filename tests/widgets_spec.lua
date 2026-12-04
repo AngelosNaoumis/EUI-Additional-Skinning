@@ -4,6 +4,12 @@ local ns = {
     IsEnabled = function() return enabled end,
     PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
 }
+-- Core's shared event delivery and own-frame set, which the real TOC loads first.
+function ns.OnEvent(event, callback)
+    local f = CreateFrame('Frame'); f:RegisterEvent(event)
+    f:SetScript('OnEvent', function(_, ...) callback(...) end)
+end
+ns.OwnFrames = {}
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 geterrorhandler = function() return function(e) error(e) end end
 hooksecurefunc = function(o, key, fn)

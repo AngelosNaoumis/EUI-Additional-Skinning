@@ -6,6 +6,15 @@ local ns = {
     PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
 }
 function ns.RegisterModule(id, _, available, install) modules[id] = {available = available, install = install} end
+function ns.DefineSkin(_, factory) factory() end
+-- What Core provides before these files load (no events fire in this workload).
+ns.OnEvent = function() end
+ns.OwnFrames = {}
+function ns.PanelColor(S, r, g, b) -- Core's, as the TOC loads it
+    local pr, pg, pb, pa = S and S.GetPanelColor and S.GetPanelColor()
+    if type(pr) == 'number' and type(pg) == 'number' and type(pb) == 'number' then return pr, pg, pb, pa end
+    return r, g, b
+end
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return false end
 geterrorhandler = function() return function(e) error(e) end end

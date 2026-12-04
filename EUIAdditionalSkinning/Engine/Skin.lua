@@ -7,15 +7,8 @@ local CLOSE_KEYS = {"CloseButton", "closeButton"}
 local EMPTY = {}
 
 local function Listen(callback, extra)
-    if ns.OnEvent then
-        ns.OnEvent("PLAYER_REGEN_ENABLED", callback)
-        for _, name in ipairs(extra or EMPTY) do ns.OnEvent(name, callback) end
-        return
-    end
-    local frame = CreateFrame("Frame")
-    frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-    for _, name in ipairs(extra or EMPTY) do frame:RegisterEvent(name) end
-    frame:SetScript("OnEvent", function(_, ...) callback(...) end)
+    ns.OnEvent("PLAYER_REGEN_ENABLED", callback)
+    for _, name in ipairs(extra or EMPTY) do ns.OnEvent(name, callback) end
 end
 
 local function Visible(frame)

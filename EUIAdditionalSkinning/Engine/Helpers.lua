@@ -1,13 +1,7 @@
 local ADDON, ns = ...
 
 local function AceCheckColors(S)
-    local pr, pg, pb = 0.06, 0.06, 0.06
-    if S.GetPanelColor then
-        local r, g, b = S.GetPanelColor()
-        if ns.PlainNumber(r) and ns.PlainNumber(g) and ns.PlainNumber(b) then
-            pr, pg, pb = r, g, b
-        end
-    end
+    local pr, pg, pb = ns.PanelColor(S, 0.06, 0.06, 0.06)
     -- Fill (darker than the panel), then edge (lighter); no tables, as this runs every pass.
     return math.max(0.01, pr * 0.32), math.max(0.01, pg * 0.32), math.max(0.01, pb * 0.32),
         math.min(1, pr + 0.18), math.min(1, pg + 0.18), math.min(1, pb + 0.18)

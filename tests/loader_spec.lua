@@ -36,7 +36,7 @@ assert(loadfile('EUIAdditionalSkinning/Core/Catalog.lua'))('EUIAdditionalSkinnin
 assert(loadfile('EUIAdditionalSkinning/Core/Core.lua'))('EUIAdditionalSkinning', ns)
 for _, entry in ipairs(ns.skinCatalog) do
     if not entry.integration then
-        ns.RegisterSkinDefinition(entry.id, function()
+        ns.DefineSkin(entry.id, function()
             attempts[entry.id] = (attempts[entry.id] or 0) + 1
             if entry.id == 'OneForAll' then error('fixture activation failure') end
             ns.RegisterModule(entry.id, entry.label, function() return true end, function() end)

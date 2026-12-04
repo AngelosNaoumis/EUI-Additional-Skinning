@@ -19,7 +19,7 @@ assert(toc:match('## Version: (%S+)') == ns.VERSION, 'TOC and Core versions diff
 local factoryRuns, installs = 0, 0
 ns.skinCatalog[#ns.skinCatalog + 1] = {id = 'Foo', label = 'Foo Addon', targets = {'Foo'}}
 ns.skinCatalogByID.Foo = ns.skinCatalog[#ns.skinCatalog]
-ns.RegisterSkinDefinition('Foo', function()
+ns.DefineSkin('Foo', function()
     factoryRuns = factoryRuns + 1
     ns.RegisterModule('Foo', 'Foo Addon', function() return _G.Foo ~= nil end, function() installs = installs + 1 end)
 end)
@@ -52,7 +52,7 @@ local canInstall, lateInstalls = false, 0
 local late = {id = 'LateFrames', label = 'Late Frames', targets = {'Foo'}, skin = T.S}
 ns.skinCatalog[#ns.skinCatalog + 1] = late
 ns.skinCatalogByID.LateFrames = late
-ns.RegisterSkinDefinition('LateFrames', function()
+ns.DefineSkin('LateFrames', function()
     ns.RegisterModule('LateFrames', 'Late Frames', function() return canInstall end,
         function() lateInstalls = lateInstalls + 1 end)
 end)
@@ -112,7 +112,7 @@ local heldRuns = 0
 ns.skinCatalog[#ns.skinCatalog + 1] = {id = 'Held', label = 'Held Addon', targets = {'Foo'}, skin = T.S}
 ns.skinCatalogByID.Held = ns.skinCatalog[#ns.skinCatalog]
 InCombatLockdown = function() return true end
-ns.RegisterSkinDefinition('Held', function() heldRuns = heldRuns + 1 end)
+ns.DefineSkin('Held', function() heldRuns = heldRuns + 1 end)
 assert(heldRuns == 0, 'a skin loaded in combat')
 InCombatLockdown = function() return false end
 loads = 0; T.Fire('PLAYER_REGEN_ENABLED')
@@ -131,4 +131,16 @@ assert(ns.IsEnabled() and ns.Status(entry) == 'active' and not said('still enabl
 assert(not (EUIAdditionalSkinningDB.skins and EUIAdditionalSkinningDB.skins.Auctionator == false)
     and EUIAdditionalSkinningDB.imported == nil, 'old settings imported')
 T.loaded.OtherSkins = nil
+-- The panel colour: EllesmereUI's when plain, the caller's fallback when missing or secret.
+assert(select('#', ns.PanelColor(nil, 1, 2, 3)) == 4 and ns.PanelColor(nil, 1, 2, 3) == 1, 'no fallback without a facade')
+local panelFacade = {GetPanelColor = function() return 0.1, 0.2, 0.3, 0.9 end}
+local pr, pg, pb, pa = ns.PanelColor(panelFacade, 1, 1, 1)
+assert(pr == 0.1 and pg == 0.2 and pb == 0.3 and pa == 0.9, 'panel colour not read')
+local secret = {}
+issecretvalue = function(v) return v == secret end
+panelFacade.GetPanelColor = function() return 0.1, secret, 0.3, 1 end
+assert(ns.PanelColor(panelFacade, 1, 1, 1) == 1, 'a secret panel colour was used')
+panelFacade.GetPanelColor = function() return 0.1, 0.2, 0.3, secret end
+assert(select(4, ns.PanelColor(panelFacade)) == nil, 'a secret panel alpha was returned')
+issecretvalue = nil
 print('PASS: TOC order and versions, lazy activation, EUI toggles for enabled targets, GUID enable state, single install, per-skin switch, slash commands, no old-addon guard or import, combat-end pass only after a deferral')

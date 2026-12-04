@@ -43,7 +43,7 @@ python -c "import lupa.lua51 as l; r = l.LuaRuntime(); r.execute(\"table.unpack 
 | `tests/support.lua` | Shared fakes | WoW API, frames, the recording EUI facade, load/install helpers |
 | `tests/<addon>_spec.lua` | Skin spec | One skin's behaviour on a mirror of the target's frames |
 | `tests/skin_spec.lua` | Framework | `ns.Skin`: roots and modes, passes, combat, visibility, events, gates, `ace` |
-| `tests/helpers_spec.lua` | Helpers | Every `Helpers.lua` building block |
+| `tests/helpers_spec.lua` | Helpers | Every `Engine/Helpers.lua` building block |
 | `tests/widgets_spec.lua` | Scanner | `H.Scan` scroll scoping, discovery, exclusions, fades |
 | `tests/settings_spec.lua` | Settings | Declarative registration, defaults, validation, per-skin isolation, legacy compatibility and reset |
 | `tests/deadlybossmods_spec.lua` | Skin spec | Unified both/left/right/no-icon geometry, dividers, pooled reuse, style transitions, native-edge suppression, disabled and protected paths |

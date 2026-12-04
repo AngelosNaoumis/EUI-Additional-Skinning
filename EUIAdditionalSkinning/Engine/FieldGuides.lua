@@ -25,19 +25,32 @@ local function RestyleLines(id)
     end
 end
 
+-- One screen pixel in the button's units, never less: a plain 1 can be under a pixel at
+-- EllesmereUI's pixel-perfect scale and round away on some buttons.
+local function OnePixel(button)
+    local scale = button.GetEffectiveScale and button:GetEffectiveScale()
+    if PixelUtil and type(PixelUtil.GetNearestPixelSize) == "function" and ns.PlainNumber(scale) then
+        return PixelUtil.GetNearestPixelSize(1, scale, 1)
+    end
+    return 1
+end
+
 local function EnsureLines(button, id)
     local set = lines[button]
     if not set then
         set = {id = id}
+        local px = OnePixel(button)
         -- 1px black lines on the button's own edges, as on GearQuest's buttons.
         for i = 1, 4 do
             set[i] = button:CreateTexture(nil, "BORDER", nil, 7)
             set[i]:SetColorTexture(0, 0, 0, 1)
+            if set[i].SetSnapToPixelGrid then set[i]:SetSnapToPixelGrid(true) end
+            if set[i].SetTexelSnappingBias then set[i]:SetTexelSnappingBias(0) end
         end
-        set[1]:SetPoint("TOPLEFT"); set[1]:SetPoint("TOPRIGHT"); set[1]:SetHeight(1)
-        set[2]:SetPoint("BOTTOMLEFT"); set[2]:SetPoint("BOTTOMRIGHT"); set[2]:SetHeight(1)
-        set[3]:SetPoint("TOPLEFT"); set[3]:SetPoint("BOTTOMLEFT"); set[3]:SetWidth(1)
-        set[4]:SetPoint("TOPRIGHT"); set[4]:SetPoint("BOTTOMRIGHT"); set[4]:SetWidth(1)
+        set[1]:SetPoint("TOPLEFT"); set[1]:SetPoint("TOPRIGHT"); set[1]:SetHeight(px)
+        set[2]:SetPoint("BOTTOMLEFT"); set[2]:SetPoint("BOTTOMRIGHT"); set[2]:SetHeight(px)
+        set[3]:SetPoint("TOPLEFT"); set[3]:SetPoint("BOTTOMLEFT"); set[3]:SetWidth(px)
+        set[4]:SetPoint("TOPRIGHT"); set[4]:SetPoint("BOTTOMRIGHT"); set[4]:SetWidth(px)
         lines[button] = set
     end
     ShowLines(set)

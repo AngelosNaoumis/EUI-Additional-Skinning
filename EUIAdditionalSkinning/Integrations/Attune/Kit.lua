@@ -331,23 +331,6 @@ local function IsMenuStyle()
         and ns.S and type(ns.S.Button) == "function"
 end
 
-local function SetFFDVisible(b, show)
-    local E = _G.EllesmereUI
-    local bs = E and E._ModuleNS and E._ModuleNS.EllesmereUIBlizzardSkin
-    local ws = bs and bs.WSkin
-    local data = ws and ws.GetFFD and ws.GetFFD(b)
-    if not data then return end
-    if data.hover then data.hover:SetAlpha(show and 1 or 0) end
-    if data.bg then data.bg:SetAlpha(show and 1 or 0) end
-    if data.btnBorder then
-        if show and data.btnBorder.Show then data.btnBorder:Show()
-        elseif not show and data.btnBorder.Hide then data.btnBorder:Hide() end
-    end
-    local pp = E and (E.PanelPP or E.PP)
-    if show and pp and pp.ShowBorder then pp.ShowBorder(b)
-    elseif not show and pp and pp.HideBorder then pp.HideBorder(b) end
-end
-
 local function PaintButton(b, T)
     if IsMenuStyle() then
         if b.fnBox then
@@ -359,12 +342,12 @@ local function PaintButton(b, T)
             b.fnMenuStyled = true
             ns.S.Button(b)
         else
-            SetFFDVisible(b, true)
+            root.SetNativeButtonPartsShown(b, true)
         end
         Paint(b.label, T.text, b:IsEnabled() and 1 or 0.45)
         return
     end
-    if b.fnMenuStyled then SetFFDVisible(b, false) end
+    if b.fnMenuStyled then root.SetNativeButtonPartsShown(b, false) end
     if b.hl then b.hl:SetAlpha(1) end
     local v = VARIANTS[b.variant] or VARIANTS.normal
     Box(b, T, v.bg, v.edge, v.bg == "control" and "button" or nil)

@@ -68,15 +68,15 @@ with its eight art files in `Media/GearQuest`. Their helpers (`UI/Skin.lua`,
 
 ## Performance
 
-These two timers are in their code, ported as they are. Each carries a `lint-allow: polling` tag:
+No polling: BeautifulSkins' two timers (a pass every 0.5 s while the window is shown, and a popup
+search every 2 s for a minute) are not ported. A pass is queued instead by:
 
-- While the window is shown, a pass is queued every 0.5 s. GearQuest rebuilds tabs and pages from
-  local functions that no hook can reach. The timer stops when the window hides.
-- The popups are looked for every 2 s, 30 times (one minute after login), because they are created
-  on first use.
+- post-hooks on GearQuest's building and refreshing methods (see Frame map);
+- `OnShow` of the window, its panels and the popups. Each pass hooks any popup that GearQuest has
+  created since, once (`HookPopups`).
 
-A pass is delayed 0.1 s and coalesced. Every object is skinned once (`Skin.done`), so a pass over
-an unchanged window only walks it. Fonts are compared by signature before writing. The tracker's
+A pass is a one-off `C_Timer.After(0.05)`, coalesced while one is queued. Every object is skinned
+once (`Skin.done`), so a pass over an unchanged window only walks it. Fonts are compared by signature before writing. The tracker's
 two textures are created once.
 
 ## The arrow

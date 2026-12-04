@@ -51,5 +51,4 @@ local function DefineSkin()
     end)
 end
 
-local register = ns.DefineSkin or ns.RegisterSkinDefinition
-if register then register("Attune", DefineSkin) else DefineSkin() end
+ns.DefineSkin("Attune", DefineSkin)

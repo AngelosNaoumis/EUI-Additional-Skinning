@@ -895,13 +895,7 @@ end, function(S, module)
             module.refresh(); Flush()
         end
     end
-    if ns.OnEvent then
-        ns.OnEvent("PLAYER_REGEN_ENABLED", ResumeFactories) -- lint-allow: combat by Angelos: resume cached factory results
-    else
-        local frame = CreateFrame("Frame")
-        frame:RegisterEvent("PLAYER_REGEN_ENABLED") -- lint-allow: combat by Angelos: isolated adapter fixtures
-        frame:SetScript("OnEvent", ResumeFactories) -- lint-allow: setscript by Angelos: private event frame
-    end
+    ns.OnEvent("PLAYER_REGEN_ENABLED", ResumeFactories) -- lint-allow: combat by Angelos: resume cached factory results
     if S.OnLooksChanged then S.OnLooksChanged(function()
         if not Ready() then return end
         for _, d in pairs(fonts) do d.paint() end
@@ -929,5 +923,4 @@ end, function(S, module)
     AuctionHouse(S, module, A)
 end)
 end
-local register = ns.DefineSkin or ns.RegisterSkinDefinition
-if register then register("OneForAll", DefineSkin) else DefineSkin() end
+ns.DefineSkin("OneForAll", DefineSkin)
