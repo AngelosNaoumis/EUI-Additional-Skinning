@@ -5,7 +5,7 @@ Forever, Hunter's Field Guide, OneForAll, What's Training? and Naowh Forever, in
 **runtime cost is the first priority**.
 
 **Layout:** the repository's `EUIAdditionalSkinning/` folder is the addon, exactly what WoW loads
-(the TOC, its Lua files, the `.tga` art in `Media/` that the code loads, and `LICENSE`, a copy of
+(the TOC, its Lua files, the `.tga` art in `Media/` that the code loads or the TOC names as its icon, and `LICENSE`, a copy of
 the root one; `scripts/package.py` refuses anything else). Lua paths in the docs (`Core/Core.lua`, `Skins/<Addon>.lua`) are relative to it. Docs, `tests/`,
 `benchmarks/` and `scripts/` stay outside it; run every command from the repository root. Locally,
 `Interface/AddOns/EUIAdditionalSkinning` is a junction to that folder.

@@ -2,6 +2,7 @@
 ## Title: EUI Additional Skinning
 ## Notes: EllesmereUI skins for supported addons including BattlegroundEnemiesFixed, DBM timers, GearQuest Forever and Naowh Forever.
 ## Author: AngelosNaoumis
+## IconTexture: Interface\AddOns\EUIAdditionalSkinning\Media\Icon
 ## X-License: MIT
 ## Version: 2.3.2
 ## Dependencies: EllesmereUI

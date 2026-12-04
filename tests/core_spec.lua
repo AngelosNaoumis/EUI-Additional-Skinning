@@ -16,6 +16,9 @@ assert(not toc:find('## Dependencies:[^\n]*EllesmereUIBlizzardSkin'), 'Ellesmere
 -- A test skin whose factory counts its runs.
 local ns = T.Load()
 assert(toc:match('## Version: (%S+)') == ns.VERSION, 'TOC and Core versions differ')
+-- The AddOns list icon: a TGA in this addon's Media folder.
+local icon = toc:match('## IconTexture: Interface\\AddOns\\EUIAdditionalSkinning\\(Media\\[%w\\]+)')
+assert(icon and io.open(T.DIR .. icon:gsub('\\', '/') .. '.tga'), 'TOC icon missing, or not a TGA in Media')
 local factoryRuns, installs = 0, 0
 ns.skinCatalog[#ns.skinCatalog + 1] = {id = 'Foo', label = 'Foo Addon', targets = {'Foo'}}
 ns.skinCatalogByID.Foo = ns.skinCatalog[#ns.skinCatalog]

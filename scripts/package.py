@@ -31,8 +31,11 @@ subprocess.run([sys.executable, 'tests/run.py'], cwd=root, check=True)
 
 # The player payload: the TOC, the files it loads, the art the code loads by path, and the licence.
 media = sorted(p.relative_to(addon).as_posix() for p in (addon / 'Media').rglob('*.tga'))
+code = ''.join((addon / p).read_text() for p in loaded)
 for path in media:
-    assert f'"{path.split("/")[-1][:-4]}"' in ''.join((addon / p).read_text() for p in loaded), f'Unused art: {path}'
+    # Code loads art by its quoted name; the TOC names its icon by path.
+    in_toc = 'Media\\' + path[len('Media/'):-4].replace('/', '\\') in toc
+    assert f'"{path.split("/")[-1][:-4]}"' in code or in_toc, f'Unused art: {path}'
 files = [f'{NAME}.toc', *loaded, *media, 'LICENSE']
 assert (addon / 'LICENSE').read_bytes() == (root / 'LICENSE').read_bytes(), 'EUIAdditionalSkinning/LICENSE differs from LICENSE'
 present = {p.relative_to(addon).as_posix() for p in addon.rglob('*') if p.is_file()}
