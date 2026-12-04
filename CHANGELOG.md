@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.4.0 - 2026-12-04
+
 - The addon has its own icon in the AddOns list (`Media/Icon.tga`), and the same logo and a
   CurseForge description are kept in `curseforge/`.
 - Architecture & Engine refactor:
