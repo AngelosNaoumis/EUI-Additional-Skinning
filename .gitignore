@@ -1,6 +1,3 @@
 dist/
 __pycache__/
 *.zip
-
-# Gilroy is a commercial font (all rights reserved): kept locally, never committed.
-EUIAdditionalSkinning/Media/Fonts/Gilroy-*.ttf

@@ -85,3 +85,4 @@ Licensed under **GPL-2.0** ([LICENSE](LICENSE); earlier MIT-licensed portions ke
 
 - **EllesmereUI** provides the look and public skinning API; **Naowh Forever** is by Naowh.
 - **GearQuest Forever** (`Integrations/GearQuest/*`, `Media/GearQuest`) and **Attune** (`Integrations/Attune/*`) include ports from **BeautifulSkins** by HeartOfD2 (MIT).
+- **Gilroy** Medium and SemiBold (`Media/Fonts/Gilroy-*.ttf`) by Radomir Tinkov are a commercial font, bundled under the author's own licence. They are not covered by the GPL: don't reuse them outside this addon.
