@@ -136,28 +136,33 @@ local nextRow = T.Frame('Button', nextFrame); nextRow.text = T.FontString(nextRo
 T.Texture(nextRow, 'HIGHLIGHT')
 nextFrame.rows = {nextRow}
 
--- Native EUI window border (AtlasBorder) mock matching Borders.lua's WSkin probe.
+-- Native EUI window border created by public S.Shell and tracked via WSkin.FFD.
 local borderFrame
 local FFD = {}
+local baseShell = T.S.Shell
+T.S.Shell = function(host, opts)
+    baseShell(host, opts)
+    if not FFD[host] then
+        borderFrame = T.Frame('Frame', host)
+        FFD[host] = {atlasBorderFrame = borderFrame}
+        FFD[borderFrame] = {windowBorderBody = host}
+    end
+end
 EllesmereUI._ModuleNS = {
     EllesmereUIBlizzardSkin = {
         WSkin = {
             FFD = FFD,
             GetFFD = function(f) return FFD[f] end,
             RegisterWindowBorder = function() end,
-            AtlasBorder = function(host)
-                borderFrame = T.Frame('Frame', host)
-                FFD[host] = {atlasBorderFrame = borderFrame}
-                FFD[borderFrame] = {windowBorderBody = host}
-            end,
         },
     },
 }
 
 -- Combat defers install until PLAYER_REGEN_ENABLED.
 T.combat = true
-T.Install('Attune')
-assert(not T.Module('Attune').active, 'installed in combat')
+-- In combat the factory itself waits, so there is no module yet (T.Install's lookup fails).
+assert(not pcall(T.Install, 'Attune'), 'skin factory ran in combat')
+for _, module in ipairs(ns.modules) do assert(module.id ~= 'Attune' or not module.active, 'installed in combat') end
 T.combat = false
 T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
 assert(T.Module('Attune').active, 'did not install after combat')
@@ -170,13 +175,13 @@ assert(P.Modules.IsActive('nextWindow'), 'nextWindow module not active')
 
 local W = P.Skin.Window()
 assert(W and W.back and W.header and W.seg and W.survey, 'window chrome not built')
-assert(W.borderHost == borderFrame and ns.OwnFrames[borderFrame], 'native AtlasBorder not attached and tracked')
-assert(not W.back.fnBox.edges[1]:IsShown(), '1px edge should stay hidden when native AtlasBorder is active')
+assert(W.borderHost == borderFrame and ns.OwnFrames[borderFrame], 'native S.Shell window border not attached and tracked')
+assert(not W.back.fnBox.edges[1]:IsShown(), '1px edge should stay hidden when native S.Shell border is active')
 assert(not chrome:IsShown(), 'bronze chrome not hidden')
 assert(guildBtn.alpha == 0 and surveyBtn.alpha == 0, 'original bottom buttons not concealed')
 
 -- Button style: gamemenu delegates Kit.Button to EUI S.Button and toggles back cleanly.
-assert(not W.survey.skin, 'default button style should use flat Kit.Button')
+assert(not W.survey.skin.Button, 'default button style should use flat Kit.Button')
 EUIAdditionalSkinningDB.buttonStyles = {Attune = 'gamemenu'}
 ns.RefreshButtonStyle('Attune')
 assert(W.survey.skin and W.survey.skin.Button, 'gamemenu style did not invoke S.Button')
@@ -196,7 +201,9 @@ assert(gs.decos[node1] and gs.decos[node1]:IsShown(), 'node decoration not shown
 assert(gs.orDecos[or1] and gs.orDecos[or1]:IsShown(), 'OR pill not shown')
 assert(gs.side and gs.side:IsShown(), 'side box not styled')
 assert(gs.head and gs.head.clip:IsShown(), 'chain header not shown')
-assert(nextFrame.rows[1] and P.Skin.IsMine(nextFrame.rows[1].regions[2]), 'Next window row wash missing')
+local wash
+for _, region in ipairs(nextRow.regions) do if region.layer == 'HIGHLIGHT' and P.Skin.IsMine(region) then wash = region end end
+assert(wash and nextRow.regions[2].alpha == 0, 'Next window row wash missing, or the native highlight still shown')
 
 -- Live EUI accent change repaints without error.
 T.accent = {0.9, 0.2, 0.3}

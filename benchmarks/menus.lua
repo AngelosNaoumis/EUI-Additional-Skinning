@@ -31,7 +31,7 @@ ToggleDropDownMenu = function() end
 UIDropDownMenu_AddButton = function() end
 
 local ns = {IsEnabled = function() return true end}
-assert(loadfile(root .. '/Menus.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile(root .. '/Engine/Menus.lua'))('EUIAdditionalSkinning', ns)
 local function Workload()
     reads = 0
     local started = os.clock()

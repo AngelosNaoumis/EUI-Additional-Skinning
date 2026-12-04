@@ -46,12 +46,30 @@ assert(ns.SetConfiguredBorderColor(first) and colours[first][1] == 0 and colours
 local seam = T.Frame('Frame')
 assert(ns.ApplyConfiguredDividerV(seam))
 local divider = seam.regions[1]
+assert(divider:GetDrawLayer() == 'ARTWORK', 'divider texture did not use lower ARTWORK draw layer')
+local borderHost = T.Frame('Frame')
+borderHost:SetFrameLevel(2)
+borderHost:SetFrameStrata('MEDIUM')
+assert(ns.ApplyConfiguredBorder(borderHost))
+local divHost = T.Frame('Frame', borderHost)
+divHost:SetFrameStrata('HIGH')
+ns.PlaceBelowBorder(divHost, borderHost, 4)
+assert(divHost:GetFrameStrata() == 'MEDIUM' and divHost:GetFrameLevel() < borderHost:GetFrameLevel()
+    and divHost:GetFrameLevel() < EllesmereUI._bdBorderData[borderHost]:GetFrameLevel(),
+    'PlaceBelowBorder did not keep divider strictly below border strata and level')
+assert(ns.ApplyConfiguredDividerH(divHost))
+assert(ns.SetConfiguredBorderColor(divHost, 0.9, 0.2, 0.1, 1) and divHost.regions[1].color[1] == 0.9,
+    'SetConfiguredBorderColor did not tint a divider host')
+assert(ns.SetConfiguredBorderColor(divHost) and divHost.regions[1].color[1] == style.r,
+    'SetConfiguredBorderColor did not restore divider color to configured style')
 local hideCalls = {}
 EllesmereUI.HideBorderStyle = function(frame) hideCalls[frame] = true end
 style.r, style.g, style.b = 0.3, 0.6, 0.9
 ns.RefreshConfiguredBorders()
 assert(applied[first] == 3 and applied[second] == 2 and divider.color[1] == 0.3
     and divider.color[2] == 0.6, 'existing shared outlines or seams kept the old color')
+assert(divHost.regions[1].color[1] == 0.3 and divHost.regions[1].color[2] == 0.6,
+    'refreshing border color did not clear highlight or update horizontal divider color')
 style.size = 0
 ns.RefreshConfiguredBorders()
 assert(hideCalls[first] and hideCalls[second] and not divider:IsVisible(), 'clearing a style left old decorations')
@@ -59,8 +77,28 @@ style.size = 2
 ns.RefreshConfiguredBorders()
 assert(applied[first] == 4 and #seam.regions == 1 and divider:IsVisible(), 'restoring a style lost its existing layers')
 
+assert(ns.BorderMode() == 'blizzWin' and ns.HudBorderMode() == 'blizzWin'
+    and ns.ResolvedBorderMode('DeadlyBossMods') == 'blizzWin'
+    and ns.ResolvedBorderMode('NaowhForever') == 'blizzWin',
+    'default border mode did not resolve to EllesmereUI Windows')
+EUIAdditionalSkinningDB.borders = {mode = 'actionbars'}
+assert(ns.BorderMode() == 'blizzWin' and ns.ResolvedBorderMode('OneForAll') == 'blizzWin',
+    'legacy actionbars mode did not resolve to EllesmereUI Windows')
+ns.SetSkinBorderMode(nil, 'manual')
+assert(ns.BorderMode() == 'manual' and ns.HudBorderMode() == 'manual'
+    and ns.ResolvedBorderMode('OneForAll') == 'manual',
+    'global manual mode did not propagate to inheriting skins')
+ns.SetSkinBorderMode('OneForAll', 'blizzWin')
+assert(ns.SkinBorderSetting('OneForAll') == 'blizzWin' and ns.ResolvedBorderMode('OneForAll') == 'blizzWin'
+    and ns.ResolvedBorderMode('BugSack') == 'manual',
+    'per-skin override did not isolate from global default')
+ns.ResetSkinBorderConfig('OneForAll')
+assert(ns.SkinBorderSetting('OneForAll') == 'default' and ns.ResolvedBorderMode('OneForAll') == 'manual',
+    'resetting per-skin border did not return to global default inheritance')
+ns.SetSkinBorderMode(nil, 'blizzWin')
+
 ns.Naowh = nil
 local third = T.Frame('Frame')
 assert(ns.ApplyConfiguredBorder(third) and applied[third] == 1,
     'shared border lifecycle required the public Naowh integration namespace')
-print('PASS: configured border ownership, colour and lifecycle are independent from Naowh Forever')
+print('PASS: configured border ownership, inheritance, colour and lifecycle are independent from Naowh Forever')

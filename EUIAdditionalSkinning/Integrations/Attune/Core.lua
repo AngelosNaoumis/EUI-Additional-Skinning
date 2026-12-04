@@ -98,7 +98,6 @@ function Modules.Register(id, def)
     def.requires = def.requires or {}
     def.status = "registered"
     def.errors = 0
-    def.time = { at = nil, burst = 0, calls = 0, max = 0, total = 0 }
     Modules.byId[id] = def
     Modules.order[#Modules.order + 1] = def
     return def
@@ -126,67 +125,16 @@ function Modules.Fail(id, err)
     end
 end
 
-local frameTime = { at = nil, ms = 0, max = 0 }
-local running = {}
-
-local function Clock()
-    return type(debugprofilestop) == "function" and debugprofilestop() or nil
-end
-
-local function FrameStamp()
-    return type(GetTime) == "function" and GetTime() or 0
-end
-
-local function Account(def, ms)
-    local t, stamp = def.time, FrameStamp()
-    if t.at ~= stamp then t.at, t.burst, t.calls = stamp, 0, 0 end
-    t.burst, t.calls, t.total = t.burst + ms, t.calls + 1, t.total + ms
-    if t.burst > t.max then t.max, t.maxCalls = t.burst, t.calls end
-    if frameTime.at ~= stamp then frameTime.at, frameTime.ms = stamp, 0 end
-    frameTime.ms = frameTime.ms + ms
-    if frameTime.ms > frameTime.max then frameTime.max = frameTime.ms end
-end
-
-local function Timed(def, fn, ...)
-    local outer = running[#running]
-    if outer and outer.def == def then return pcall(fn, ...) end
-    local entry = { def = def, child = 0 }
-    running[#running + 1] = entry
-    local start = Clock()
-    local ok, err = pcall(fn, ...)
-    local stop = Clock()
-    running[#running] = nil
-    if start and stop then
-        Account(def, (stop - start) - entry.child)
-        if outer then outer.child = outer.child + (stop - start) end
-    end
-    return ok, err
-end
-
 function Modules.Run(id, handler, ...)
     if not P.IsLive() or not Modules.IsActive(id) then return end
-    local ok, err = Timed(Modules.byId[id], handler, ...)
+    local ok, err = pcall(handler, ...)
     if not ok then Modules.Fail(id, err) end
-end
-
-function Modules.Timing()
-    local list = {}
-    for _, def in ipairs(Modules.order) do
-        local t = def.time
-        if t.at ~= nil then
-            list[#list + 1] = {
-                id = def.id, burst = t.burst, calls = t.calls,
-                max = t.max, maxCalls = t.maxCalls or 0, total = t.total,
-            }
-        end
-    end
-    return { modules = list, frame = frameTime.ms, frameMax = frameTime.max }
 end
 
 local function Enable(def)
     def.status = "active"
     if not def.Enable then return end
-    local ok, err = Timed(def, def.Enable)
+    local ok, err = pcall(def.Enable)
     if not ok then
         Modules.Fail(def.id, err)
         def.status = "failed"

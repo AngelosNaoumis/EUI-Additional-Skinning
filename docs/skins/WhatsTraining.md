@@ -56,7 +56,7 @@ Hooks only: two `Refresh` methods and three launchers. No scan outside its own f
 
 ## Known limits
 
-- Runs on `Scoped.lua`/`Menus.lua` and the shared helpers.
+- Runs on unified `Engine/Skin.lua` (`autoControls = true`) / `Engine/Menus.lua` and the shared helpers.
 - Mock specs check the behaviour listed in the spec header; the look itself needs an in-game check.
 
 ## History

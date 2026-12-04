@@ -1,12 +1,11 @@
 # GearQuest Forever
 
-`Skins/GearQuestForever.lua`, `GearQuest/Kit.lua`, `GearQuest/Arrow.lua`, `Media/GearQuest/*.tga` · tests: `gearquestforever_spec`, `gearquestforever_hud_spec`
+`Skins/GearQuestForever.lua`, `Integrations/GearQuest/Kit.lua`, `Integrations/GearQuest/Arrow.lua`, `Media/GearQuest/*.tga` · tests: `gearquestforever_spec`, `gearquestforever_hud_spec`
 
 A port of BeautifulSkins_Extras' GearQuest skin (MIT, Copyright (c) 2026 HeartOfD2; the notice is
-in `GearQuest/Kit.lua`). Their modules `GearQuestWindow.lua` and `GearQuestTracker.lua` are copied
-as they are. Their arrow (`UI/Arrow.lua`, `Modules/GearQuestArrow.lua`) is in `GearQuest/Arrow.lua`,
+in `Integrations/GearQuest/Kit.lua`). Their modules `GearQuestWindow.lua` and `GearQuestTracker.lua` are adapted here without polling tickers. Their arrow (`UI/Arrow.lua`, `Modules/GearQuestArrow.lua`) is in `Integrations/GearQuest/Arrow.lua`,
 with its eight art files in `Media/GearQuest`. Their helpers (`UI/Skin.lua`,
-`UI/Theme.lua`, `UI/TrackerStyle.lua`) are in `GearQuest/Kit.lua`, with these changes:
+`UI/Theme.lua`, `UI/TrackerStyle.lua`) are in `Integrations/GearQuest/Kit.lua`, with these changes:
 
 - Buttons are theirs: a flat fill and four 1px black lines on the button's own edges, where
   GearQuest's own edge lines also sit. EllesmereUI's button draws its own pixel-perfect border,
@@ -14,8 +13,7 @@ with its eight art files in `Media/GearQuest`. Their helpers (`UI/Skin.lua`,
   (`S.Button`). The style is read once: changing it offers a reload.
 - Check boxes, close buttons, scroll bars and edit boxes go through our EllesmereUI facade
   (`S.Checkbox`, `S.CloseButton`, `H.ScrollBar`, `S.EditBox`).
-- The window gets EllesmereUI's window border (`WSkin.AtlasBorder`, as the EUI window shell draws
-  it) in place of their 1px black window edge. The border frame is ours and is not walked.
+- The window gets EllesmereUI's window border via `WSkin.AtlasBorder` when available (with a child border host `S.Shell` fallback) in place of their 1px black window edge, preserving `Skin.Flat`'s dark panel background and GearQuest's own `gqLogScene` class backdrop art. The border frame is ours and is not walked.
 - The side tabs (our addition): GearQuest puts its tab rail (`frame.sideTabRail`) on `UIParent` at
   the window's strata, 8px over the window. After each `Log:LayoutSideTabs` the rail moves 3px
   right and one strata under the window (`DIALOG` to `HIGH`). After `Log:ReleaseMouseForGameUI`,

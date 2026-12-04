@@ -7,8 +7,6 @@ local function Owned(tab)
     local name = tab and tab.GetName and tab:GetName()
     for _, value in ipairs(tabNames) do if name == value then return true end end
 end
-local overlayLabels = setmetatable({}, {__mode = "k"})
-local THREE_SLICE = {"Left", "Center", "Right", "Middle", "LeftDisabled", "CenterDisabled", "RightDisabled"}
 local function StyleText(C, text, shade)
     if not (text and text.GetObjectType and text:GetObjectType() == "FontString") then return end
     C.H.Font(text, shade, shade, shade)
@@ -17,31 +15,7 @@ local function StyleText(C, text, shade)
     if text.SetDrawLayer then text:SetDrawLayer("OVERLAY", 7) end
     if text.SetAlpha then text:SetAlpha(1) end
 end
-local function SyncOverlayLabel(C, button, source, shade)
-    local fs = overlayLabels[button]
-    if not fs and button.CreateFontString then
-        local host = CreateFrame("Frame", nil, button)
-        if ns.OwnFrames then ns.OwnFrames[host] = true end
-        host:SetAllPoints(button)
-        if button.GetFrameLevel and host.SetFrameLevel then
-            host:SetFrameLevel((button:GetFrameLevel() or 1) + 4)
-        end
-        fs = host:CreateFontString(nil, "OVERLAY", nil, 7)
-        if fs.SetFont and STANDARD_TEXT_FONT then fs:SetFont(STANDARD_TEXT_FONT, 12, "") end
-        fs:SetPoint("LEFT", host, "LEFT", 8, 0)
-        fs:SetPoint("RIGHT", host, "RIGHT", -8, 0)
-        if fs.SetJustifyH then fs:SetJustifyH("CENTER") end
-        overlayLabels[button] = fs
-    end
-    if not fs then return end
-    StyleText(C, fs, shade)
-    local text = (source and source.GetText and source:GetText())
-        or (button.GetText and button:GetText()) or ""
-    fs:SetText(text)
-    if fs.SetTextColor then fs:SetTextColor(shade, shade, shade, 1) end
-    if source and source.SetAlpha then source:SetAlpha(0) end
-end
-local function Label(C, button, useOverlay)
+local function Label(C, button)
     local enabled = not button.IsEnabled or button:IsEnabled()
     if issecretvalue and issecretvalue(enabled) then enabled = true end
     local shade = enabled and 1 or 0.65
@@ -49,7 +23,6 @@ local function Label(C, button, useOverlay)
     StyleText(C, fs, shade)
     if button.Text and button.Text ~= fs then StyleText(C, button.Text, shade) end
     if button.text and button.text ~= fs and button.text ~= button.Text then StyleText(C, button.text, shade) end
-    if useOverlay then SyncOverlayLabel(C, button, fs or button.Text or button.text, shade) end
 end
 local function LabelWidth(button, minimum, pad)
     local text = button.GetFontString and button:GetFontString() or button.Text or button.text
@@ -57,8 +30,9 @@ local function LabelWidth(button, minimum, pad)
     if type(width) ~= "number" or (issecretvalue and issecretvalue(width)) then return minimum end
     return math.max(minimum, math.ceil(width + pad))
 end
-ns.RegisterScopedSkin("BugSack", "BugSack", {
-    softBorders = true, immediateShow = true,
+ns.Skin("BugSack", {
+    label = "BugSack",
+    autoControls = true, softBorders = true, immediateShow = true,
     available = function() return _G.BugSack ~= nil end,
     roots = function() return ns.SkinRoots({"BugSackFrame"}, {bottomBar = 76}) end,
     hooks = function(C, refresh)
@@ -114,16 +88,13 @@ ns.RegisterScopedSkin("BugSack", "BugSack", {
                 -- Keep translated labels and native click/shift-click actions.
                 H.Action(f, {"Text", "text"})
                 if f.NineSlice then S.FadeNineSlice(f.NineSlice) end
-                for _, key in ipairs(THREE_SLICE) do
-                    if f[key] then H.Fade(f[key]) end
-                end
                 for _, getter in ipairs({"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}) do
                     local texture = f[getter] and f[getter](f)
                     if texture then H.Fade(texture) end
                 end
-                Label(C, f, true)
+                Label(C, f)
                 if H.Once(f, "labelState") then
-                    local function Repaint() Label(C, f, true) end
+                    local function Repaint() Label(C, f) end
                     for _, ev in ipairs({"OnShow", "OnEnter", "OnLeave", "OnMouseUp", "OnEnable", "OnDisable"}) do
                         H.Script(f, ev, Repaint)
                     end

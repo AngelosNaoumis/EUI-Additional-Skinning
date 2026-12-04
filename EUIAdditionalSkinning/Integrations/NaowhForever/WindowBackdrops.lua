@@ -42,6 +42,22 @@ function NS.CreateWindowBackdrops(active, createHost)
     local function MatchWindowBorder(frame, state)
         local edge = state.edge
         if not (edge and edge.line and edge.shadow) then return end
+        local manual = A.ResolvedBorderMode and A.ResolvedBorderMode("NaowhForever") == "manual"
+        if manual and A.ApplyConfiguredBorder then
+            local host = state.manualBorderHost
+            if not host then
+                host = A.CreateLayerHost and A.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
+                if host.SetAllPoints then host:SetAllPoints(frame) end
+                A.OwnFrames[host] = true
+                state.manualBorderHost = host
+            end
+            if A.ApplyConfiguredBorder(host, "NaowhForever") then
+                edge.line:SetAlpha(0)
+                edge.shadow:SetAlpha(0)
+                state.edge = nil
+            end
+            return
+        end
         local engine = A.GetNativeWindowEngine()
         if not (engine and type(engine.AtlasBorder) == "function") then return end
         local ok = pcall(engine.AtlasBorder, frame)

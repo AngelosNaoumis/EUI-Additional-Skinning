@@ -6,18 +6,17 @@ local Config = NS.Config
 
 local function DB() return Config:Get() end
 local function M() return Config:Manual() end
-local function Changed(what) A.SettingChanged(true, what) end
--- A disabled or absent target remains configurable through its cog.
-local function Locked() end
-local function Disabled() return false end
-local function StyleLocked() end
-local function StyleDisabled() return false end
-local function CopyOn() return DB().edgeMode == "actionbars" end
--- Manual border controls: available only while Main Action Bar 1's border is not copied.
+local function Changed(what)
+    A.SettingChanged(true, what)
+    if A.InvalidateBorderStyle then A.InvalidateBorderStyle() end
+    if A.RefreshConfiguredBorders then A.RefreshConfiguredBorders("NaowhForever") end
+end
+local function IsManual()
+    local mode = DB().edgeMode
+    return mode == "manual" or mode == "solid"
+end
 local function ManualLocked()
-    local why = StyleLocked()
-    if why then return why end
-    if CopyOn() then return "Copying Main Action Bar 1's border. Turn that off to set the border here." end
+    if not IsManual() then return "Switch Border Source to Manual to customize the border here." end
 end
 local function ManualDisabled() return ManualLocked() ~= nil end
 -- Offsets and shifts exist for textured styles only (as on the action bar page).
@@ -30,18 +29,16 @@ local function TexturedDisabled() return TexturedLocked() ~= nil end
 
 local function Toggle(text, key, tooltip, get, set)
     return {type = "toggle", text = text, tooltip = tooltip,
-        disabled = Disabled, disabledTooltip = Locked, rawTooltip = true,
         getValue = get or function() return DB()[key] end,
         setValue = set or function(on) DB()[key] = on and true or false; Changed("this change") end}
 end
 local function Slider(text, key, max, tooltip)
     return {type = "slider", text = text, tooltip = tooltip, min = 0, max = max, step = 1,
-        disabled = Disabled, disabledTooltip = Locked, rawTooltip = true,
         getValue = function() return DB()[key] end,
         setValue = function(value) DB()[key] = math.floor(value + 0.5); Changed("this change") end}
 end
 local function Button(text, onClick)
-    return {type = "button", text = text, buttonText = text, disabled = Disabled, onClick = onClick}
+    return {type = "button", text = text, buttonText = text, onClick = onClick}
 end
 local function ManualCfg(cfg, textured)
     cfg.disabled = textured and TexturedDisabled or ManualDisabled
@@ -50,13 +47,13 @@ local function ManualCfg(cfg, textured)
     return cfg
 end
 
--- The style's own offsets and shifts for the manual border's size (EllesmereUI's "actionbars"
--- registry, the one the renderer passes), shown while no override is set.
+-- The style's own offsets and shifts for the manual border's size (EllesmereUI's "blizzardSkin"
+-- registry, matching EllesmereUI Windows), shown while no override is set.
 local function ShiftDefaults()
     local E = _G.EllesmereUI
     local m = M()
     if not E.GetBorderDefaults then return 0, 0 end
-    local ok, _, _, sx, sy = pcall(E.GetBorderDefaults, "actionbars", m.texture, m.thickness)
+    local ok, _, _, sx, sy = pcall(E.GetBorderDefaults, "blizzardSkin", m.texture, m.thickness)
     if not ok then return 0, 0 end
     return sx or 0, sy or 0
 end
@@ -83,7 +80,7 @@ local function PickStyle(v)
     m.texture = v
     m.offX, m.offY, m.shiftX, m.shiftY, m.px = nil, nil, nil, nil, false
     if E.GetBorderDefaultSize then
-        local ok, size = pcall(E.GetBorderDefaultSize, "actionbars", v)
+        local ok, size = pcall(E.GetBorderDefaultSize, "blizzardSkin", v)
         if ok and type(size) == "number" then size = Config.LABEL_OF_STEP[size] end
         if ok and Config.STEP_OF[size] then m.thickness = size end
     end
@@ -97,7 +94,7 @@ local function PickStyle(v)
     Changed("this border")
 end
 
--- Main Action Bar 1's border option set (EllesmereUI's Bar Appearance page), built from
+-- Manual border option set (EllesmereUI's Blizzard Skin registry), built from
 -- EllesmereUI's own border controls, which exist once its options are loaded (page build time).
 local function ManualRows()
     local E = _G.EllesmereUI
@@ -115,7 +112,7 @@ local function ManualRows()
             apply = function() Changed("this border") end})
     end
     if E.BorderOffsetRowCfgs then
-        local width, height = E.BorderOffsetRowCfgs{addonKey = "actionbars",
+        local width, height = E.BorderOffsetRowCfgs{addonKey = "blizzardSkin",
             getTex = function() return M().texture end, getStep = Step,
             getSizeKey = function() return M().thickness end, getPx = function() return M().px end,
             getX = function() return M().offX end, setX = function(v) M().offX = v end,
@@ -143,19 +140,31 @@ local function ManualRows()
     return rows
 end
 
--- Rows in pairs. A section's rows may be a function, built when the page is.
-local function CopyRow()
-    local row = Toggle("Copy Main Action Bar 1 border", "edgeMode",
-        "Draw the border of your EllesmereUI Main Action Bar 1 on Naowh Forever and the optional EllesmereUI Bags outer edges. Turn off to set the border below; those settings are kept either way.",
-        CopyOn,
-        function(on) DB().edgeMode = on and "actionbars" or "solid"; Changed("this change") end)
-    row.disabled, row.disabledTooltip = StyleDisabled, StyleLocked
-    return row
+local BORDER_SOURCE_VALUES = {
+    default = "Default",
+    blizzWin = "EllesmereUI Windows",
+    manual = "Manual",
+}
+local function SourceRow()
+    return {type = "dropdown", text = "Border Source",
+        tooltip = "Default inherits the global Default border source. Choose EllesmereUI Windows or Manual to override Naowh Forever independently.",
+        values = BORDER_SOURCE_VALUES, order = {"default", "blizzWin", "manual"},
+        getValue = function()
+            local mode = DB().edgeMode
+            if mode == "manual" or mode == "solid" then return "manual" end
+            if mode == "blizzWin" then return "blizzWin" end
+            return "default"
+        end,
+        setValue = function(value)
+            DB().edgeMode = (value == "manual" or value == "blizzWin") and value or "default"
+            if A.SetSkinBorderMode then A.SetSkinBorderMode("NaowhForever", value) end
+            Changed("this change")
+        end}
 end
 local BORDER_SECTIONS = {
     {"BORDERS", {
         Toggle("Enable custom borders", "useEdges", "EllesmereUI-style borders on Naowh Forever's elements."),
-        CopyRow(),
+        SourceRow(),
         Slider("Divider strength", "borderAlpha", Config.PERCENT, "Naowh Forever's divider and inner line strength, in percent."),
         Slider("Button-border strength", "buttonBorderAlpha", Config.PERCENT, "Naowh Forever's button border strength, in percent."),
     }},

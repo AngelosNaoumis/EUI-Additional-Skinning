@@ -116,6 +116,8 @@ local powerDivider
 for _, child in ipairs(first.Power.children) do if horizontalCalls[child] then powerDivider = child end end
 assert(powerDivider and horizontalCalls[powerDivider].top and horizontalCalls[powerDivider].calls == 1,
     'health/power divider is missing or on the wrong edge')
+assert(powerDivider:GetFrameStrata() == outer:GetFrameStrata() and powerDivider:GetFrameLevel() < outer:GetFrameLevel(),
+    'health/power divider was not kept below the unit outer border')
 
 -- Native role and raid marker surfaces receive no border or geometry changes. Castbars and their
 -- icons are equally untouched; the only static icon borders are supported aura/combat/DR surfaces.
@@ -183,16 +185,21 @@ assert(trinketHost ~= oldTrinketHost and not oldTrinketHost:IsShown()
 T.combat = true
 first.MyFocus:Show()
 assert(first.MyFocus:IsShown() and first.MyFocus:GetAlpha() == 0
-    and colours[outer][1] == 0.1 and colours[outer][2] == 0.8,
-    'focus did not recolour the existing border or native square remained opaque')
+    and colours[outer][1] == 0.1 and colours[outer][2] == 0.8
+    and colours[powerDivider][1] == 0.1 and colours[powerDivider][2] == 0.8,
+    'focus did not recolour the existing border/divider or native square remained opaque')
 first.MyTarget:Show()
 assert(first.MyTarget:IsShown() and first.MyTarget:GetAlpha() == 0
-    and colours[outer][1] == 1 and colours[outer][2] == 0.2,
+    and colours[outer][1] == 1 and colours[outer][2] == 0.2
+    and colours[powerDivider][1] == 1 and colours[powerDivider][2] == 0.2,
     'target did not take precedence or native square remained opaque')
 first.MyTarget:Hide()
-assert(colours[outer][1] == 0.1 and colours[outer][2] == 0.8, 'focus was not restored after target cleared')
+assert(colours[outer][1] == 0.1 and colours[outer][2] == 0.8
+    and colours[powerDivider][1] == 0.1 and colours[powerDivider][2] == 0.8,
+    'focus was not restored after target cleared')
 first.MyFocus:Hide()
-assert(colours[outer] == false, 'normal configured border colour was not restored')
+assert(colours[outer] == false and colours[powerDivider] == false,
+    'normal configured border and divider colours were not restored')
 first.Trinket.Icon:SetTexture('combat-trinket')
 assert(trinketHost:IsShown(), 'existing trinket border did not update immediately in combat')
 first.Trinket.Icon:SetTexture(nil)

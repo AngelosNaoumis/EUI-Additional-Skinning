@@ -259,7 +259,14 @@ end, function(S, module)
     local function Busy()
         return InCombatLockdown and InCombatLockdown()
     end
-    local panelR, panelG, panelB, panelA = 0.055, 0.055, 0.06, 0.96
+    local panelR, panelG, panelB, panelA = 0.06, 0.06, 0.06, 0.96
+    local borderR, borderG, borderB = 0.04, 0.04, 0.04
+    local function DerivedColor(offset, minVal)
+        local r = math.max(minVal or 0, math.min(1, panelR + offset))
+        local g = math.max(minVal or 0, math.min(1, panelG + offset))
+        local b = math.max(minVal or 0, math.min(1, panelB + offset))
+        return r, g, b
+    end
     local function Gradient(t, first, last)
         local r, g, b = 0.15 + panelR * 0.85, 0.15 + panelG * 0.85, 0.15 + panelB * 0.85
         t:SetColorTexture(1, 1, 1, 1)
@@ -458,8 +465,8 @@ end, function(S, module)
             local pr, pg, pb, pa = S.GetPanelColor()
             if pr and pg and pb then panelR, panelG, panelB, panelA = pr, pg, pb, pa or 0.96 end
         end
+        borderR, borderG, borderB = DerivedColor(-0.015, 0.02)
         for _, canvas in pairs(canvases) do PaintCanvas(canvas) end
-        -- Journal.lua caches this table; recolor in place without changing saved settings.
         for _, theme in pairs(journal.THEMES or {}) do
             theme.frame = {panelR * 0.5, panelG * 0.5, panelB * 0.5, panelA}
             theme.content = {panelR, panelG, panelB, panelA}
@@ -469,7 +476,7 @@ end, function(S, module)
             theme.row = {panelR + 0.02, panelG + 0.02, panelB + 0.02, 0.92}
             theme.lootRow = {panelR + 0.02, panelG + 0.02, panelB + 0.02, 0.92}
             theme.rowSelected = {r * 0.25, g * 0.25, b * 0.25, 0.95}
-            theme.border = {0.055, 0.055, 0.055, 1}
+            theme.border = {borderR, borderG, borderB, 1}
             theme.title = {r, g, b}
             theme.text = {0.9, 0.9, 0.92}
             theme.muted = {0.65, 0.65, 0.68}
@@ -667,15 +674,17 @@ end, function(S, module)
                 if f.SetBackdropBorderColor then
                     borderLocks[f] = true
                     if hover then local cr, cg, cb = S.GetAccentColor(); f:SetBackdropBorderColor(cr, cg, cb, 1)
-                    else f:SetBackdropBorderColor(0.055, 0.055, 0.055, 1) end
+                    else f:SetBackdropBorderColor(borderR, borderG, borderB, 1) end
                     borderLocks[f] = false
                 end
             end
             Border(); H.Hook(f, "SetBackdropBorderColor", Border)
-            local r, g, b = S.GetAccentColor()
             H.Font(f.title, 0.93, 0.93, 0.95)
             if f.topShade then f.topShade:SetColorTexture(0, 0, 0, 0.26) end
-            if f.innerGlow then f.innerGlow:SetColorTexture(0.2, 0.2, 0.22, 0.35) end
+            if f.innerGlow then
+                local gr, gg, gb = DerivedColor(0.14)
+                f.innerGlow:SetColorTexture(gr, gg, gb, 0.35)
+            end
             for _, text in ipairs(H.Regions(f)) do H.Font(text) end
             return true
         end

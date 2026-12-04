@@ -71,7 +71,7 @@ local function LayoutHeader()
     local options, nextWindow = A.CanOpenAttuneOptions(), A.HasNextWindow()
     h.attuneGear:SetShown(options)
     h.nextWin:SetShown(nextWindow)
-    local left = h.gear
+    local left = h.close
     if options then
         h.attuneGear:ClearAllPoints()
         h.attuneGear:SetPoint("RIGHT", left, "LEFT", -2, 0)
@@ -91,8 +91,8 @@ local function Build(parts)
 
     local hasNativeBorder = false
     local borderHost
-    local engine = root.GetNativeWindowEngine and root.GetNativeWindowEngine()
-    if engine and type(engine.AtlasBorder) == "function" and pcall(engine.AtlasBorder, host) then
+    local S = ns.S
+    if S and type(S.Shell) == "function" and pcall(S.Shell, host, {noTopBar = true}) then
         hasNativeBorder = true
         borderHost = root.NativeWindowBorder and root.NativeWindowBorder(host)
         if borderHost then root.OwnFrames[borderHost] = true end
@@ -101,7 +101,7 @@ local function Build(parts)
     w.back = Skin.Mine(CreateFrame("Frame", nil, host))
     w.back:SetAllPoints(host)
     w.back:SetFrameLevel(base + 1)
-    Bind(w.back, function(self, T) Box(self, T, "bg", not hasNativeBorder and "border" or nil) end)
+    Bind(w.back, function(self, T) Box(self, T, hasNativeBorder and nil or "bg", not hasNativeBorder and "border" or nil) end)
     w.paint[#w.paint + 1] = w.back
 
     local header = Skin.Mine(CreateFrame("Frame", nil, host))
@@ -143,8 +143,6 @@ local function Build(parts)
     header.close:SetPoint("RIGHT", header, "RIGHT", -6, 0)
     header.close:HookScript("OnEnter", function(self) self:SetColorOverride("danger") end)
     header.close:HookScript("OnLeave", function(self) self:SetColorOverride(nil) end)
-    header.gear = Kit.IconButton(header, 28, "gear", function() ns.OpenOptions() end, L["Skin options"])
-    header.gear:SetPoint("RIGHT", header.close, "LEFT", -2, 0)
     header.attuneGear = Kit.IconButton(header, 28, "gear", function() A.OpenAttuneOptions() end,
         L["Attune's own options"])
     header.nextWin = Kit.IconButton(header, 28, "bullets", function()

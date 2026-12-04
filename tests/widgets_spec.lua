@@ -1,6 +1,9 @@
 -- Scroll scoping must preserve discovery, exclusions, toggles and native redraws.
 local timers, enabled, visits, hooks, painted = {}, true, {}, 0, 0
-local ns = {IsEnabled = function() return enabled end}
+local ns = {
+    IsEnabled = function() return enabled end,
+    PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
+}
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 geterrorhandler = function() return function(e) error(e) end end
 hooksecurefunc = function(o, key, fn)
@@ -25,7 +28,7 @@ local function frame(kind)
     function f:HookScript(key, fn) self.scripts[key] = fn; hooks = hooks + 1 end
     return f
 end
-assert(loadfile('EUIAdditionalSkinning/Widgets.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile('EUIAdditionalSkinning/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
 local S = {Font = function() end, EditBox = function(f) f.skinned = true; painted = painted + 1 end}
 local module, exclude = {}, nil
 local H = ns.CreateSkinHelper(S, module)

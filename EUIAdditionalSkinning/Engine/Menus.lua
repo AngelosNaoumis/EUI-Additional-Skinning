@@ -1,5 +1,5 @@
 local ADDON, ns = ...
--- Popup and dropdown menu skinning for menus a skin has bound (ns.BindPopupOwner, ns.BindPopupList).
+-- Popup and dropdown menu skinning for menus bound via ns.BindPopupOwner / ns.BindPopupList.
 local owners = setmetatable({}, {__mode = "k"})
 local records = setmetatable({}, {__mode = "k"})
 local hooks, lookHooks, queued = {}, {}, false
@@ -9,8 +9,12 @@ local applying = false
 local menuFonts, fontSerial = {}, 0
 local modernInitializers = setmetatable({}, {__mode = "k"})
 
--- Opt-in, texture-only decoration for shared confirmation dialogs. Native
--- controls, fonts, scripts and layout stay owned by the dialog's library.
+local function NativeMenuSkinned()
+    local EUI = _G.EllesmereUI
+    return EUI and EUI._applyBlizzardConfiguredBorder ~= nil
+        and (not EllesmereUIDB or EllesmereUIDB.reskinPopupsMenus ~= false)
+end
+
 local dialogRecords = setmetatable({}, {__mode = "k"})
 function ns.StyleTextureDialog(S, module, frame, active)
     if not frame or not frame.GetObjectType then return end
@@ -33,12 +37,8 @@ function ns.StyleTextureDialog(S, module, frame, active)
     if not d then
         d = {alpha = {}, backdrops = {}, layers = {}, hovers = {}, looks = {}}
         dialogRecords[frame] = d
-        -- A shared popup must start native on every acquisition, including one
-        -- from an addon which has never opted in to this helper.
-        -- Show may be called again while already visible; OnShow alone would
-        -- miss a different addon replacing the current confirmation in place.
-        hooksecurefunc(frame, 'Show', RestoreDialog)
-        frame:HookScript('OnHide', RestoreDialog)
+        hooksecurefunc(frame, "Show", RestoreDialog)
+        frame:HookScript("OnHide", RestoreDialog)
     end
     d.S, d.module = S, module
     if S.OnLooksChanged and not d.looks[S] then
@@ -52,7 +52,7 @@ function ns.StyleTextureDialog(S, module, frame, active)
         if not host or not host.GetRegions then return end
         if (host.IsForbidden and host:IsForbidden()) or (host.IsProtected and host:IsProtected()) then return end
         for _, region in ipairs({host:GetRegions()}) do
-            if region.GetObjectType and region:GetObjectType() == 'Texture' then
+            if region.GetObjectType and region:GetObjectType() == "Texture" then
                 if d.alpha[region] == nil then d.alpha[region] = region:GetAlpha() end
                 region:SetAlpha(0)
             end
@@ -60,9 +60,11 @@ function ns.StyleTextureDialog(S, module, frame, active)
         if host.GetBackdrop and host.SetBackdrop and not d.backdrops[host] then
             local value = host:GetBackdrop()
             if value then
-                d.backdrops[host] = {value = value,
+                d.backdrops[host] = {
+                    value = value,
                     bg = host.GetBackdropColor and {host:GetBackdropColor()},
-                    edge = host.GetBackdropBorderColor and {host:GetBackdropBorderColor()}}
+                    edge = host.GetBackdropBorderColor and {host:GetBackdropBorderColor()},
+                }
                 host:SetBackdrop(nil)
             end
         end
@@ -70,28 +72,26 @@ function ns.StyleTextureDialog(S, module, frame, active)
     local function Layer(host, button)
         local layer = d.layers[host]
         if not layer then
-            layer = CreateFrame('Frame', nil, host)
+            layer = CreateFrame("Frame", nil, host)
             layer:SetAllPoints(host); layer:EnableMouse(false)
             S.Panel(layer, {noBorder = true})
             d.layers[host] = layer
             if button then
-                local hover = layer:CreateTexture(nil, 'OVERLAY')
+                local hover = layer:CreateTexture(nil, "OVERLAY")
                 d.hovers[#d.hovers + 1] = hover
                 hover:SetAllPoints(layer); hover:SetColorTexture(1, 1, 1, 0.08); hover:SetAlpha(0)
-                host:HookScript('OnEnter', function() if d.active then hover:SetAlpha(1) end end)
-                host:HookScript('OnLeave', function() hover:SetAlpha(0) end)
-                host:HookScript('OnHide', function() hover:SetAlpha(0) end)
+                host:HookScript("OnEnter", function() if d.active then hover:SetAlpha(1) end end)
+                host:HookScript("OnLeave", function() hover:SetAlpha(0) end)
+                host:HookScript("OnHide", function() hover:SetAlpha(0) end)
             end
         end
         layer:SetFrameLevel(math.max(0, host:GetFrameLevel() - 1))
         layer:SetAlpha(1)
     end
-    -- AceConfig's anonymous DialogBorderOpaqueTemplate child contains the
-    -- frame art. Never traverse buttons or their FontStrings.
     FadeArt(frame)
     for _, child in ipairs({frame:GetChildren()}) do
         if child ~= frame.accept and child ~= frame.cancel and not d.layers[child]
-            and child:GetObjectType() == 'Frame' then
+            and child:GetObjectType() == "Frame" then
             local ownLayer = false
             for _, layer in pairs(d.layers) do if child == layer then ownLayer = true; break end end
             if not ownLayer then
@@ -118,13 +118,14 @@ local function SetMenuFontObject(text, font)
         local red, green, blue, alpha = text:GetTextColor()
         text:SetFontObject(font)
         text:SetTextColor(red, green, blue, alpha)
-    else text:SetFontObject(font) end
+    else
+        text:SetFontObject(font)
+    end
 end
+
 local function Restore(f)
     local r = records[f]
     if not r or not r.active then return end
-    -- A released modern menu may already have recycled its regions. Never
-    -- restore an old acquisition's references into the next menu's controls.
     if r.modern and f.euiasMenuFill ~= r.fill then
         r.active = false; r.alpha, r.fonts, r.colors, r.objectFonts = {}, {}, {}, {}
         return
@@ -152,7 +153,9 @@ local function Restore(f)
     for text, value in pairs(r.textColors or {}) do
         local current, applied = {text:GetTextColor()}, r.appliedTextColors[text]
         if applied and current[1] == applied[1] and current[2] == applied[2]
-            and current[3] == applied[3] and current[4] == applied[4] then text:SetTextColor(unpack(value)) end
+            and current[3] == applied[3] and current[4] == applied[4] then
+            text:SetTextColor(unpack(value))
+        end
     end
     if r.layer then r.layer:SetAlpha(0) end
     if r.fill then r.fill:SetAlpha(0) end
@@ -161,6 +164,7 @@ local function Restore(f)
     for _, arrow in pairs(r.arrows or {}) do arrow:SetAlpha(0) end
     r.active = false
 end
+
 local function Hook(object, method, callback)
     if not object or type(object[method]) ~= "function" then return end
     local entry = hooks[object]
@@ -169,6 +173,7 @@ local function Hook(object, method, callback)
     hooksecurefunc(object, method, callback)
     entry[method] = object[method]
 end
+
 local function Font(r, text, S)
     if not text or not text.GetFont or not text.SetFont then return end
     if not r.fonts[text] then r.fonts[text] = {text:GetFont()} end
@@ -178,17 +183,20 @@ local function Font(r, text, S)
     if current ~= path or (currentFlags or "") ~= flags then text:SetFont(path, size or 12, flags) end
     r.appliedFonts[text] = {path, size or 12, flags}
 end
+
 local function Fade(r, object)
     if not object or not object.GetAlpha or not object.SetAlpha then return end
     if r.alpha[object] == nil then r.alpha[object] = object:GetAlpha() end
     if object:GetAlpha() ~= 0 then object:SetAlpha(0) end
 end
+
 local function Tint(r, texture, red, green, blue, alpha)
     if not texture or not texture.GetVertexColor or not texture.SetVertexColor then return end
     if not r.colors[texture] then r.colors[texture] = {texture:GetVertexColor()} end
     texture:SetVertexColor(red, green, blue, alpha)
     r.appliedColors[texture] = {red, green, blue, alpha}
 end
+
 local function Marker(r, button, native, checked, S, options)
     if not native or not native.IsShown or not button.CreateTexture then return end
     r.markers = r.markers or {}
@@ -232,6 +240,7 @@ local function Marker(r, button, native, checked, S, options)
     if not compact or marker:GetAlpha() ~= alpha then marker:SetAlpha(alpha) end
     Fade(r, native)
 end
+
 local function HeadingColor(r, text, heading, S)
     if not text or not text.GetTextColor or not text.SetTextColor then return end
     r.textColors, r.appliedTextColors = r.textColors or {}, r.appliedTextColors or {}
@@ -249,14 +258,15 @@ local function HeadingColor(r, text, heading, S)
         r.textColors[text], r.appliedTextColors[text] = nil, nil
     end
 end
+
 local function Chevron(r, button, native, owner, color)
     if not native or not native.IsShown or not button.CreateTexture then return end
     r.arrows = r.arrows or {}
     local arrow = r.arrows[native]
     if not arrow then
-        arrow = button:CreateTexture(nil, 'OVERLAY')
-        arrow:SetTexture('Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.png')
-        arrow:SetSize(10, 10); arrow:SetPoint('CENTER', native, 'CENTER')
+        arrow = button:CreateTexture(nil, "OVERLAY")
+        arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.png")
+        arrow:SetSize(10, 10); arrow:SetPoint("CENTER", native, "CENTER")
         r.arrows[native] = arrow
         r.arrowColors = r.arrowColors or {}
     end
@@ -266,14 +276,11 @@ local function Chevron(r, button, native, owner, color)
         else arrow:SetVertexColor(0.75, 0.75, 0.78, 1) end
         r.arrowColors[arrow] = tint
     end
-    -- LibDD hides its ExpandArrow BUTTON, leaving the normal texture's own
-    -- shown flag true. Our replacement belongs to the row and must follow both.
     local shown = native:IsShown() and (not owner or owner == native or not owner.IsShown or owner:IsShown())
     arrow:SetAlpha(shown and 1 or 0); Fade(r, native)
 end
+
 local function ModernFont(r, text, S)
-    -- Compositor FontStrings forbid even indexing SetFont. Apply a standalone
-    -- FontObject through the supported API instead, retaining the native size.
     if not text or not text.GetFont or not text.GetFontObject or not text.SetFontObject or not CreateFont then return end
     local _, size = text:GetFont()
     local path, flags = S.GetFont(); size, flags = size or 12, flags or ""
@@ -292,6 +299,7 @@ local function ModernFont(r, text, S)
     old.applied = font
     if currentFont ~= font then SetMenuFontObject(text, font) end
 end
+
 local function ModernRow(r, button, S)
     if not Allowed(button) or button:GetObjectType() ~= "Button" then return end
     ModernFont(r, button.GetFontString and button:GetFontString(), S)
@@ -299,32 +307,39 @@ local function ModernRow(r, button, S)
         if region.GetObjectType and region:GetObjectType() == "FontString" then ModernFont(r, region, S) end
     end
 end
+
 local function ModernStyle(f, binding, owner)
-    if not f.AttachTexture then Restore(f); return end
+    local nativeReskinned = NativeMenuSkinned()
+    if not nativeReskinned and not f.AttachTexture then Restore(f); return end
     local fill = f.euiasMenuFill
     local r = records[f]
     if r and r.active and (r.binding ~= binding or r.owner ~= owner) then Restore(f) end
-    if not fill then
-        -- These regions belong to Blizzard's compositor and are recycled with
-        -- the menu. An unmanaged child frame can cover reused menu entries.
+    if not nativeReskinned and not fill then
         fill = f:AttachTexture(); fill:SetDrawLayer("BACKGROUND", -8); fill:SetAllPoints()
         f.euiasMenuFill = fill
         f:HookScript("OnHide", function() Restore(f) end)
     end
-    if not r or not r.active or r.fill ~= fill then
-        r = {modern = true, active = true, binding = binding, owner = owner, fill = fill,
+    if not r or not r.active or (not nativeReskinned and r.fill ~= fill) then
+        r = {
+            modern = true, active = true, binding = binding, owner = owner, fill = fill,
             alpha = {}, fonts = {}, colors = {},
-            objectFonts = {}, appliedFonts = {}, appliedColors = {}}
+            objectFonts = {}, appliedFonts = {}, appliedColors = {},
+        }
         records[f] = r
+        if nativeReskinned then f:HookScript("OnHide", function() Restore(f) end) end
     end
     local S = binding.S
-    fill:SetColorTexture(S.GetPanelColor()); fill:SetAlpha(1)
-    Fade(r, f.Backdrop); Fade(r, f.MenuBackdrop); Fade(r, f.NineSlice)
-    for _, region in ipairs({f:GetRegions()}) do
-        if region ~= fill and region.GetDrawLayer then
-            local layer = region:GetDrawLayer()
-            if layer == "BACKGROUND" or layer == "BORDER" then Fade(r, region) end
+    if not nativeReskinned and fill then
+        fill:SetColorTexture(S.GetPanelColor()); fill:SetAlpha(1)
+        Fade(r, f.Backdrop); Fade(r, f.MenuBackdrop); Fade(r, f.NineSlice)
+        for _, region in ipairs({f:GetRegions()}) do
+            if region ~= fill and region.GetDrawLayer then
+                local layer = region:GetDrawLayer()
+                if layer == "BACKGROUND" or layer == "BORDER" then Fade(r, region) end
+            end
         end
+    elseif fill then
+        fill:SetAlpha(0)
     end
     for _, button in ipairs({f:GetChildren()}) do
         ModernRow(r, button, S)
@@ -335,16 +350,13 @@ local function ModernStyle(f, binding, owner)
             local context = modernInitializers[description]
             if not context then
                 context = {}; modernInitializers[description] = context
-                -- Checkbox responses clear and reinitialize compositor rows.
-                -- Append after the native initializer; do not hook pooled row
-                -- scripts or setters that the compositor discards on refresh.
                 description:AddInitializer(function(button, _, menu)
                     local list = context.list
                     if menu and menu ~= list then return end
                     local current = list and records[list]
                     if not current or not current.modern or not current.active or not Enabled(current.binding)
                         or list:GetOwnerRegion() ~= current.owner
-                        or list.euiasMenuFill ~= current.fill
+                        or (current.fill and list.euiasMenuFill ~= current.fill)
                         or (InCombatLockdown and InCombatLockdown()) then return end
                     ModernRow(current, button, current.binding.S)
                 end)
@@ -353,6 +365,7 @@ local function ModernStyle(f, binding, owner)
         end)
     end
 end
+
 local function Style(f, binding, owner)
     if not Allowed(f) or not Enabled(binding) then Restore(f); return end
     if InCombatLockdown and InCombatLockdown() then return end
@@ -378,8 +391,6 @@ local function Style(f, binding, owner)
     local key = shell and options or binding.module
     local layer = r.layers[key]
     if not layer then
-        -- Style only our visual child. Never register the pooled native menu or
-        -- its rows with EUI's persistent skin registry.
         layer = CreateFrame("Frame", nil, f)
         layer:SetAllPoints(f)
         layer:SetFrameLevel(math.max(0, f:GetFrameLevel() - 1))
@@ -388,13 +399,13 @@ local function Style(f, binding, owner)
         layer:SetAlpha(0)
         r.layers[key] = layer
     end
+    if r.layer and r.layer ~= layer then r.layer:SetAlpha(0) end
     r.layer = layer
     layer:SetAlpha(1)
     local name = f.GetName and f:GetName() or ""
     Fade(r, f.Backdrop or _G[name .. "Backdrop"])
     Fade(r, f.MenuBackdrop or _G[name .. "MenuBackdrop"])
     if shell then Fade(r, f.rxpBackground); Fade(r, f.rxpBorder); Fade(r, f.rxpShadow) end
-    -- Older dropdown implementations draw their border directly on the list.
     for _, region in ipairs({f:GetRegions()}) do
         if region.GetObjectType and region:GetObjectType() == "Texture" and region.GetDrawLayer then
             local drawLayer = region:GetDrawLayer()
@@ -425,14 +436,15 @@ local function Style(f, binding, owner)
                 local icon = button.Icon or _G[(button.GetName and button:GetName() or "") .. "Icon"]
                 local path = icon and icon.GetTexture and icon:GetTexture()
                 if type(path) == "string" and path:lower():find("tooltipdivider", 1, true) then
+                    -- The legacy look has no accent: its dividers keep a warm bronze.
                     Tint(r, icon, 0.75, 0.53, 0.32, 0.8)
                 end
             end
             local check, uncheck = button.Check, button.UnCheck
             if options and options.chevrons then
                 local buttonName = button.GetName and button:GetName()
-                check = check or buttonName and _G[buttonName .. 'Check']
-                uncheck = uncheck or buttonName and _G[buttonName .. 'UnCheck']
+                check = check or (buttonName and _G[buttonName .. "Check"])
+                uncheck = uncheck or (buttonName and _G[buttonName .. "UnCheck"])
             end
             Marker(r, button, check, true, S, options)
             Marker(r, button, uncheck, false, S, options)
@@ -440,11 +452,10 @@ local function Style(f, binding, owner)
                 r.rowHooks[button] = true
                 button:HookScript("OnClick", ns.RefreshPopupMenusNow)
             end
-            -- Checkmarks, disabled/title colors, embedded emotes and row actions
-            -- retain their native state. No labels, anchors or handlers change.
         end
     end
 end
+
 local LEGACY_MENU_PREFIXES = {"DropDownList", "L_DropDownList", "L_DropDownListQuestie"}
 local CHAIN_DEPTH = 8
 
@@ -485,7 +496,6 @@ local function RenderMenus()
     end
 end
 
--- Renderer hooks must paint in the same frame so a recycled list never shows another skin.
 function ns.RefreshPopupMenusNow()
     if applying then return end
     applying = true
@@ -545,7 +555,7 @@ end
 local function OnRender()
     if Needed() then ns.RefreshPopupMenusNow() end
 end
--- Observe shared renderer completion, with all mutation gated by known owner.
+
 local function InstallHooks()
     Hook(_G, "ToggleDropDownMenu", OnRender)
     Hook(_G, "UIDropDownMenu_AddButton", OnRender)
@@ -559,8 +569,7 @@ local function InstallHooks()
         end
     end
 end
--- Nothing is hooked until a skin binds its first menu, so the
--- addon costs nothing on dropdowns while no bound target addon is in use.
+
 local listening
 EnsureHooks = function()
     if listening then return end

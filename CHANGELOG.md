@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Architecture & Engine refactor:
+  - Reorganized addon files cleanly into `Core/`, `Engine/`, `Integrations/`, and `Skins/`, updated `.toc`, build/lint/API scripts, and specs.
+  - Merged `Scoped.lua` into `Engine/Skin.lua` (`ns.Skin` with `autoControls`, `softBorders`, `immediateShow`, `C.Panel`, `C.MenuOwner`).
+  - Unified window & HUD borders around **EllesmereUI Windows** (`blizzWin`) with a global **Default border source** (`EllesmereUI Windows` / `Manual`), **HUD Borders** setting, and per-skin `Default` / `EllesmereUI Windows` / `Manual` inheritance overrides across `Engine/Borders.lua`, `Core/Options.lua`, `EllesmereUIBags`, and `NaowhForever`, plus systemic elevated button label overlays in `Engine/Widgets.lua`.
+  - Migrated Attune & GearQuest Forever main window frames onto official `S.Shell` (`apiVersion = 4`), derived all Attune/GearQuest/FDJ/Helpers/SoftBorders/Auctionator colors live from `S.GetPanelColor()` & `S.GetAccentColor()`, replaced Attune caret `OnUpdate` with an `AnimationGroup`, removed both GearQuest Forever polling tickers, fixed `Auctionator` `Blizzard_AuctionHouseUI` event/config/Stock scoping without `_G` scans, avoided modern `Menu` double-skinning when EllesmereUI popup skinning is active, and added a Compact Action Buttons toggle for Field Guides.
+
 - Game Menu button style: buttons no longer keep EllesmereUI's dark window-button edge around the
   Game Menu border (all skins).
 - Field Guides (Hunter's and Angler's): compact text action buttons (18px). EUI's wide

@@ -20,17 +20,40 @@ local _, ns = ...
 
 local JADE = {0.047, 0.824, 0.616} -- EllesmereUI's default accent
 
--- Flat colours of the EllesmereUI look (dark panel, hair-line borders, readable greys).
-local Colors = {
-    panel = {0.067, 0.067, 0.067},
-    panelAlpha = 0.95,
-    inset = {0.035, 0.035, 0.035},
-    control = {0.11, 0.11, 0.11},
-    border = {0, 0, 0},
-    text = {0.92, 0.92, 0.92},
-    soft = {0.72, 0.72, 0.72},
-    dim = {0.45, 0.45, 0.45},
-}
+local DEFAULT_PANEL = {0.06, 0.06, 0.07}
+
+local function CreatePalette(S)
+    local colors = {
+        panel = {DEFAULT_PANEL[1], DEFAULT_PANEL[2], DEFAULT_PANEL[3]},
+        panelAlpha = 0.95,
+        inset = {0.035, 0.035, 0.035},
+        control = {0.11, 0.11, 0.12},
+        border = {0, 0, 0},
+        text = {0.92, 0.92, 0.92},
+        soft = {0.72, 0.72, 0.72},
+        dim = {0.45, 0.45, 0.45},
+    }
+    local function Refresh()
+        local r, g, b, a = DEFAULT_PANEL[1], DEFAULT_PANEL[2], DEFAULT_PANEL[3], 0.95
+        if S and S.GetPanelColor then
+            local pr, pg, pb, pa = S.GetPanelColor()
+            if ns.PlainNumber(pr) and ns.PlainNumber(pg) and ns.PlainNumber(pb) then
+                r, g, b = pr, pg, pb
+                if ns.PlainNumber(pa) then a = pa end
+            end
+        end
+        colors.panel[1], colors.panel[2], colors.panel[3] = r, g, b
+        colors.panelAlpha = a
+        colors.inset[1] = math.max(0.01, r * 0.55)
+        colors.inset[2] = math.max(0.01, g * 0.55)
+        colors.inset[3] = math.max(0.01, b * 0.55)
+        colors.control[1] = math.min(1, r + 0.045)
+        colors.control[2] = math.min(1, g + 0.045)
+        colors.control[3] = math.min(1, b + 0.045)
+    end
+    Refresh()
+    return colors, Refresh
+end
 
 -- x when it is a table (a frame or region), else nil: fields of GearQuest's frames are checked before use.
 local function T(x)
@@ -67,9 +90,8 @@ local function SetFont(fs, path, size, flags)
     end
 end
 
--- Returns the kit for one skin install: S is the EllesmereUI facade, H our helper set, id the skin.
 function ns.GearQuestKit(S, H, id)
-    local C = Colors
+    local C, RefreshColors = CreatePalette(S)
     local Skin = {}
 
     local function Accent()
@@ -252,27 +274,45 @@ function ns.GearQuestKit(S, H, id)
         return (T(btn.Left) and T(btn.Middle) and T(btn.Right)) ~= nil or Named(btn, "Middle") ~= nil
     end
 
-    -- Their flat button: a fill and four 1px black lines on the button's own edges, where
-    -- GearQuest's edge lines also sit. The Game Menu button style uses our facade instead.
-    local menuStyle = ns.ButtonStyle(id) == "gamemenu"
+    local buttons = Weak()
+
+    local function PaintFlatButton(btn, menu)
+        local d = own[btn]
+        if menu then
+            if d and d.bg then d.bg:Hide() end
+            if d and d.edges then
+                for i = 1, 4 do d.edges[i]:Hide() end
+            end
+            S.Button(btn)
+        else
+            Skin.Flat(btn, C.control, 1)
+            Skin.Hover(btn)
+        end
+    end
+
     function Skin.Button(btn)
         if done[btn] then return end
         done[btn] = "button"
+        buttons[btn] = true
         for _, part in ipairs(TEMPLATE_PARTS) do
             Fade(btn[part])
             Fade(Named(btn, part))
         end
-        if menuStyle then
-            S.Button(btn)
-        else
-            Fade(btn.GetNormalTexture and btn:GetNormalTexture())
-            Fade(btn.GetPushedTexture and btn:GetPushedTexture())
-            Fade(btn.GetHighlightTexture and btn:GetHighlightTexture())
-            Fade(btn.GetDisabledTexture and btn:GetDisabledTexture())
-            Skin.Flat(btn, C.control, 1)
-            Skin.Hover(btn)
-        end
+        Fade(btn.GetNormalTexture and btn:GetNormalTexture())
+        Fade(btn.GetPushedTexture and btn:GetPushedTexture())
+        Fade(btn.GetHighlightTexture and btn:GetHighlightTexture())
+        Fade(btn.GetDisabledTexture and btn:GetDisabledTexture())
+        PaintFlatButton(btn, ns.ButtonStyle(id) == "gamemenu")
         ButtonFonts(btn)
+    end
+
+    local function RefreshButtons()
+        local menu = ns.ButtonStyle(id) == "gamemenu"
+        for btn in pairs(buttons) do
+            if type(btn) == "table" and btn.GetObjectType then
+                PaintFlatButton(btn, menu)
+            end
+        end
     end
 
     function Skin.Check(check)
@@ -313,7 +353,7 @@ function ns.GearQuestKit(S, H, id)
             local ar, ag, ab = Accent()
             return ar, ag, ab, 0.25
         end
-        local v = Clamp(0.035 + lum * 0.55, 0.035, 0.15, 0.067)
+        local v = Clamp(C.inset[1] + lum * 0.55, C.inset[1], 0.15, C.panel[1])
         return v, v, v, a or 1
     end
 
@@ -524,5 +564,6 @@ function ns.GearQuestKit(S, H, id)
     end
 
     return {Skin = Skin, Colors = C, Track = Track, T = T, Clamp = Clamp, Accent = Accent, Font = Font,
-        SetFont = SetFont, KeepSizeFont = KeepSizeFont}
+        SetFont = SetFont, KeepSizeFont = KeepSizeFont, RefreshTheme = RefreshColors,
+        RefreshButtons = RefreshButtons}
 end

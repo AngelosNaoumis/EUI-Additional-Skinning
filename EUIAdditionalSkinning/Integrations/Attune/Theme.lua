@@ -19,14 +19,28 @@ local function Hex(hex, alpha)
     }
 end
 
+local function Clamp01(v)
+    return v < 0 and 0 or (v > 1 and 1 or v)
+end
+
+local function DerivePanelColors(tokens, pr, pg, pb)
+    tokens.bg[1], tokens.bg[2], tokens.bg[3] = pr, pg, pb
+    tokens.bgAlt[1], tokens.bgAlt[2], tokens.bgAlt[3] = Clamp01(pr + 0.025), Clamp01(pg + 0.025), Clamp01(pb + 0.025)
+    tokens.control[1], tokens.control[2], tokens.control[3] = Clamp01(pr + 0.035), Clamp01(pg + 0.035), Clamp01(pb + 0.035)
+    tokens.inputBg[1], tokens.inputBg[2], tokens.inputBg[3] = math.max(0.01, pr * 0.45), math.max(0.01, pg * 0.45), math.max(0.01, pb * 0.45)
+    tokens.canvasBg[1], tokens.canvasBg[2], tokens.canvasBg[3] = math.max(0.01, pr * 0.78), math.max(0.01, pg * 0.78), math.max(0.01, pb * 0.78)
+    tokens.sheet[1], tokens.sheet[2], tokens.sheet[3] = pr, pg, pb
+    tokens.popup[1], tokens.popup[2], tokens.popup[3] = tokens.bgAlt[1], tokens.bgAlt[2], tokens.bgAlt[3]
+end
+
 local function EUITokens(label)
     return {
         label = label, mode = "dark", live = true, inset = 1, pad = 8, borderSize = 1,
-        bg = { 0.069, 0.058, 0.047, 0.97 }, bgAlt = { 0.094, 0.082, 0.070, 1 }, border = { 1, 1, 1, 0.08 },
+        bg = { 0.06, 0.06, 0.07, 0.97 }, bgAlt = { 0.085, 0.085, 0.095, 1 }, border = { 1, 1, 1, 0.08 },
         text = { 1, 1, 1, 0.92 }, textDim = { 1, 1, 1, 0.53 }, header = { 1, 1, 1, 0.78 },
-        accent = { FALLBACK_ACCENT[1], FALLBACK_ACCENT[2], FALLBACK_ACCENT[3], 1 }, onAccent = Hex("0b0907"),
-        danger = Hex("e5484d"), control = { 0.089, 0.080, 0.072, 0.9 }, inputBg = { 0.030, 0.023, 0.018, 0.8 },
-        canvasBg = Hex("0e0c0a"),
+        accent = { FALLBACK_ACCENT[1], FALLBACK_ACCENT[2], FALLBACK_ACCENT[3], 1 }, onAccent = { 0.05, 0.05, 0.06, 1 },
+        danger = Hex("e5484d"), control = { 0.095, 0.095, 0.105, 0.9 }, inputBg = { 0.027, 0.027, 0.032, 0.85 },
+        canvasBg = { 0.047, 0.047, 0.055, 1 },
     }
 end
 
@@ -269,8 +283,7 @@ function Theme.CheckLive()
     if signature == liveSignature then return end
     liveSignature = signature
     if type(pr) == "number" then
-        T.bg[1], T.bg[2], T.bg[3] = pr, pg, pb
-        T.sheet[1], T.sheet[2], T.sheet[3] = pr, pg, pb
+        DerivePanelColors(T, pr, pg, pb)
     end
     SetAccent(T, er, eg, eb)
     RepaintAll()

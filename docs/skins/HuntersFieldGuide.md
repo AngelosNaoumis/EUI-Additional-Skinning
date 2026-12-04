@@ -55,7 +55,7 @@ Built from Hunter's Field Guide 0.8.7's source (installed copy). **Not yet check
 - The welcome page moves up only enough to fit its visible footer controls inside the shell.
   Filter and welcome navigation use an 18px face. EUI's window-button edge is hidden on these text
   buttons (it sat far outside the label). In its place, as on GearQuest's buttons, four 1px black
-  lines sit on the button's own edges (`FieldGuides.lua`). The Game Menu button style keeps its own
+  lines sit on the button's own edges (`Engine/FieldGuides.lua`) when Compact Action Buttons is enabled. The Game Menu button style keeps its own
   inner border and hides the lines; switching style needs no reload.
 - The minimap button keeps the journal's look.
 

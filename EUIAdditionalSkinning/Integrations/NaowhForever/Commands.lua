@@ -28,15 +28,17 @@ end
 
 local function Status()
     local db = Config:Get()
-    local choice = "Main Action Bar 1's"
-    if db.edgeMode ~= "actionbars" then
+    local choice = "EllesmereUI Windows"
+    if db.edgeMode == "default" then
+        choice = "default (" .. (A.BorderMode and A.BorderMode() == "manual" and "manual" or "EllesmereUI Windows") .. ")"
+    elseif db.edgeMode == "manual" or db.edgeMode == "solid" then
         local manual = Config:Manual()
         choice = ("manual (%s, %s)"):format(manual.texture, manual.thickness)
     end
     Print(("EllesmereUI font %s, window shell %s, item slots %s, border %s, dividers %d%%, button border %d%%.")
         :format(OnOff(db.useFont), OnOff(db.useShell), OnOff(db.itemPlates), choice, db.borderAlpha, db.buttonBorderAlpha))
     Print("/easnf font | colors | shell | slots | borders - turn each part on or off")
-    Print("/easnf edge bars | <0-4> - copy Main Action Bar 1 or choose a solid edge (0 = off)")
+    Print("/easnf edge default | windows | <0-4> - inherit default, use EllesmereUI Windows, or set a solid edge (0 = off)")
     Print("/easnf border <0-100> - divider and inner line strength")
     Print("/easnf button <0-100> - button border strength")
     Print("/easnf reset - back to the defaults")
@@ -45,20 +47,20 @@ end
 
 local function Edge(argument)
     local db = Config:Get()
-    if argument == "bars" then
-        db.edgeMode = "actionbars"
-        Reload("Edges copy your EllesmereUI action bar border.")
+    if argument == "default" or argument == "windows" then
+        db.edgeMode = argument == "windows" and "blizzWin" or "default"
+        Reload(argument == "windows" and "Edges use EllesmereUI Windows." or "Edges inherit Default border source.")
         return
     end
     local size = tonumber(argument)
     if not size or size < 0 or size > Config.EDGE_MAX then
-        Print("/easnf edge bars - copy your EllesmereUI Main Action Bar 1 border")
+        Print("/easnf edge default | windows - inherit Default or use EllesmereUI Windows")
         Print("/easnf edge <0-" .. Config.EDGE_MAX .. "> - a solid manual border (0 = off)")
         return
     end
     size = math.floor(size + 0.5)
     local manual = Config:Manual()
-    db.edgeMode, db.edgeSize = "solid", size
+    db.edgeMode, db.edgeSize = "manual", size
     manual.texture, manual.thickness, manual.px = "solid", Config.LABEL_OF_STEP[size] or "thin", false
     manual.offX, manual.offY, manual.shiftX, manual.shiftY = nil, nil, nil, nil
     Reload(size == 0 and "Edges off." or ("Solid manual border, size %s."):format(manual.thickness))

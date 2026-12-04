@@ -46,8 +46,9 @@ local function ApplyCloseGlyph(H, button, size, alpha)
 end
 
 local function DefineSkin()
-    ns.RegisterScopedSkin("WhatsTraining", "What's Training?", {
-        softBorders = true,
+    ns.Skin("WhatsTraining", {
+        label = "What's Training?",
+        autoControls = true, softBorders = true,
         available = function()
             return _G.WhatsTrainingFrame ~= nil or ns.AddOnLoaded("WhatsTraining")
         end,
@@ -166,6 +167,30 @@ local function DefineSkin()
                 H.Fade(frame.backing)
                 if frame.border then H.Fade(frame.border) end
                 C.Panel(frame, "menu")
+            end
+            -- Profession recipe list rows (Crafting/SkillsRecipeList.lua): keep 16x16 icon layout and +/- toggles.
+            if kind == "Button" and frame.rankBackground and frame.icon and frame.label then
+                for _, region in ipairs(H.Regions(frame)) do
+                    if region.GetObjectType and region:GetObjectType() == "FontString" then H.Font(region) end
+                end
+                local tex = frame.icon.GetTexture and frame.icon:GetTexture()
+                if type(tex) ~= "string" or not tex:find("UI%-[PM][il][nu][su]Button") then
+                    S.SquareIcon(frame.icon)
+                end
+                return true
+            end
+            -- Compact spellbook/floating spell list rows: keep icon dimensions intact without stretching.
+            if kind == "Button" and frame.spell and frame.header then
+                for _, region in ipairs(H.Regions(frame)) do
+                    if region.GetObjectType and region:GetObjectType() == "FontString" then H.Font(region) end
+                end
+                local spellIcon = H.Texture(frame.spell.icon)
+                if spellIcon then S.SquareIcon(spellIcon) end
+                for _, field in ipairs({"label", "subLabel", "level"}) do
+                    local fs = frame.spell[field]
+                    if fs and fs.GetObjectType and fs:GetObjectType() == "FontString" then H.Font(fs) end
+                end
+                return true
             end
             local spell = frame.spell and H.Texture(frame.spell.icon)
             local icon = H.Icon(frame)

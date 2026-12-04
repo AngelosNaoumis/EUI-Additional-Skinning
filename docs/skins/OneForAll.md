@@ -41,7 +41,7 @@ Tab construction was inspected in the installed OneForAll 6.7.1 source. In-game 
 
 ## Known limits
 
-- Registers directly through `ns.RegisterModule`; it owns constructor-based discovery and scheduling, and uses `Menus.lua` plus the shared helpers.
+- Registers directly through `ns.RegisterModule`; it owns constructor-based discovery and scheduling, and uses `Engine/Menus.lua` plus the shared helpers.
 - Mock specs check the behaviour listed in the spec header; the look itself needs an in-game check.
 
 ## History

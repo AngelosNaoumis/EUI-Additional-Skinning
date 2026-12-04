@@ -51,11 +51,7 @@ local POPUPS = {"GearQuestObtainToast", "GearQuestUpgradeBar", "GearQuestPortrai
 local PATTERNS = {"^Show", "^Select", "^Refresh", "^Build", "^Create", "^Toggle", "^Layout", "^Render", "^Populate",
     "^Update", "^Ensure", "^Open", "^Set"}
 local SKIP = {"Tooltip", "Mouse", "Scroll", "Hover", "Pulse"}
-local PASS_DELAY = 0.1
--- While the window is open a pass also runs twice a second: GearQuest rebuilds tabs and pages from
--- local functions no hook can reach. Already skinned parts are skipped.
-local WATCH_EVERY = 0.5
-local POPUP_TRIES, POPUP_EVERY = 30, 2
+local PASS_DELAY = 0.05
 -- GearQuest keeps its decoration in fields of the frame it decorates.
 local FILL_FIELDS = {"blackBg", "gqFill", "gqOpenCover"}
 local EDGE_FIELDS = {"gqBorderTop", "gqBorderBottom", "gqBorderLeft", "gqBorderRight",
@@ -152,14 +148,59 @@ end, function(S, module)
             Skin.Hide(T(frame.portrait))
         end
         local flat = Skin.Flat(frame, C.panel, C.panelAlpha)
-        -- EllesmereUI's window border (our addition): it replaces their 1px black window edge.
-        local engine = ns.GetNativeWindowEngine()
-        if engine and type(engine.AtlasBorder) == "function" and pcall(engine.AtlasBorder, frame) then
-            local host = ns.NativeWindowBorder(frame)
-            if host then
-                ns.OwnFrames[host] = true
+        local function ApplyLogBorder()
+            if not (frame and H.Allowed(frame)) then return end
+            local manual = ns.ResolvedBorderMode and ns.ResolvedBorderMode(ID) == "manual"
+            local engine = ns.GetNativeWindowEngine and ns.GetNativeWindowEngine()
+            local nativeHost = ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
+            if manual and ns.ApplyConfiguredBorder then
+                if nativeHost and nativeHost.Hide then nativeHost:Hide() end
+                if frame.gqManualHost == nil then
+                    local host = ns.CreateLayerHost and ns.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
+                    if host.SetAllPoints then host:SetAllPoints(frame) end
+                    ns.OwnFrames[host] = true
+                    frame.gqManualHost = host
+                end
+                if frame.gqManualHost then
+                    if frame.gqManualHost.Show then frame.gqManualHost:Show() end
+                    ns.ApplyConfiguredBorder(frame.gqManualHost, ID)
+                end
                 for i = 1, 4 do flat.edges[i]:Hide() end
+                return
             end
+            if frame.gqManualHost and frame.gqManualHost.Hide then frame.gqManualHost:Hide() end
+            if nativeHost and nativeHost.Show then nativeHost:Show() end
+            if engine and type(engine.AtlasBorder) == "function" and pcall(engine.AtlasBorder, frame) then
+                local host = ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
+                if host then ns.OwnFrames[host] = true end
+                for i = 1, 4 do flat.edges[i]:Hide() end
+            elseif type(S.Shell) == "function" and not frame.gqFallbackHost then
+                local borderHost = CreateFrame("Frame", nil, frame)
+                borderHost:SetAllPoints(frame)
+                borderHost:EnableMouse(false)
+                borderHost:SetFrameLevel((frame:GetFrameLevel() or 1) + 6)
+                ns.OwnFrames[borderHost] = true
+                frame.gqFallbackHost = borderHost
+                if pcall(S.Shell, borderHost, {noTopBar = true}) then
+                    for _, r in ipairs(H.Regions(borderHost)) do
+                        if r.GetObjectType and r:GetObjectType() == "Texture" and r.GetDrawLayer and r:GetDrawLayer() == "BACKGROUND" then
+                            r:SetAlpha(0)
+                        end
+                    end
+                    local host = ns.NativeWindowBorder and ns.NativeWindowBorder(borderHost)
+                    if host then ns.OwnFrames[host] = true end
+                    for i = 1, 4 do flat.edges[i]:Hide() end
+                else
+                    borderHost:Hide()
+                end
+            end
+        end
+        ApplyLogBorder()
+        if ns.OnBorderStyleChanged and not frame.gqBorderWatched then
+            frame.gqBorderWatched = true
+            ns.OnBorderStyleChanged(function(targetId)
+                if (not targetId or targetId == ID) and ns.IsEnabled(module) then ApplyLogBorder() end
+            end)
         end
         Skin.Solid(T(frame.blackBg), C.panel, C.panelAlpha)
         for _, inset in ipairs({T(frame.listInset) or false, T(frame.detailBg) or false}) do
@@ -190,13 +231,29 @@ end, function(S, module)
         for _, name in ipairs(POPUPS) do WalkIfShown(Global(name)) end
     end
 
-    local queued = false
+    local queued, QueuePass = false
+    local popupHooked = {}
+    local function HookPopupList(list)
+        for _, name in ipairs(list) do
+            local frame = Global(name)
+            if not popupHooked[name] and frame and frame.HookScript then
+                popupHooked[name] = true
+                frame:HookScript("OnShow", QueuePass)
+            end
+        end
+    end
+    local function HookPopups()
+        HookPopupList(POPUPS)
+        HookPopupList(LOG_PANELS)
+    end
+
     local Pass = Guard(function()
         queued = false
+        HookPopups()
         WindowPass()
         PopupPass()
     end)
-    local function QueuePass()
+    QueuePass = function()
         if queued then return end
         queued = true
         C_Timer.After(PASS_DELAY, Pass)
@@ -223,30 +280,9 @@ end, function(S, module)
         for _, key in ipairs(names) do Skin.Hook(tbl, key, QueuePass) end
     end
 
-    local watchTicker
     local function WatchWindow(frame)
-        frame:HookScript("OnShow", function()
-            QueuePass()
-            if watchTicker then watchTicker:Cancel() end
-            -- lint-allow: polling by Angelos: BeautifulSkins' window watch, ported 1:1 as asked
-            watchTicker = C_Timer.NewTicker(WATCH_EVERY, QueuePass)
-        end)
-        frame:HookScript("OnHide", function()
-            if watchTicker then watchTicker:Cancel() end
-            watchTicker = nil
-        end)
-    end
-
-    -- Popups appear on their own (an upgrade found, a hunt obtained, the guide speaks): walked when shown.
-    local popupHooked = {}
-    local function HookPopups()
-        for _, name in ipairs(POPUPS) do
-            local frame = Global(name)
-            if not popupHooked[name] and frame then
-                popupHooked[name] = true
-                frame:HookScript("OnShow", QueuePass)
-            end
-        end
+        frame:HookScript("OnShow", QueuePass)
+        HookPopups()
     end
 
     -- The tracker in the look of the EllesmereUI quest tracker: background, title in the accent with
@@ -363,11 +399,9 @@ end, function(S, module)
             end
         end)
     end
-    -- The popups, created the first time they are needed.
-    for _, key in ipairs({"Toast", "Popup", "PortraitGuide"}) do HookTable(gq[key]) end
+    -- Event/hook-driven discovery for popups and dialogs.
+    for _, key in ipairs({"Toast", "Popup", "PortraitGuide", "CustomSpec"}) do HookTable(gq[key]) end
     HookPopups()
-    -- lint-allow: polling by Angelos: BeautifulSkins' popup discovery (30 tries), ported 1:1 as asked
-    C_Timer.NewTicker(POPUP_EVERY, Guard(HookPopups), POPUP_TRIES)
     -- The tracker.
     if gq.Tracker then
         Skin.Hook(gq.Tracker, "Refresh", Guard(function()
@@ -386,16 +420,12 @@ end, function(S, module)
     arrow.Enable()
     QueuePass()
 
-    -- The button style is read once: a change offers a reload.
-    local buttonStyle = ns.ButtonStyle(ID)
-    hooksecurefunc(ns, "RefreshButtonStyle", function(id)
-        if (id == nil or id == ID) and ns.ButtonStyle(ID) ~= buttonStyle then
-            buttonStyle = ns.ButtonStyle(ID)
-            ns.SettingChanged(true, "GearQuest Forever's button style")
-        end
+    hooksecurefunc(ns, "RefreshButtonStyle", function(targetId)
+        if targetId == nil or targetId == ID then K.RefreshButtons() end
     end)
 
     module.refresh = function()
+        K.RefreshTheme()
         QueuePass()
         restyleTracker()
         RefreshArrow()

@@ -1,19 +1,17 @@
 # Skin development
 
-A skin is one file, `Skins/<Addon>.lua`, plus its catalog entry in `Catalog.lua`, a spec and a doc.
+A skin is one file, `Skins/<Addon>.lua`, plus its catalog entry in `Core/Catalog.lua`, a spec and a doc.
 The file hands a factory to `ns.DefineSkin(id, factory)`; Core runs the factory only
 once the target addon is enabled for the character and loaded, so a skin costs nothing while its
 addon is absent (ARCHITECTURE.md, "Lifecycle").
 
-Inside the factory a skin takes one of two shapes:
+Inside the factory a skin uses the unified shape:
 
-- **`ns.Skin(id, spec)`** (`Skin.lua`): the house shape, for new skins. The spec says *what* to
+- **`ns.Skin(id, spec)`** (`Engine/Skin.lua`): the unified house shape for all window skins. The spec says *what* to
   style; the framework decides *when*: one coalesced pass per frame, deferred through combat,
   hidden windows walked once then only while visible, refreshed when EUI's looks change.
-  `Skins/Auctionator.lua` is the full worked example.
-- **`ns.RegisterScopedSkin(id, label, config)`** (`Scoped.lua`): the scoped shape, which the
-  skins Attune, BugSack and What's Training? are written in. Keep using it there; don't
-  start new skins in it.
+  Supports both custom `build(C)` handlers (`Skins/Auctionator.lua`) and `autoControls = true`
+  with `softBorders`, `immediateShow`, `C.Panel`, and `C.MenuOwner` (`Skins/BugSack.lua`, `Skins/WhatsTraining.lua`).
 
 OneForAll and Forever Dungeon Journal call `ns.RegisterModule` directly (the lowest level). The
 Naowh Forever integration is not a frame skin at all (ARCHITECTURE.md).
@@ -136,7 +134,7 @@ A window inside another skinned window (a tab panel) is `"controls"`.
 - **Header bars:** a list with a `HeaderContainer` gets `S.SortHeaderBar`. Override it in
   `style()` if the target's header is a different height (Auctionator does).
 
-## `C.H`: helper reference (`Widgets.lua`, `Helpers.lua`)
+## `C.H`: helper reference (`Engine/Widgets.lua`, `Engine/Helpers.lua`)
 
 | Call | Use |
 | --- | --- |
@@ -171,7 +169,7 @@ Also in `ns`:
 
 - `ns.CreateSoftSkin(S, module, borderless)`: the softer, borderless control variant;
   `borderless(f)` hides the soft edge on chosen controls.
-- `ns.BindPopupOwner(S, module, owner, options)` / `ns.BindPopupList(...)` (`Menus.lua`): skin the
+- `ns.BindPopupOwner(S, module, owner, options)` / `ns.BindPopupList(...)` (`Engine/Menus.lua`): skin the
   dropdown menus a target opens from `owner`. The shared menu hooks install on first use.
 
 ## `C.S`: the EUI facade
@@ -345,5 +343,5 @@ end,
    settings, requirements, commands, installation, or user-visible behavior change, and update every
    affected skin, API, architecture, testing, or development document. Explicitly confirm that
    unchanged documentation was reviewed and remains accurate.
-4. Add the `CHANGELOG.md` entry; bump `## Version` in the TOC and `ns.VERSION` in `Core.lua` together.
+4. Add the `CHANGELOG.md` entry; bump `## Version` in the TOC and `ns.VERSION` in `Core/Core.lua` together.
 5. `python scripts/package.py`: builds and verifies `dist/EUIAdditionalSkinning-<version>.zip`.

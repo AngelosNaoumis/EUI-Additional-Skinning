@@ -2,20 +2,19 @@
 
 One addon folder, the repository's `EUIAdditionalSkinning/` (Lua paths below are relative to it), one private namespace (`local ADDON, ns = ...` in every
 file). Globals: `EUIAdditionalSkinningDB`, the slash-command tables (`/eas`, `/easnf`) and the
-FontObjects `Menus.lua` creates on first use. Nothing else.
+FontObjects `Engine/Menus.lua` creates on first use. Nothing else.
 
 ## Layers
 
 | Layer | Files | Owns |
 | --- | --- | --- |
-| Registry | `Catalog.lua`, `Core.lua` | Catalog, facade handoff, pending installers, shared event delivery and `/eas` |
-| Shared helpers | `Widgets.lua`, `Helpers.lua` | `H` (scan, hooks, fades, fonts, shells, building blocks), soft-skin proxy |
-| Skin sessions | `Skin.lua`, `Scoped.lua` | One refresh queue and combat barrier for both window and scope adapters |
-| Menus | `Menus.lua` | Dropdown and popup menus bound by a skin |
-| Skins | `Skins/*.lua`, `FieldGuides.lua` | Source-verified frame mapping, target-specific layout and lifecycle hooks |
-| Skin parts | `Attune/*`, `GearQuest/*` | Code one skin loads: Attune and GearQuest ported 1:1 from BeautifulSkins (MIT, HeartOfD2) |
-| Naowh Forever | `Integrations/NaowhForever/*.lua` | Naowh Forever's theme, fonts, borders; optional EllesmereUI Bags outer edges |
-| Options and tools | `Options.lua`, `Dev.lua` | The EUI options section; `/eas dump`, `/eas probe`, `/eas perf` (only in Debug Mode, `db.debug`) |
+| Registry | `Core/Catalog.lua`, `Core/Core.lua` | Catalog, facade handoff, pending installers, shared event delivery and `/eas` |
+| Shared helpers | `Engine/Widgets.lua`, `Engine/Helpers.lua` | `H` (scan, hooks, fades, fonts, shells, building blocks), soft-skin proxy, button styles |
+| Skin sessions | `Engine/Skin.lua` | Unified refresh queue, combat barrier, auto-controls & panel painting (`ns.Skin`) |
+| Borders & Menus | `Engine/Borders.lua`, `Engine/Menus.lua` | Unified border inheritance (`db.borders` + per-skin overrides) and popup/dropdown menu skinning |
+| Skins & Guides | `Skins/*.lua`, `Engine/FieldGuides.lua` | Source-verified frame mapping, target-specific layout and lifecycle hooks |
+| Integrations | `Integrations/Attune/*`, `Integrations/GearQuest/*`, `Integrations/NaowhForever/*.lua` | Attune, GearQuest Forever kits & Naowh Forever theme/border bridges |
+| Options and tools | `Core/Options.lua`, `Engine/Dev.lua` | The EUI options section; `/eas dump`, `/eas probe`, `/eas perf` (only in Debug Mode, `db.debug`) |
 
 Load order is the TOC's: catalog, core, helpers, shapes, menus, dev tools, the Naowh
 integration, options, then the skins. A skin file only *defines* its factory.
@@ -27,12 +26,12 @@ Skins/Foo.lua loads   -> ns.DefineSkin("Foo", factory)          (nothing else ru
 ADDON_LOADED / login  -> Register(): target enabled for this character?     -> EUI toggle "EUI Additional Skinning - Foo"
 EUI hands S over      -> entry.skin = S -> ns.LoadSkin(entry)
 LoadSkin              -> skinning on, row on, EUI toggle on, target enabled and loaded, not in combat
-                      -> factory() -> ns.Skin / RegisterScopedSkin / RegisterModule -> module
+                      -> factory() -> ns.Skin / RegisterModule -> module
 TryModules            -> module.available() true -> install(S, module), once
 install               -> hooks + events; every later change arrives through them as coalesced passes
 ```
 
-- **Target state** (`Core.lua`): `ns.TargetEnabled` asks `C_AddOns.GetAddOnEnableState` with the
+- **Target state** (`Core/Core.lua`): `ns.TargetEnabled` asks `C_AddOns.GetAddOnEnableState` with the
   player's GUID (a name can read as enabled for an addon disabled on this character) and caches
   per character; `ns.TargetLoaded` asks `IsAddOnLoaded`. A failing factory or install is reported
   once through the error handler and never retried.
@@ -46,9 +45,8 @@ install               -> hooks + events; every later change arrives through them
 
 | Shape | Used by | What it gives |
 | --- | --- | --- |
-| `ns.Skin(id, spec)` | Auctionator, new skins | Roots by mode, `before`/`visit`/`after` passes, one coalesced pass per frame, combat deferral, visible-only rewalks, `build(C)` for big skins, `ace`, timing for `/eas perf` |
-| `ns.RegisterScopedSkin(id, label, config)` | Attune, BugSack, What's Training? | Roots per pass, `hooks`, `visit`, panel painting, `C.RefreshControlsNow` for subtree repaints, `immediateShow` |
-| `ns.RegisterModule(id, label, available, install)` | OneForAll, Forever Dungeon Journal | Nothing beyond install-once; the skin owns its own scheduling |
+| `ns.Skin(id, spec)` | Auctionator, BugSack, What's Training?, Field Guides, new skins | Roots by mode, `before`/`visit`/`after` passes, optional `autoControls`/`softBorders`/`immediateShow`/`panels`/`hooks`, `C.Panel`, `C.MenuOwner`, coalesced pass per frame, combat deferral, `ace`, timing for `/eas perf` |
+| `ns.RegisterModule(id, label, available, install)` | OneForAll, Forever Dungeon Journal, Attune, GearQuest | Lowest-level install-once hook for specialized adapters owning custom trees/dispatch |
 
 Both entry points use `ns.StartSkinSession`. They keep separate root and visitor adapters so
 a scoped skin can repaint an owned subtree immediately without changing ordinary window behavior.
@@ -79,16 +77,13 @@ the modules load.
   that clips its children (`SetClipsChildren`, e.g. the waypoint's Quest Objectives card) gets its
   border on a host beside it (same parent and rectangle, shown with it). HUD borders apply one
   frame after the factory, so the module's own setup (clipping, size, hidden state) is seen.
-- **EllesmereUI Bags** (Skins page, `euiBags`): `WindowBorders.lua` observes only the three
-  bag/bank frames and adds the configured outer edge after their own chrome is in place. The
-  addon master switch and this bag toggle gate it independently of the Naowh skin.
+- **EllesmereUI Bags** (Skins page, `euiBags`): `Skins/EllesmereUIBags.lua` observes only the three
+  bag/bank frames and adds the configured outer edge from `Engine/Borders.lua` independently of the Naowh skin.
 - **Gate:** `NS.Live()` checks the addon master and Naowh row. The granted facade's
   `IsEnabled()` also gates the third-party skin. EllesmereUI Bags uses its own gate.
-- **Borders** copy the EllesmereUI main action bar's border (`EllesmereUI.ApplyBorderStyle`), read
-  after login and cached between edits. A guarded post-hook on `ApplyBordersForBar` refreshes
-  existing copied edges and dividers outside combat. With copying off, the manual border
-  (`naowh.manual`) uses the same renderer. Show Behind puts the border at the element's level.
-  Reading the copied style uses EllesmereUI's action-bar profile and thickness resolver.
+- **Borders:** `Engine/Borders.lua` provides unified global, HUD, and per-skin border configuration
+  (`EUIAdditionalSkinningDB.borders`) following **EllesmereUI Windows** by default (or **Manual** settings per skin or globally), decoupled from Naowh Forever and Action Bar 1.
+  Naowh Forever reads its own `naowh` saved settings (defaulting to **Default border source**) and calls shared clip/level helpers in `Engine/Borders.lua`.
 - **Live colors:** the facade's `OnLooksChanged` refreshes Naowh's palette bindings and
   custom touches in the skin adapters. Naowh foregrounds and fills that have been recolored by
   their source addon retain that assignment. Native shells and bar fills repaint in the host.
@@ -104,15 +99,15 @@ styling until after combat when a target window inherits protection.
 
 ## Settings
 
-`EUIAdditionalSkinningDB`: `disabled`, `skins[id]`, `naowh` (the Naowh keys and the `manual`
-border table, validated by `Integrations/NaowhForever/Config.lua`), `euiBags`,
+`EUIAdditionalSkinningDB`: `disabled`, `skins[id]`, `borders` (global `mode` = `"blizzWin"`/`"manual"`, `hudMode`/`hud`, and per-skin `skins[id]` overrides),
+`naowh` (the Naowh keys and legacy `manual` border table, validated by `Integrations/NaowhForever/Config.lua`), `euiBags`,
 `debug` (Debug Mode), `buttonStyle` (`"gamemenu"`; unset = EllesmereUI windows), `buttonStyles[id]`
 (per skin; unset = the default), `skinSettings[id]` (declarative values) and `dumps` (dev tools).
 Font-size, wrapping and auto-resize keys from earlier versions are no longer read. Existing `buttonStyles`, `skinFeatures` and `naowh` keys remain in their
 original locations for SavedVariables compatibility.
 
-`Settings.lua` owns the declarative registry and compact saved values. `Options.lua` renders one
-toggle plus EllesmereUI's native `BuildInlineCog` on every catalog row; the lazy shared cog popup
+`Core/Settings.lua` owns the declarative registry and compact saved values. `Core/Options.lua` renders toggles,
+the **Default border source** and **HUD Borders** cogs, plus EllesmereUI's native `BuildInlineCog` on every catalog row; the lazy shared cog popup
 is populated from button metadata, optional features and `ns.RegisterSkinSettings`. Disabled or
 absent targets remain configurable. Naowh registers all of its former page sections into the same
 popup, including copied/manual borders, and no longer creates a second options page.
@@ -120,7 +115,7 @@ popup, including copied/manual borders, and no longer creates a second options p
 
 ## Button style
 
-Core wraps the facade EllesmereUI hands each skin (`ns.StyledFacade`, `Widgets.lua`): after
+Core wraps the facade EllesmereUI hands each skin (`ns.StyledFacade`, `Engine/Widgets.lua`): after
 `S.Button` styles a button, the Game Menu style (opt-in; the default is the window style) adds an inset 2px inside it with the
 Popup Menu button colour (`EllesmereUIDB.popupMenuButtonBackgroundColor`) and EllesmereUI's
 configured `popupMenuButton` border, and hides the window fill, border and the window engine's
@@ -140,17 +135,15 @@ existing combat-end event. When automatic resizing is inactive, fixed/native app
 enters the fit engine: it installs no fit hooks, creates no fit state, and performs no text
 measurement. There is no global Blizzard-button hook, scan, timer or `OnUpdate`.
 
-`Borders.lua` owns the target-independent configured-border lifecycle used by HFG, BGE and DBM: one
-weak owner/style cache, in-place configured-style updates, colour overrides, and horizontal/vertical dividers. The Naowh runtime supplies the
-resolved action-bar/manual style but neither Naowh Forever's installation, enable state nor runtime
-initialization gates the shared service. Reading the default style for another integration does not
-create Naowh SavedVariables.
+`Engine/Borders.lua` owns the unified configured-border service used by HFG, AFG, BGE, DBM, EllesmereUIBags, and per-skin **Manual** overrides:
+**EllesmereUI Windows** (`blizzWin`) default or **Manual** config (`db.borders` + `db.borders.hud` + `db.borders.skins[id]`), weak owner/style cache, clip-host management, colour overrides,
+and horizontal/vertical dividers. Reading the default style never creates or depends on Naowh SavedVariables.
 
 ## Menus
 
-`Menus.lua` styles a dropdown only while its owner was bound by an enabled skin
-(`ns.BindPopupOwner`), restores it when reused by anyone else, and paints synchronously so a menu
-never shows unskinned. Its global hooks (`ToggleDropDownMenu`, `UIDropDownMenu_AddButton`, the
+`Engine/Menus.lua` styles legacy/custom dropdowns only while their owner was bound by an enabled skin
+(`ns.BindPopupOwner`), restores them when reused, and skips backdrop overriding on modern Blizzard compositor
+menus whenever EllesmereUI's native popup/menu reskinning (`reskinPopupsMenus`) is active. Its global hooks (`ToggleDropDownMenu`, `UIDropDownMenu_AddButton`, the
 LibUIDropDownMenu copies) install on the first bind and return at once unless a bound menu is
 shown or one of ours needs restoring.
 
@@ -165,7 +158,7 @@ shown or one of ours needs restoring.
 ## Extension points
 
 - A skin: catalog entry + `Skins/<Addon>.lua` (`python scripts/new_skin.py`).
-- A helper: `Helpers.lua` (`ns.AddSkinHelpers`), documented by its comment (`api_index.py`).
+- A helper: `Engine/Helpers.lua` (`ns.AddSkinHelpers`), documented by its comment (`api_index.py`).
 - Per-skin options: `ns.RegisterSkinSettings(id, sections, options)`; prefer the three-dot popup to
   a separate page.
 - A slash subcommand: `ns.SlashCommands[name] = function(argument, Print)`.

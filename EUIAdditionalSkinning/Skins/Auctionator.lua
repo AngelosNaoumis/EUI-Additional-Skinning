@@ -2,6 +2,7 @@ local ADDON, ns = ...
 -- Auctionator. What is skinned, the frame map and the reasoning: docs/skins/Auctionator.md.
 local RELEVANT_LOADS = {
     Blizzard_AuctionUI = true,
+    Blizzard_AuctionHouseUI = true,
     Blizzard_CraftingOrders = true,
     Blizzard_ObjectiveTracker = true,
     Blizzard_Professions = true,
@@ -73,9 +74,7 @@ ns.Skin("Auctionator", {
             end
         end
         local function RowIfCells(row) if row.cells then Row(row) end end
-        local function PlainNumber(value)
-            return type(value) == "number" and not (issecretvalue and issecretvalue(value))
-        end
+        local PlainNumber = ns.PlainNumber
 
         local function HorizontalAnchor(area, index, list)
             local point, parent, relative, x = area:GetPoint(index)
@@ -150,7 +149,9 @@ ns.Skin("Auctionator", {
             end
             if not headers[container] then
                 local strip = container:CreateTexture(nil, "BACKGROUND", nil, 1)
-                strip:SetColorTexture(0.02, 0.02, 0.02, 0.5); strip:SetAllPoints(container)
+                local pr, pg, pb = S.GetPanelColor and S.GetPanelColor()
+                strip:SetColorTexture((pr or 0.06) * 0.4, (pg or 0.06) * 0.4, (pb or 0.07) * 0.4, 0.5)
+                strip:SetAllPoints(container)
                 headers[container] = strip
             end
             if switched then headers[container]:SetAlpha(1) end
@@ -700,35 +701,69 @@ ns.Skin("Auctionator", {
         local DIALOGS = {"AuctionatorShoppingTabItemFrame", "AuctionatorExportListFrame", "AuctionatorImportListFrame", "AuctionatorItemHistoryFrame"}
         local CRAFTING = {"AuctionatorCraftingInfo", "AuctionatorCraftingInfoObjectiveTrackerFrame", "AuctionatorCraftingInfoProfessionsFrame",
             "AuctionatorCraftingInfoProfessionsOrderFrame", "AuctionatorEnchantInfoFrame", "AuctionatorTradeSkillSearch"}
-        local function Before()
-            local modern = Modern()
-            for _, details in ipairs(A.Tabs.State.knownTabs or {}) do
-                local f = _G[details.tabFrameName]
-                if f then C.AddRoot(f, ContentMode()) end
-                local tab = not modern and _G["AuctionatorTabs_" .. details.name]
-                if H.Allowed(tab) then
-                    local visible = f and f.IsShown and f:IsShown()
-                        and (not tab.wrapperFrame or not tab.wrapperFrame.IsShown or tab.wrapperFrame:IsShown()) or false
-                    H.Tab(tab, visible)
-                    for _, method in ipairs(TAB_METHODS) do H.Hook(tab, method, refresh) end
-                    H.Script(tab, "OnClick", refresh)
-                    if tab.wrapperFrame then C.AddRoot(tab.wrapperFrame, ContentMode()) end
-                    if f then H.Script(f, "OnHide", refresh); H.Script(f, "OnShow", refresh) end
-                end
-            end
-            ModernTabs()
-            local selling = _G.AuctionatorSellingFrame
-            for _, name in ipairs(REFRESH_HOSTS) do RefreshHost(_G[name]) end
-            RefreshHost(selling and selling.SaleItemFrame)
-            -- Config frames: addon-owned globals, searched only when something may have created one.
+        local SETTING_CONTAINERS = {"SettingsPanel", "InterfaceOptionsFramePanelContainer"}
+        local function DiscoverConfigFrames()
             if discoveryDirty then
                 discoveryDirty = false
-                for name, f in pairs(_G) do
-                    if type(name) == "string" and name:match("^AuctionatorConfig.*Frame$") and (type(f) == "table" or type(f) == "userdata") then
-                        C.AddRoot(f)
+                if A.Config and type(A.Config.OptionsCategoryFrames) == "table" then
+                    for _, frame in ipairs(A.Config.OptionsCategoryFrames) do C.AddRoot(frame) end
+                end
+                for _, hostName in ipairs(SETTING_CONTAINERS) do
+                    local host = _G[hostName]
+                    if H.Allowed(host) then
+                        for _, child in ipairs(H.Children(host)) do
+                            local name = child.GetName and child:GetName()
+                            if type(name) == "string" and name:match("^AuctionatorConfig.*Frame$") then
+                                C.AddRoot(child)
+                            end
+                        end
                     end
                 end
             end
+        end
+        local function Roots()
+            if Stock() then return nil end
+            local ahRoots = {}
+            local modern = Modern()
+            for _, details in ipairs(A.Tabs.State.knownTabs or {}) do
+                local f = _G[details.tabFrameName]
+                if f then ahRoots[#ahRoots + 1] = {frame = f, mode = ContentMode()} end
+                local tab = not modern and _G["AuctionatorTabs_" .. details.name]
+                if tab and tab.wrapperFrame then ahRoots[#ahRoots + 1] = {frame = tab.wrapperFrame, mode = ContentMode()} end
+            end
+            for _, name in ipairs(REFRESH_HOSTS) do
+                if _G[name] then ahRoots[#ahRoots + 1] = {frame = _G[name], mode = "controls"} end
+            end
+            local selling = _G.AuctionatorSellingFrame
+            if selling and selling.SaleItemFrame then
+                ahRoots[#ahRoots + 1] = {frame = selling.SaleItemFrame, mode = "controls"}
+            end
+            return ahRoots
+        end
+        local function Before()
+            local stock = Stock()
+            if stock then
+                if suppressedZone then RestoreZone() end
+            else
+                local modern = Modern()
+                for _, details in ipairs(A.Tabs.State.knownTabs or {}) do
+                    local f = _G[details.tabFrameName]
+                    local tab = not modern and _G["AuctionatorTabs_" .. details.name]
+                    if H.Allowed(tab) then
+                        local visible = f and f.IsShown and f:IsShown()
+                            and (not tab.wrapperFrame or not tab.wrapperFrame.IsShown or tab.wrapperFrame:IsShown()) or false
+                        H.Tab(tab, visible)
+                        for _, method in ipairs(TAB_METHODS) do H.Hook(tab, method, refresh) end
+                        H.Script(tab, "OnClick", refresh)
+                        if f then H.Script(f, "OnHide", refresh); H.Script(f, "OnShow", refresh) end
+                    end
+                end
+                ModernTabs()
+                local selling = _G.AuctionatorSellingFrame
+                for _, name in ipairs(REFRESH_HOSTS) do RefreshHost(_G[name]) end
+                RefreshHost(selling and selling.SaleItemFrame)
+            end
+            DiscoverConfigFrames()
             for _, name in ipairs(DIALOGS) do C.AddRoot(_G[name], "dialog") end
             for _, name in ipairs(CRAFTING) do C.AddRoot(_G[name]) end
             local index = 1
@@ -738,6 +773,7 @@ ns.Skin("Auctionator", {
             end
         end
         local function After()
+            if Stock() then return end
             local selling = _G.AuctionatorSellingFrame
             local sale = selling and selling.SaleItemFrame
             if Modern() and H.Allowed(sale) and H.Once(sale, "gold") then Gold(sale, 0) end
@@ -778,13 +814,9 @@ ns.Skin("Auctionator", {
         return {
             visit = Visit,
             before = Before,
+            roots = Roots,
             after = After,
             setup = Setup,
-            active = function()
-                if not Stock() then return true end
-                if suppressedZone then RestoreZone() end
-                return false
-            end,
             event = function(_, event, name)
                 if event ~= "ADDON_LOADED" then return end
                 if type(name) == "string" and name:find("^Auctionator") then

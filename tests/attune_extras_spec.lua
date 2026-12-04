@@ -41,6 +41,14 @@ Attune_Data = {
         {ID = 3, ID_ATTUNE = '10', TYPE = 'Quest', ID_WOWHEAD = '222', FOLLOWS = '2'},
         {ID = 4, ID_ATTUNE = '11', TYPE = 'Quest', ID_WOWHEAD = '333'}},
 }
+-- Attune builds these indexes at load (Attune_BuildStepIndex).
+Attune_Data.attuneById, Attune_Data.stepsByAttune = {}, {}
+for _, a in ipairs(Attune_Data.attunes) do Attune_Data.attuneById[tostring(a.ID)] = a end
+for _, step in ipairs(Attune_Data.steps) do
+    local list = Attune_Data.stepsByAttune[step.ID_ATTUNE] or {}
+    list[#list + 1] = step
+    Attune_Data.stepsByAttune[step.ID_ATTUNE] = list
+end
 AttuneLang = {Q1_111 = 'Attunement to the Core', I_555 = 'Eternal Quintessence', Q1_222 = 'The Core Shard',
     Q1_333 = 'Horde Core Quest', Survey = 'Survey', Results = 'Results', Attunes = 'Attunes', WillNotDo = 'Will not do'}
 
@@ -49,6 +57,7 @@ local chrome = T.Frame('Frame', main, 'AttuneBronzeChrome'); chrome.CloseButton 
 local guildBtn = T.Frame('Button', main, 'GuildButton')
 local surveyBtn = T.Frame('Button', main); function surveyBtn:GetText() return 'Survey' end
 local statusbg = T.Frame('Button', main)
+T.Frame('Frame', main, 'Attune_SurveyMenuFrame') -- the window module needs it
 local widget = {frame = main, content = T.Frame('Frame', main), statustext = T.FontString(statusbg, 'v16001-46'),
     titletext = T.FontString(T.Frame('Frame', main), 'Attune'),
     sizer_se = T.Frame('Frame', main), sizer_s = T.Frame('Frame', main), sizer_e = T.Frame('Frame', main)}
@@ -76,7 +85,7 @@ local tree = {type = 'TreeGroup', frame = T.Frame('Frame', main), treeframe = tr
 function tree:SelectByPath(...) selectedPath = {...}; Attune_Select(selectedPath[#selectedPath]) end
 widget.children = {tree}
 
-local slider = T.Frame('Frame', outer); slider.obj = {type = 'Slider'}
+local slider = T.Frame('Frame', outer); slider.obj = {type = 'Slider', frame = slider}
 local art = T.Texture(outer, 'BACKGROUND'); art.path = 12345; art.alpha = 0.08
 Attune_GraphRoot = T.Frame('Frame', scroll.content, 'Attune_GraphRoot'); Attune_GraphRoot:Hide()
 Attune_GraphRoot:SetPoint('TOP', scroll.content, 'TOP', 0, -50)
@@ -168,9 +177,9 @@ Setting('zoomAbove100', false)
 zbar.plus.scripts.OnClick(zbar.plus); zbar.plus.scripts.OnClick(zbar.plus)
 assert(Near(Attune_DB.zoom, 1.0), 'zoom went above 100 % with limit')
 Setting('zoomAbove100', true)
-Attune_DB.zoom = 0.75; zbar.plus.scripts.OnClick(zbar.plus); zbar.plus.scripts.OnClick(zbar.plus)
+Attune_ApplyGraphZoom(0.75); zbar.plus.scripts.OnClick(zbar.plus); zbar.plus.scripts.OnClick(zbar.plus)
 assert(Near(Attune_DB.zoom, 1.25))
-Attune_DB.zoom = 1
+Attune_ApplyGraphZoom(1) -- Attune applies its own stored zoom
 T.Fire('PLAYER_LOGIN'); T.Flush()
 assert(Near(Attune_DB.zoom, 1.25), 'saved zoom not restored after PLAYER_LOGIN')
 

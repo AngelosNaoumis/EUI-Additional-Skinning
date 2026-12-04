@@ -28,6 +28,7 @@ end
 InCombatLockdown = function() return T.combat end
 geterrorhandler = function() return function(e) error(e, 0) end end
 hooksecurefunc = function(object, key, callback)
+    if type(object) == 'string' then object, key, callback = _G, object, key end -- the global form
     local original = object[key]
     object[key] = function(...)
         local values = table.pack(original(...)); callback(...); return table.unpack(values, 1, values.n)
@@ -293,6 +294,13 @@ function Frame:SetAutoFocus(v) self.autoFocus = v end
 function Frame:SetFontObject(v) self.fontObject = v end
 function Frame:SetTextInsets(...) self.insets = {...} end
 function Frame:SetMaxLetters(v) self.maxLetters = v end
+function Frame:SetFont(path, size, flags) self.font, self.size, self.flags = path, size, flags end
+function Frame:GetFont() return self.font, self.size, self.flags end
+function Frame:SetTextColor(...) self.textColor = {...} end
+function Frame:GetTextColor() return table.unpack(self.textColor or {1, 1, 1, 1}) end
+function Frame:SetMultiLine(v) self.multiLine = v and true or false end
+function Frame:IsMultiLine() return self.multiLine == true end
+function Frame:SetNumeric(v) self.numeric = v end
 function Frame:SetAltArrowKeyMode(v) self.altArrows = v end
 function Frame:HasFocus() return self.focus == true end
 function Frame:SetFocus() self.focus = true; if self.scripts.OnEditFocusGained then self.scripts.OnEditFocusGained(self) end end
@@ -315,8 +323,8 @@ end
 -- Recording EUI facade: each primitive records itself on the frame it styled
 -- (f.skin.Button = true, f.skin.Shell = options, ...), so specs assert what was styled.
 T.accent = {0.05, 0.8, 0.6}
-local S = {apiVersion = 3}
-for _, name in ipairs({'Shell', 'Panel', 'Inset', 'Button', 'EditBox', 'Checkbox', 'Dropdown', 'ScrollBar', 'Tab',
+local S = {apiVersion = 4}
+for _, name in ipairs({'Shell', 'Panel', 'Inset', 'Button', 'ItemButton', 'EditBox', 'Checkbox', 'Dropdown', 'ScrollBar', 'Tab',
     'CloseButton', 'PageButton', 'SquareIcon', 'SortHeaderBar', 'FadeRegions', 'FadeNineSlice', 'ApplyBarFill',
     'WhiteButtonLabel', 'StateButtonLabel', 'White'}) do
     S[name] = function(f, options)

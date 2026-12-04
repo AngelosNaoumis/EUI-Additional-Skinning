@@ -462,30 +462,46 @@ function Kit.AttachCaret(edit)
     caret:SetHeight(14)
     caret:Hide()
     Bind(caret, function(self, T) Paint(self, T.text) end)
-    local elapsed = 0
+    local anim
+    if caret.CreateAnimationGroup then
+        anim = caret:CreateAnimationGroup()
+        anim:SetLooping("REPEAT")
+        local fadeOut = anim:CreateAnimation("Alpha")
+        fadeOut:SetOrder(1)
+        fadeOut:SetFromAlpha(1)
+        fadeOut:SetToAlpha(0)
+        fadeOut:SetDuration(0.1)
+        fadeOut:SetStartDelay(0.4)
+        local fadeIn = anim:CreateAnimation("Alpha")
+        fadeIn:SetOrder(2)
+        fadeIn:SetFromAlpha(0)
+        fadeIn:SetToAlpha(1)
+        fadeIn:SetDuration(0.1)
+        fadeIn:SetStartDelay(0.4)
+    end
+    local function Restart()
+        caret:Show()
+        if anim then
+            anim:Stop()
+            anim:Play()
+        end
+    end
     local function Place(_, x, y, _, h)
         if type(x) ~= "number" then return end
         caret:ClearAllPoints()
         caret:SetPoint("TOPLEFT", edit, "TOPLEFT", x, y)
         caret:SetHeight(math.max(8, h or 14))
-        elapsed = 0
-        if edit:HasFocus() then caret:Show() end
+        if edit:HasFocus() then Restart() end
     end
     edit:HookScript("OnCursorChanged", Place)
-    edit:HookScript("OnEditFocusGained", function()
-        elapsed = 0
-        caret:Show()
+    edit:HookScript("OnEditFocusGained", Restart)
+    edit:HookScript("OnEditFocusLost", function()
+        if anim then anim:Stop() end
+        caret:Hide()
     end)
-    edit:HookScript("OnEditFocusLost", function() caret:Hide() end)
-    edit:HookScript("OnHide", function() caret:Hide() end)
-    -- lint-allow: polling by Angelos: BeautifulSkins Kit blinking caret while focused, ported 1:1
-    edit:HookScript("OnUpdate", function(_, dt)
-        if not edit:HasFocus() then return end
-        elapsed = elapsed + dt
-        if elapsed >= 0.5 then
-            elapsed = 0
-            caret:SetShown(not caret:IsShown())
-        end
+    edit:HookScript("OnHide", function()
+        if anim then anim:Stop() end
+        caret:Hide()
     end)
     return caret
 end

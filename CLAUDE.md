@@ -64,7 +64,7 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
 
 ## Initialization rules (easy to break)
 
-- `Catalog.lua` loads first; a skin's code runs only from its factory, never at file load.
+- `Core/Catalog.lua` loads first; a skin's code runs only from its factory, never at file load.
 - The folder name must sort before `NaowhForever`, and the TOC must never list `NaowhForever`, a
   Naowh module or any addon that depends on them in `Dependencies` or `OptionalDeps`: the Naowh
   factories are wrapped at NaowhForever's `ADDON_LOADED`, before its modules build frames.
@@ -85,7 +85,7 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
 - `GetAddOnInfo` knows an installed addon before it loads; mocks must too (`T.enabled`), or the
   per-session enable-state cache records "not enabled".
 - A frame that clips its children cuts off a border drawn on its own children: border it from
-  beside (Naowh `ClipHost`).
+  beside (`Engine/Borders.lua` `ns.GetOrCreateClipHost`).
 - Size is not a window test for HUD elements; EllesmereUI's window engine key is a better one.
 - A frame this addon creates inside a target's window (a border host, hull, backdrop) must go in
   `ns.OwnFrames` (Naowh `ours`): otherwise the window's skin walks into it and styles it (Attune
@@ -94,29 +94,29 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
   `H.Readable` on its FontStrings, and never paint a fill over its panels (fade the page art).
 - Code that inspects arbitrary frames (dev tools, `EnumerateFrames`) meets restricted frames whose
   getters return secret values: even `if f:IsVisible()` is an error that taints. Read them only
-  through `Dev.lua`'s `Read`/`Value` (pcall plus `issecretvalue` on every result) and treat a
+  through `Engine/Dev.lua`'s helpers (`pcall` plus `issecretvalue` on every result) and treat a
   secret as unknown.
-- A scoped skin's `hooks(C, refresh)` runs on every pass: build objects and register listeners
-  there only once.
+- A skin's `hooks` / `setup` runs on every pass unless guarded (`setup` runs once; `hooks` in autoControls runs per pass unless using `H.Hook`).
+- A `local function` used by an earlier function must be declared above it (or forward-declared
+  with `local Name` and defined as `function Name()`); otherwise the call hits a nil global.
+- `ns.ValidFrame` rejects our own frames (`ns.OwnFrames`): don't use it to check a host we create.
+- EllesmereUI's API uses methods: `EUI:RefreshPage()`, `EUI:InvalidateModulePageCache(key)`.
 
 ## Compatibility risks (all guarded; check after an EllesmereUI or Naowh Forever update)
 
 - EllesmereUI internals: `_ModuleNS` and the action-bar profile (copied border), `PP.GetBorders`
-  and `_bdBorderData` (border frames), the window engine's `WSkin.Shell` and frame data (window
-  borders), `BorderPxSliderCfg`/`BorderOffsetRowCfgs` (manual border controls, options addon).
-  On EllesmereUI 10, read `WSkin.FFD` only to identify registered native window edges and keep
-  their generated frames out of our scans. Field Guide panels use the public `S.Panel` primitive.
+  and `_bdBorderData` (border frames), the window engine's `WSkin.FFD` (identifying native window edges and button frames), `BorderPxSliderCfg`/`BorderOffsetRowCfgs` (manual border controls, options addon). Main window shells and borders use the public `S.Shell` (`apiVersion = 4`) primitive; `Engine/Widgets.lua` uses `ns.SetNativeButtonPartsShown` for Game Menu button toggling. Field Guide panels use the public `S.Panel` primitive.
 - EllesmereUI Chat internals for the Whisper Messenger button: `EllesmereUI._chatCFD(ChatFrame1)`
   (`sidebar`, `_iconChainOrder`, `*Btn`) and `_ECHAT_DB.profile.chat`; without them it uses the chat corner.
 - The Game Menu button style: `EllesmereUI._applyBlizzardConfiguredBorder`, the `popupMenuButton*`
-  settings, the window engine's `GetFFD(button).bg` and `PP.HideBorder`/`ShowBorder` (`Widgets.lua`).
+  settings, and `Engine/Borders.lua` `ns.SetNativeButtonPartsShown` (`Engine/Widgets.lua`).
 - Naowh Forever internals: the factories `Runtime.lua` wraps (ARCHITECTURE.md "Naowh Forever").
-- Attune (`Attune/*`, ported 1:1 from BeautifulSkins_Attune, MIT, HeartOfD2) reads Attune internals
-  listed in `Attune/Adapters/AttuneCompat.lua` (`Attune_MainFrame`, `AttuneBronzeChrome`,
+- Attune (`Integrations/Attune/*`, ported from BeautifulSkins_Attune, MIT, HeartOfD2) reads Attune internals
+  listed in `Integrations/Attune/Adapters/AttuneCompat.lua` (`Attune_MainFrame`, `AttuneBronzeChrome`,
   `Attune_Line*`/`Attune_Node_*`, `Attune_DB`, `Attune_Data`, `AttuneLang`, `Attune_Select`,
   `Attune_ApplyGraphZoom`, `Attune_PathForAttune`, `AttuneNextFrame`, `AttuneQuestDetail`,
   `attunelocal_resultHolder`).
-- `Dev.lua` (`/eas dump`, `probe`, `perf`) ships in the package; the commands work only with Debug
+- `Engine/Dev.lua` (`/eas dump`, `probe`, `perf`) ships in the package; the commands work only with Debug
   Mode on (`ns.DebugMode()`, Skins page) and do no work otherwise.
 - Commands: `/eas` and `/easnf` (Naowh Forever) only; one handler each (`core_spec` checks).
 

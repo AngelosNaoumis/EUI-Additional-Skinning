@@ -57,23 +57,22 @@ default look, delete `Interface/Tooltips`.
 EUI's options panel has an **Additional Skinning** section (`/eas options`):
 
 - **Skins:** the master switch, **Enable Debug Mode** (off by default), **Default button style**,
-  and one compact row per addon: its enable toggle and an EllesmereUI three-dot settings button.
+  **Default border source**, and one compact row per addon: its enable toggle and an EllesmereUI three-dot settings button.
   The three-dot button stays available when the skin or target addon is disabled, so preferences
   can be prepared before enabling it. Each skin also has its own toggle on EUI's Window Skins page
   (Third-Party Addons, "EUI Additional Skinning - ..."); a skin runs only when both are on.
 - **Per-skin three-dot settings:** only applicable controls are shown. Button skins expose
-  **Button Style**. BattlegroundEnemiesFixed and DBM component switches live
+  **Button Style**. Every skin exposes **Border Source** (**Default** inheriting **Default border source**, **EllesmereUI Windows**, or **Manual** with custom border controls). BattlegroundEnemiesFixed and DBM component switches live
   here instead of expanding the main page. Every configurable popup has a confirmed
   **Reset to Defaults** action.
 - **Naowh Forever:** its appearance, components, borders, manual border controls and bulk actions
   are consolidated into the Naowh three-dot popup; the old separate settings page was removed.
   **Enable All** / **Disable All** keep the manual border, while **Reset to Defaults** clears it.
-  The manual border style is shared by Naowh's custom elements and the optional bag borders.
+  By default, Naowh Forever inherits **Default border source** (**EllesmereUI Windows**) instead of Action Bar 1.
 - **EllesmereUI 10 window borders:** use **Window Skins > Global Settings > Border Style** for
   the character sheet, merchant, quest window, world map and third-party window shells.
   Naowh Forever 1.7 windows keep their own edge, shadow and EllesmereUI corner radius.
-- **EllesmereUI Bags:** the independent **Border EllesmereUI bags** switch controls the optional
-  outer edge. Manage Blizzard windows and EllesmereUI Friends in EllesmereUI itself.
+- **EllesmereUI:** **Border EllesmereUI bags** controls the optional outer edge (inheriting the border source), and **HUD Borders** lets HUD skins default to **EllesmereUI Windows** or a custom **Manual** border. Manage Blizzard windows and EllesmereUI Friends in EllesmereUI itself.
 
 **Button style** (takes effect at once): **EllesmereUI windows** (default) keeps the window skins'
 dark grey button; **Game Menu** draws the buttons like EllesmereUI's Game Menu buttons, in your
@@ -92,7 +91,7 @@ Buttons keep their addon's own font and size.
 | `/eas on` / `off` | Master switch (reload for a clean result) |
 | `/eas refresh` | Re-apply the active skins |
 | `/eas euibags` | Toggle the optional EllesmereUI Bags outer border (reload to apply) |
-| `/easnf <command>` | Naowh Forever: `font`, `colors`, `shell`, `slots`, `borders`, `edge bars|<0-4>` (a number sets a solid manual border of that size), `border <0-100>`, `button <0-100>`, `reset`, `debug [all]` |
+| `/easnf <command>` | Naowh Forever: `font`, `colors`, `shell`, `slots`, `borders`, `edge default\|windows\|<0-4>` (a number sets a solid manual border of that size), `border <0-100>`, `button <0-100>`, `reset`, `debug [all]` |
 | `/eas dump <frame|mouse|clear>`, `/eas perf [off|reset]` | Debug Mode only. For writing skins: frame maps, in-game pass timings |
 | `/eas probe <frame|mouse>` | Debug Mode only. Diagnostic: the textures drawn over a window (or under the cursor), top first, with strata, level, layer, alpha, colour and owner; saved for `read_dump.py "probe <frame>"` |
 
@@ -105,7 +104,7 @@ out.
   is deferred through combat. No `OnUpdate` scripts or repeating timers.
 - Naowh Forever skinning starts when the target is loaded and EllesmereUI grants its skin facade.
   The integration wraps shared drawing functions for Naowh's flat "Naowh" look.
-- Custom borders use guarded EllesmereUI integration points for Main Action Bar 1 and the three
+- Custom borders use guarded EllesmereUI integration points for **EllesmereUI Windows** borders and custom border styles across Naowh Forever and the three
   EllesmereUI Bags frames. Third-party windows use the documented skin facade.
 
 ## Development
@@ -134,4 +133,4 @@ MIT ([LICENSE](LICENSE)).
 - **EllesmereUI** provides the look and the public skinning API; **Naowh Forever** is by Naowh.
 - The GearQuest Forever skin and its arrow art (`EUIAdditionalSkinning/Media/GearQuest`) are ported
   from **BeautifulSkins** by HeartOfD2 (MIT); its copyright and licence notice is kept in
-  `EUIAdditionalSkinning/GearQuest/Kit.lua`.
+  `EUIAdditionalSkinning/Integrations/GearQuest/Kit.lua`.

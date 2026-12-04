@@ -1,0 +1,275 @@
+local ADDON, ns = ...
+ns.PanelSources = setmetatable({}, {__mode = "k"})
+
+local SHELLS = {window = {}, content = {noTopBar = true}, dialog = {bottomBar = 32}}
+local EVENTS = {"ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"}
+local CLOSE_KEYS = {"CloseButton", "closeButton"}
+local EMPTY = {}
+
+local function Listen(callback, extra)
+    if ns.OnEvent then
+        ns.OnEvent("PLAYER_REGEN_ENABLED", callback)
+        for _, name in ipairs(extra or EMPTY) do ns.OnEvent(name, callback) end
+        return
+    end
+    local frame = CreateFrame("Frame")
+    frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    for _, name in ipairs(extra or EMPTY) do frame:RegisterEvent(name) end
+    frame:SetScript("OnEvent", function(_, ...) callback(...) end)
+end
+
+local function Visible(frame)
+    if not frame.IsVisible then return true end
+    local ok, shown = pcall(frame.IsVisible, frame)
+    return ok and not (issecretvalue and issecretvalue(shown)) and shown
+end
+
+local function WrapFacade(S, module, spec)
+    if spec.softBorders then S = ns.CreateSoftSkin(S, module, spec.borderlessButtons) end
+    if spec.preserveTextColors or spec.font then
+        local font, original = S.Font, S
+        S = setmetatable({
+            Font = function(text, r, g, b)
+                if spec.font then return spec.font(original, text, r, g, b) end
+                if r == nil and text.GetTextColor then
+                    local cr, cg, cb, ca = text:GetTextColor()
+                    font(text, cr, cg, cb)
+                    text:SetTextColor(cr, cg, cb, ca)
+                else
+                    font(text, r, g, b)
+                end
+            end,
+        }, {__index = S})
+    end
+    return S
+end
+
+-- Start one rendering session with a coalesced queue, combat deferral, and owned roots.
+function ns.StartSkinSession(id, S, module, define)
+    local H = ns.CreateSkinHelper(S, module)
+    local C = {H = H, S = S, module = module}
+    local seen = setmetatable({}, {__mode = "k"})
+    local deferred, busy, pass
+
+    local function Run(callback, ...)
+        if busy or not ns.IsEnabled(module) then return end
+        if InCombatLockdown and InCombatLockdown() then
+            deferred = true
+            return
+        end
+        busy = true
+        H.Safe(callback, ...)
+        busy = false
+    end
+
+    local function Draw()
+        deferred = nil
+        local started = ns.profiling and debugprofilestop()
+        pass.render()
+        if S.RefreshSoftBorders then S.RefreshSoftBorders() end
+        if started then ns.RecordPass(id, debugprofilestop() - started) end
+    end
+
+    local function RefreshNow()
+        Run(Draw)
+    end
+
+    function C.refresh()
+        H.Queue(module, RefreshNow)
+    end
+    C.RefreshNow = RefreshNow
+
+    function C.WalkVisible(root, visit, exclude)
+        if not H.Allowed(root) then return end
+        if seen[root] and not Visible(root) then return end
+        seen[root] = true
+        H.Scan(root, C.refresh, visit, exclude)
+    end
+
+    function C.WalkNow(root, visit, exclude)
+        if H.Allowed(root) then Run(H.Scan, root, C.refresh, visit, exclude) end
+    end
+
+    pass = define(C)
+    Listen(function(event, ...)
+        if event == "PLAYER_REGEN_ENABLED" and not deferred then return end
+        if ns.IsEnabled(module) and (not pass.event or pass.event(C, event, ...) ~= false) then C.refresh() end
+    end, pass.events)
+    if pass.setup then pass.setup(C) end
+    module.refresh = C.refresh
+    if S.OnLooksChanged then S.OnLooksChanged(C.refresh) end
+    C.refresh()
+end
+
+local function FontRegions(H, ...)
+    for index = 1, select("#", ...) do H.Font((select(index, ...))) end
+end
+
+local function BuildWindowSkin(id, C, spec)
+    local H, S, refresh = C.H, C.S, C.refresh
+    local fixed, shelled, panels = {}, {}, {}
+
+    function C.AddRoot(frame, mode, options)
+        if not (frame and frame.GetObjectType) then return end
+        if options then
+            fixed[frame] = {mode = mode or "window", options = options}
+        else
+            fixed[frame] = mode or fixed[frame] or "controls"
+        end
+    end
+
+    function C.MenuOwner(owner, options)
+        if ns.BindPopupOwner then ns.BindPopupOwner(S, C.module, owner, options) end
+    end
+
+    function C.Panel(f, why)
+        if not H.Allowed(f) then return end
+        if panels[f] then
+            if f.SetBackdrop then f:SetBackdrop(nil) end
+            return
+        end
+        panels[f] = true
+        ns.PanelSources[f] = id .. " " .. (why or "skin")
+        local keep = {}
+        for _, r in ipairs(H.Regions(f)) do
+            if r.GetTexture and r.GetDrawLayer and r:GetDrawLayer() ~= "BACKGROUND" and r:GetDrawLayer() ~= "BORDER" then
+                keep[r] = r:GetAlpha()
+            end
+        end
+        S.Panel(f, spec.panelOptions)
+        for r, a in pairs(keep) do r:SetAlpha(a) end
+        if f.SetBackdrop then
+            f:SetBackdrop(nil)
+            H.Hook(f, "SetBackdrop", function(_, value) if value then refresh() end end)
+        end
+    end
+
+    local handlers = spec.build and spec.build(C) or {}
+    setmetatable(handlers, {__index = spec})
+
+    local visit
+    if handlers.autoControls then
+        visit = function(f, kind)
+            if kind == "Frame" and type(f.initialize) == "function" then C.MenuOwner(f) end
+            if handlers.visit and handlers.visit(C, f, kind, refresh) then return true end
+            if kind == "Button" and f.GetParent and shelled[f:GetParent()] and f.GetPoint
+                and not (f.GetFontString and f:GetFontString()) then
+                local point, _, _, x, y = f:GetPoint(1)
+                local w, h = f:GetWidth(), f:GetHeight()
+                if point == "TOPRIGHT" and x and y and math.abs(x) <= 8 and math.abs(y) <= 8
+                    and w >= 18 and w <= 36 and h >= 18 and h <= 36 then
+                    S.CloseButton(f)
+                    return true
+                end
+            end
+            for _, key in ipairs(CLOSE_KEYS) do
+                if H.Allowed(f[key]) then S.CloseButton(f[key]) end
+            end
+            if H.Allowed(f.NineSlice) then
+                S.FadeNineSlice(f.NineSlice)
+                if f.Bg then H.Fade(f.Bg) end
+            end
+            if H.Allowed(f.ScrollBar) then S.ScrollBar(f.ScrollBar) end
+            if H.Allowed(f.scrollbar) then S.ScrollBar(f.scrollbar) end
+            if f.Inset and H.Allowed(f.Inset) then C.Panel(f.Inset, "Inset") end
+            local owner = f.GetParent and f:GetParent()
+            if kind == "Frame" and handlers.panels ~= false and not f.icon and not f.Icon
+                and f.GetBackdrop and not shelled[f] and not (owner and owner.NineSlice == f) then
+                local backdrop = f:GetBackdrop()
+                if backdrop and backdrop.bgFile and not backdrop.bgFile:lower():find("icons") then
+                    C.Panel(f, "backdrop")
+                end
+            end
+            FontRegions(H, f:GetRegions())
+            if kind == "EditBox" and f.IsMultiLine and f:IsMultiLine() then
+                if f.SetFont and S.GetFont then
+                    local _, size = f:GetFont()
+                    local font, flags = S.GetFont()
+                    f:SetFont(font, size or 12, flags or "")
+                end
+                H.Script(f, "OnShow", handlers.immediateShow and C.RefreshNow or refresh)
+                return true
+            end
+            if kind == "Button" and not f.icon and not f.Icon and not f.itemId and not f.itemID and not f.spellId then
+                local text = (f.GetFontString and f:GetFontString()) or f.Text or f.text
+                if text and text.GetObjectType and text:GetObjectType() == "FontString" then
+                    S.Button(f, {"Text", "text"})
+                    if S.StateButtonLabel then S.StateButtonLabel(f) end
+                    if f.SetBackdrop then f:SetBackdrop(nil) end
+                end
+            end
+            if kind == "Button" and (f.icon or f.Icon) and f.GetWidth and f:GetWidth() == f:GetHeight() then
+                S.Button(f, {"icon", "Icon", "Count", "IconBorder", "Cooldown"})
+            end
+            H.Ace(f, refresh)
+        end
+    elseif handlers.visit or handlers.ace then
+        visit = function(frame, kind)
+            if handlers.ace and H.Ace(frame, refresh) then return true end
+            if handlers.visit then return handlers.visit(C, frame, kind, refresh) end
+        end
+    end
+
+    local shown = handlers.immediateShow and C.RefreshNow or refresh
+
+    local function DrawRoot(frame, mode, rootOptions, exclude)
+        if not H.Allowed(frame) then return end
+        local opts = rootOptions or SHELLS[mode or "window"]
+        if (mode ~= "controls" and (opts or handlers.autoControls)) and not shelled[frame] then
+            shelled[frame] = true
+            H.Shell(frame, shown, opts)
+            if handlers.autoControls then
+                H.Hook(frame, "SetBackdrop", function(_, backdrop)
+                    if backdrop then refresh() end
+                end)
+            end
+        end
+        if shelled[frame] and frame.SetBackdrop then frame:SetBackdrop(nil) end
+        if handlers.autoControls then H.Script(frame, "OnShow", shown) end
+        C.WalkVisible(frame, visit, exclude)
+    end
+
+    return {
+        setup = handlers.setup,
+        events = handlers.events or (handlers.autoControls and EVENTS or nil),
+        event = handlers.event,
+        render = function()
+            if handlers.active and not handlers.active(C) then return end
+            if handlers.hooks then handlers.hooks(C, refresh) end
+            if handlers.before then handlers.before(C) end
+            for frame, target in pairs(fixed) do
+                if type(target) == "table" then DrawRoot(frame, target.mode, target.options)
+                else DrawRoot(frame, target) end
+            end
+            if handlers.roots then
+                for _, root in ipairs(handlers.roots(C) or EMPTY) do
+                    if root.GetObjectType then
+                        DrawRoot(root, handlers.autoControls and "window" or "controls")
+                    else
+                        DrawRoot(root.frame, root.mode, root.options, root.exclude)
+                    end
+                end
+            end
+            if handlers.after then handlers.after(C) end
+        end,
+    }
+end
+
+-- Register an addon skin using shared root, control, panel, and lifecycle handling.
+function ns.Skin(id, spec)
+    local entry = ns.skinCatalogByID and ns.skinCatalogByID[id]
+    ns.RegisterModule(id, spec.label or (entry and entry.label) or id, spec.available, function(S, module)
+        if spec.style then S = spec.style(S, module) or S end
+        S = WrapFacade(S, module, spec)
+        ns.StartSkinSession(id, S, module, function(C) return BuildWindowSkin(id, C, spec) end)
+    end)
+end
+
+-- Build a roots list from global frame names paired with optional S.Shell options.
+function ns.SkinRoots(names, options)
+    local result = {}
+    for _, name in ipairs(names) do
+        if _G[name] then result[#result + 1] = {frame = _G[name], options = options} end
+    end
+    return result
+end

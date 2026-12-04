@@ -10,7 +10,7 @@ for line in toc:gmatch('[^\r\n]+') do
         assert(io.open(T.DIR .. (line:gsub('\\', '/'))), 'TOC lists a missing file: ' .. line)
     end
 end
-assert(first == 'Catalog.lua', 'Catalog.lua must load first')
+assert(first == 'Core\\Catalog.lua', 'Core/Catalog.lua must load first')
 assert(not toc:find('## Dependencies:[^\n]*EllesmereUIBlizzardSkin'), 'EllesmereUIBlizzardSkin must stay optional')
 
 -- A test skin whose factory counts its runs.
@@ -34,7 +34,8 @@ T.Fire('ADDON_LOADED', 'Other')
 assert(not T.registered['EUI Additional Skinning - Baz Addon'], 'disabled target registered')
 local register = assert(T.registered['EUI Additional Skinning - Foo Addon'], 'enabled target has no EUI toggle')
 register(T.S)
-assert(entry.skin ~= T.S and entry.skin.Button ~= T.S.Button and entry.skin.Shell == T.S.Shell,
+-- Facade API 4: Shell is wrapped too, so the window border follows the border setting.
+assert(entry.skin ~= T.S and entry.skin.Button ~= T.S.Button and type(entry.skin.Shell) == 'function',
     'the facade a skin receives does not draw the chosen button style')
 assert(factoryRuns == 0 and #ns.modules == 0, 'factory ran before its target loaded')
 -- Loaded: the factory runs once, the module waits for available(), then installs once.

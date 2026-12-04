@@ -1,8 +1,8 @@
 local ADDON, ns = ...
 ns.VERSION = "2.3.2"
-ns.TITLE = "EUI Additional Skinning"
+ns.OwnFrames = ns.OwnFrames or setmetatable({}, {__mode = "k"})
 ns.modules = {}
-ns.SlashCommands = {}
+ns.SlashCommands = ns.SlashCommands or {}
 
 local modulesByID, pendingInstalls, combatLoads = {}, {}, {}
 local characterKey, targetState = nil, {}
@@ -10,6 +10,27 @@ local initializedDB, combatInstalls
 
 function ns.Print(message)
     DEFAULT_CHAT_FRAME:AddMessage("|cff0cd29fEUI Additional Skinning:|r " .. message)
+end
+
+-- True when value is a Blizzard secret value that must never be branched on or compared.
+function ns.IsSecret(value)
+    return issecretvalue ~= nil and issecretvalue(value) and true or false
+end
+
+-- Plain numeric value that is safe to compare and use in arithmetic.
+function ns.PlainNumber(value)
+    return type(value) == "number" and not (issecretvalue and issecretvalue(value))
+end
+
+-- True when object is a real non-forbidden UI object outside OwnFrames; protected objects
+-- pass only with allowProtected.
+function ns.ValidFrame(object, allowProtected)
+    local kind = type(object)
+    if (kind ~= "table" and kind ~= "userdata") or type(object.GetObjectType) ~= "function" then return false end
+    if ns.OwnFrames[object] then return false end
+    if object.IsForbidden and object:IsForbidden() then return false end
+    if not allowProtected and object.IsProtected and object:IsProtected() then return false end
+    return true
 end
 
 local function Report(entry, problem)
@@ -82,7 +103,9 @@ function ns.SkinFeature(id, key)
     return not (flags and flags[key] == false)
 end
 
+-- A module, a catalog entry or a skin id.
 function ns.IsEnabled(module)
+    if type(module) == "string" then return ns.IsEnabled(ns.skinCatalogByID[module]) end
     local db = EUIAdditionalSkinningDB
     if db and db.disabled then return false end
     if not module then return true end
@@ -197,7 +220,7 @@ local function ConnectEligibleTargets()
     for _, entry in ipairs(ns.skinCatalog) do
         if not entry.registered and ns.TargetEnabled(entry) then
             entry.registered = true
-            host.RegisterSkin(ns.TITLE .. " - " .. entry.label, function(facade)
+            host.RegisterSkin("EUI Additional Skinning - " .. entry.label, function(facade)
                 ConnectFacade(entry, facade)
             end)
         end

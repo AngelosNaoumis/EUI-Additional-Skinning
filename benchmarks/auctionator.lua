@@ -1,7 +1,10 @@
 -- Synthetic modern auction house with Auctionator; Lua 5.4 host CPU/heap, not WoW profiling.
 -- BENCH_ROOT points at the addon directory to measure.
 local timers, modules = {}, {}
-local ns = {IsEnabled = function() return true end}
+local ns = {
+    IsEnabled = function() return true end,
+    PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
+}
 function ns.RegisterModule(id, _, available, install) modules[id] = {available = available, install = install} end
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return false end
@@ -97,9 +100,9 @@ for _, key in ipairs({'Shell', 'Panel', 'Inset', 'SetTabSelection', 'EditBox', '
 end
 function S.Tab(f) if not f.tabbed then f.tabbed = true; f:CreateTexture(nil, 'BACKGROUND') end end
 function S.GetAccentColor() return 0.1, 0.8, 0.6 end
-assert(loadfile(BENCH_ROOT .. '/Widgets.lua'))('EUIAdditionalSkinning', ns)
-if io.open(BENCH_ROOT .. '/Helpers.lua') then assert(loadfile(BENCH_ROOT .. '/Helpers.lua'))('EUIAdditionalSkinning', ns) end
-if io.open(BENCH_ROOT .. '/Skin.lua') then assert(loadfile(BENCH_ROOT .. '/Skin.lua'))('EUIAdditionalSkinning', ns) end
+assert(loadfile(BENCH_ROOT .. '/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
+if io.open(BENCH_ROOT .. '/Engine/Helpers.lua') then assert(loadfile(BENCH_ROOT .. '/Engine/Helpers.lua'))('EUIAdditionalSkinning', ns) end
+if io.open(BENCH_ROOT .. '/Engine/Skin.lua') then assert(loadfile(BENCH_ROOT .. '/Engine/Skin.lua'))('EUIAdditionalSkinning', ns) end
 assert(loadfile(BENCH_ROOT .. '/Skins/Auctionator.lua'))('EUIAdditionalSkinning', ns)
 
 -- Host, two Auctionator panels (Selling open, Shopping hidden): 10 groups of 30 controls,

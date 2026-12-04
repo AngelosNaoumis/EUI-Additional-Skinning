@@ -71,7 +71,7 @@ Config.DEFAULTS = {
     useShell = true,
     itemPlates = true,
     useEdges = true,
-    edgeMode = "actionbars",
+    edgeMode = "default",
     edgeSize = 1,
     edgeR = 0,
     edgeG = 0,
@@ -102,7 +102,8 @@ function Config:Load()
         if type(db[key]) ~= type(default) then db[key] = default end
     end
 
-    db.edgeMode = db.edgeMode == "solid" and "solid" or "actionbars"
+    if db.edgeMode == "solid" then db.edgeMode = "manual" end
+    if db.edgeMode ~= "manual" and db.edgeMode ~= "blizzWin" then db.edgeMode = "default" end
     db.edgeSize = Clamp(math.floor(db.edgeSize + 0.5), 0, self.EDGE_MAX)
     db.borderAlpha = Clamp(math.floor(db.borderAlpha + 0.5), 0, self.PERCENT)
     db.buttonBorderAlpha = Clamp(math.floor(db.buttonBorderAlpha + 0.5), 0, self.PERCENT)
@@ -122,12 +123,12 @@ end
 Config.LABEL_OF_STEP = { [0] = "none", "thin", "normal", "heavy", "strong" }
 Config.STEP_OF = { none = 0, thin = 1, normal = 2, heavy = 3, strong = 4 }
 
--- The manual border, used while "Copy Main Action Bar 1 border" is off (edgeMode "solid"): the
--- option set EllesmereUI's action bars expose for a bar's border, under its keys' meanings.
+-- The manual border, used while Border Source is Manual (edgeMode "manual"): the
+-- option set EllesmereUI's window borders expose, under its keys' meanings.
 -- texture: border style key; thickness: size step label; px: exact pixels (EllesmereUI.BorderPx
 -- string, or false); r, g, b, a: colour; classColor; offX, offY: width/height offset overrides;
 -- shiftX, shiftY; behind: Show Behind. Unset overrides are nil (the style's own defaults).
--- Kept while copying is on; first seeded from the plain edge this page used to set.
+-- Kept while Default/EllesmereUI Windows is active; seeded from edgeSize if upgrading.
 function Config:Manual()
     local db = self:Get()
     local m = db.manual

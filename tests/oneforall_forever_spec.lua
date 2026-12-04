@@ -37,7 +37,7 @@ for _, legacy in ipairs({false, true}) do
         local budget=#frames
         for i=1,budget do if frames[i].OnEvent then frames[i].OnEvent(frames[i],name) end end
     end
-    local chain={'Catalog.lua','Core.lua','Widgets.lua','Skins\\OneForAll.lua'}
+    local chain={'Core\\Catalog.lua','Core\\Core.lua','Engine\\Widgets.lua','Skins\\OneForAll.lua'}
     local cursor=1
     for line in io.lines('EUIAdditionalSkinning/EUIAdditionalSkinning.toc') do
         if line==chain[cursor] then

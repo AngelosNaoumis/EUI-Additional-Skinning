@@ -2,7 +2,10 @@
 -- result headers and rows, money inputs, labels and warm idempotence.
 local timers, modules, events, created = {}, {}, {}, 0
 local enabled, combat = true, false
-local ns = {IsEnabled = function() return enabled end}
+local ns = {
+    IsEnabled = function() return enabled end,
+    PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
+}
 function ns.RegisterModule(id, _, available, install) modules[id] = {available = available, install = install} end
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return combat end
@@ -155,9 +158,9 @@ function S.White(fs) fs.color = {1, 1, 1} end
 function S.GetAccentColor() return 0.1, 0.8, 0.6 end
 function S.Dropdown(f) f.dropdown = true end
 for _, key in ipairs({'Font', 'FadeNineSlice', 'CloseButton', 'Checkbox', 'StateButtonLabel', 'PageButton'}) do S[key] = function() end end
-assert(loadfile('EUIAdditionalSkinning/Widgets.lua'))('EUIAdditionalSkinning', ns)
-assert(loadfile('EUIAdditionalSkinning/Helpers.lua'))('EUIAdditionalSkinning', ns)
-assert(loadfile('EUIAdditionalSkinning/Skin.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile('EUIAdditionalSkinning/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile('EUIAdditionalSkinning/Engine/Helpers.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile('EUIAdditionalSkinning/Engine/Skin.lua'))('EUIAdditionalSkinning', ns)
 assert(loadfile('EUIAdditionalSkinning/Skins/Auctionator.lua'))('EUIAdditionalSkinning', ns)
 
 -- Blizzard's modern host with its tab row and EUI's zone-seam host.

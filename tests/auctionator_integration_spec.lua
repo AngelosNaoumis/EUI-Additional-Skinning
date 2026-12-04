@@ -1,7 +1,10 @@
 -- Auctionator integration: lazy AH controls, preserved constructors/callbacks, combat and global discovery.
 local timers, errors, modules, looks, events = {}, {}, {}, {}, {}
 local enabled, combat = true, false
-local ns = {IsEnabled = function() return enabled end}
+local ns = {
+    IsEnabled = function() return enabled end,
+    PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
+}
 function ns.RegisterModule(id, _, available, install, options) modules[id] = {available = available, install = install} end
 C_Timer = {}
 C_Timer.After = function(_, fn) timers[#timers + 1] = fn end
@@ -64,10 +67,10 @@ function S.FadeNineSlice() end
 function S.Checkbox() end
 function S.StateButtonLabel() end
 function S.Dropdown() end
-assert(loadfile('EUIAdditionalSkinning/Widgets.lua'))('EUIAdditionalSkinning', ns)
-assert(loadfile('EUIAdditionalSkinning/Helpers.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile('EUIAdditionalSkinning/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile('EUIAdditionalSkinning/Engine/Helpers.lua'))('EUIAdditionalSkinning', ns)
 Auctionator = nil
-assert(loadfile('EUIAdditionalSkinning/Skin.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile('EUIAdditionalSkinning/Engine/Skin.lua'))('EUIAdditionalSkinning', ns)
 assert(loadfile('EUIAdditionalSkinning/Skins/Auctionator.lua'))('EUIAdditionalSkinning', ns)
 assert(not modules.Auctionator.available())
 Auctionator = {Tabs = {State = {knownTabs = {{name = 'Shopping', tabFrameName = 'AuctionatorShoppingFrame'}}}},
@@ -100,7 +103,7 @@ local late = frame(); AuctionatorExportTextFrameMixin.OnLoad(late); flush(); ass
 combat = false
 for _, f in ipairs(events) do if f.events and f.events.PLAYER_REGEN_ENABLED then f.scripts.OnEvent(f, 'PLAYER_REGEN_ENABLED') end end
 flush(); assert(late.shell)
--- Global discovery runs at initialization/load boundaries, not each repaint.
+-- Config frames are discovered from Settings / A.Config without scanning _G.
 local nativePairs, globalWalks = pairs, 0
 pairs = function(t)
     if t == _G then globalWalks = globalWalks + 1 end
@@ -110,18 +113,21 @@ for _ = 1, 25 do modules.Auctionator.refresh(); flush() end
 assert(globalWalks == 0, 'warm refresh searched all globals')
 AuctionatorConfigLazyFrame = frame(); AuctionatorConfigLazyFrame.name = 'AuctionatorConfigLazyFrame'
 local lazyInput = frame('EditBox', AuctionatorConfigLazyFrame)
+SettingsPanel = frame()
+SettingsPanel.children = {AuctionatorConfigLazyFrame}
 Auctionator.Config:InternalInitializeFrames(); flush()
 -- Settings inputs are styled without the walk's padding, which would move their hit rectangle (04215f6).
-assert(globalWalks == 1 and lazyInput.input and not lazyInput.padded, 'late config discovery lost, or settings input padded')
+assert(globalWalks == 0 and lazyInput.input and not lazyInput.padded, 'late config discovery lost, scanned _G, or padded input')
 AuctionatorConfigLoadedFrame = frame(); AuctionatorConfigLoadedFrame.name = 'AuctionatorConfigLoadedFrame'
 local loadedInput = frame('EditBox', AuctionatorConfigLoadedFrame)
+Auctionator.Config.OptionsCategoryFrames = {AuctionatorConfigLoadedFrame}
 for _, f in ipairs(events) do
     if f.events and f.events.ADDON_LOADED then f.scripts.OnEvent(f, 'ADDON_LOADED', 'UnrelatedAddon') end
 end
-flush(); assert(globalWalks == 1 and not loadedInput.input, 'unrelated addon load triggered Auctionator discovery')
+flush(); assert(not loadedInput.input, 'unrelated addon load triggered Auctionator discovery')
 for _, f in ipairs(events) do
     if f.events and f.events.ADDON_LOADED then f.scripts.OnEvent(f, 'ADDON_LOADED', 'Auctionator_Config') end
 end
-flush(); assert(globalWalks == 2 and loadedInput.input and not loadedInput.padded, 'Auctionator addon-load discovery lost')
+flush(); assert(globalWalks == 0 and loadedInput.input and not loadedInput.padded, 'Auctionator addon-load config discovery lost')
 pairs = nativePairs
 print('PASS: Auctionator lazy tabs/dialogs/scrollbars, preserved constructors/actions, combat deferral, global discovery, unpadded settings inputs')

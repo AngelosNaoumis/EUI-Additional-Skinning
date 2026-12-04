@@ -16,12 +16,17 @@ local function Read(frame, key)
     if ok and not (issecretvalue and issecretvalue(value)) then return value end
 end
 
-local function AddLayer(parent)
-    local frame = CreateFrame("Frame", nil, parent)
-    frame:EnableMouse(false)
-    frame:SetFrameLevel(math.min((Read(parent, "GetFrameLevel") or 0) + BORDER_LIFT, MAX_LEVEL))
-    ns.OwnFrames[frame] = true
-    return frame
+local function AddLayer(parent, offset)
+    return ns.CreateLayerHost(parent, offset ~= nil and offset or BORDER_LIFT, MAX_LEVEL)
+end
+
+local function ContentLevel(frame, bar, left, right)
+    local level = Read(frame, "GetFrameLevel") or 1
+    for _, region in ipairs({bar, left, right}) do
+        local regionLevel = Read(region, "GetFrameLevel")
+        if type(regionLevel) == "number" and regionLevel > level then level = regionLevel end
+    end
+    return level
 end
 
 local function PlaceHull(data, left, right, vertical)
@@ -35,17 +40,23 @@ local function PlaceHull(data, left, right, vertical)
     data.left, data.right, data.vertical = left, right, vertical
 end
 
-local function PlaceSeam(data, side, icon)
+local function PlaceSeam(data, side, icon, seamLevel)
     local seam = data[side]
     if not icon then
         if seam and seam.frame:IsShown() then seam.frame:Hide() end
         return
     end
     if not seam then
-        local frame = AddLayer(data.hull)
+        local frame = AddLayer(data.hull, 0)
         seam = {frame = frame}
         data[side] = seam
-        ns.ApplyConfiguredDividerV(frame, side == "rightSeam")
+        ns.ApplyConfiguredDividerV(frame, side == "rightSeam", ID)
+    end
+    if ns.PlaceBelowBorder then
+        ns.PlaceBelowBorder(seam.frame, data.hull, seamLevel)
+    elseif seamLevel and seam.frame.SetFrameLevel then
+        seam.frame:SetFrameStrata(data.hull:GetFrameStrata())
+        seam.frame:SetFrameLevel(math.min(seamLevel, math.max(1, (data.hull:GetFrameLevel() or 2) - 1)))
     end
     if seam.icon ~= icon then
         seam.frame:SetAllPoints(icon)
@@ -84,19 +95,22 @@ local function Attach(S, module)
         if leftHeight > height then tallest, height = left, leftHeight end
         if rightHeight > height then tallest = right end
 
+        local contentLevel = ContentLevel(frame, bar, left, right)
+        local seamLevel = math.min(contentLevel + 1, MAX_LEVEL - 2)
         if not state then
             state = {hull = AddLayer(frame)}
             frames[timer] = state
         end
+        state.hull:SetFrameLevel(math.max(state.hull:GetFrameLevel() or 1, math.min(seamLevel + 1, MAX_LEVEL)))
         PlaceHull(state, left or bar, right or bar, tallest)
         if not state.drawn then
-            state.drawn = ns.ApplyConfiguredBorder(state.hull)
+            state.drawn = ns.ApplyConfiguredBorder(state.hull, ID)
             if not state.drawn then state.hull:Hide(); return end
         end
         state.hull:Show()
         local seams = ns.SkinFeature(ID, "icons")
-        PlaceSeam(state, "leftSeam", seams and left)
-        PlaceSeam(state, "rightSeam", seams and right)
+        PlaceSeam(state, "leftSeam", seams and left, seamLevel)
+        PlaceSeam(state, "rightSeam", seams and right, seamLevel)
         for _, suffix in ipairs(NATIVE_EDGES) do H.Fade(_G[name .. "BarBorder" .. suffix]) end
     end
 

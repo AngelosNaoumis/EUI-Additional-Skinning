@@ -5,9 +5,7 @@ local HEADER_CLEARANCE = 48
 local welcomeShift = setmetatable({}, {__mode = "k"})
 local WELCOME_ACTIONS = {"next", "back2", "done", "markNext", "newYes", "newNo"}
 
-local function PlainNumber(value)
-    return type(value) == "number" and not (issecretvalue and issecretvalue(value))
-end
+local PlainNumber = ns.PlainNumber
 
 local function Layout(C)
     local H, journal = C.H, _G.FieldGuideFrame

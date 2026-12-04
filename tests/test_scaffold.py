@@ -27,6 +27,6 @@ with tempfile.TemporaryDirectory() as temp:
         assert (copy / path).is_file(), f'new_skin.py did not create {path}\n{result.stdout}{result.stderr}'
     toc = (copy / 'EUIAdditionalSkinning' / 'EUIAdditionalSkinning.toc').read_text()
     assert 'Skins\\ZzScaffoldProbe.lua' in toc, 'TOC entry'
-    assert 'id = "ZzScaffoldProbe"' in (copy / 'EUIAdditionalSkinning' / 'Catalog.lua').read_text(), 'catalog entry'
+    assert 'id = "ZzScaffoldProbe"' in (copy / 'EUIAdditionalSkinning' / 'Core' / 'Catalog.lua').read_text(), 'catalog entry'
     assert result.returncode == 0 and 'All ' in result.stdout, f'suite failed after scaffolding\n{result.stdout}{result.stderr}'
 print('PASS: scripts compile; new_skin.py scaffolds a skin, spec, doc, catalog and TOC entries that pass the suite')

@@ -1,20 +1,20 @@
 # Attune
 
-`Skins/Attune.lua`, `Attune/*` · tests: `attune_spec`, `attune_extras_spec`
+`Skins/Attune.lua`, `Integrations/Attune/*` · tests: `attune_spec`, `attune_extras_spec`
 
 ## Scope
 
-1:1 port of `BeautifulSkins_Attune` (MIT, Copyright (c) 2026 HeartOfD2; full notice in `Attune/Core.lua`), wired to EllesmereUI's live accent, panel colour, and font through `ns.RegisterModule`:
+Ported from `BeautifulSkins_Attune` (MIT, Copyright (c) 2026 HeartOfD2; full notice in `Integrations/Attune/Core.lua`), wired to EllesmereUI's live accent, panel colour, and font through `ns.RegisterModule`:
 
-- **Window (`Attune/Skin/Window.lua`):** EllesmereUI native window border (`AtlasBorder` on `Attune_MainFrame` via `ns.GetNativeWindowEngine()`, with 1px flat border fallback), custom header with logo, title, `Attunes` / `Results` segmented switch, Next window toggle, Attune options button, skin options button, and close button; bottom status strip with resize grip and `Survey` button; upward-opening `Attune_SurveyMenuFrame`; window scale (70–130 %).
-- **List (`Attune/Skin/Tree.lua`):** themed decoration frames per TreeGroup row (icon, level range, progress percentage or green check, section chevrons and counts), thin scrollbar, draggable divider, and `Hide Icon View` option.
-- **Chain (`Attune/Skin/Graph.lua`):** flat cards with status stripe, edge, icon frame, completion check, and guild badges (`Modern` or `Attune Classic` status schemes); crisp connectors at `Fine` / `Normal` / `Strong` weight with closed corners; `OR` pills; `Attune_SideBox` / `Attune_FollowBox`; custom chain header card (icon, name, level/size/faction/class tags, progress bar, description) with optional dungeon art `Banner`, `Background`, or `Off`.
-- **Zoom (`Attune/Skin/Zoom.lua`):** pill zoom bar (`-`, `%`, `+`, `Fit`) replacing Attune's slider; 10–150 % (`Zoom Above 100 %`), Ctrl + mouse wheel zoom, saved zoom restored after login.
-- **Will not do (`Attune/Skin/SkipCheck.lua`):** pill checkbox matching the zoom bar.
-- **Search (`Attune/Search/Index.lua`, `Attune/Search/SearchUI.lua`):** search strip above the list, result overlay with filter chips (`All`, `Attunements`, `Quests`, `NPCs`, `Items`, `Zones`), `Only open` toggle, accent match highlighting (accent/umlaut folding), status dots, keyboard navigation, jump with vertical scroll, pulse and edge arrow, and chain card marking/dimming.
-- **Details & rewards (`Attune/Skin/Detail.lua`):** `AttuneQuestDetail` panel (sheet, map box, +/- buttons, quality-tinted reward frames), `AttuneQuestRewardFrame`, and `AttuneGiverTip`.
-- **Results (`Attune/Skin/Results.lua`):** `attunelocal_resultHolder` with zebra stripes, thin scrollbars, and themed AceGUI controls/labels.
-- **Attune: Next (`Attune/Skin/NextWindow.lua`):** flat background/border, title bar, close/minimize glyphs, and accent row highlight.
+- **Window (`Integrations/Attune/Skin/Window.lua`):** EllesmereUI native window shell & border (`S.Shell` on `Attune_MainFrame` with 1px flat border fallback), custom header with logo, title, `Attunes` / `Results` segmented switch, Next window toggle, Attune options button, and close button; bottom status strip with resize grip and `Survey` button; upward-opening `Attune_SurveyMenuFrame`; window scale (70–130 %).
+- **List (`Integrations/Attune/Skin/Tree.lua`):** themed decoration frames per TreeGroup row (icon, level range, progress percentage or green check, section chevrons and counts), thin scrollbar, draggable divider, and `Hide Icon View` option.
+- **Chain (`Integrations/Attune/Skin/Graph.lua`):** flat cards with status stripe, edge, icon frame, completion check, and guild badges (`Modern` or `Attune Classic` status schemes); crisp connectors at `Fine` / `Normal` / `Strong` weight with closed corners; `OR` pills; `Attune_SideBox` / `Attune_FollowBox`; custom chain header card (icon, name, level/size/faction/class tags, progress bar, description) with optional dungeon art `Banner`, `Background`, or `Off`.
+- **Zoom (`Integrations/Attune/Skin/Zoom.lua`):** pill zoom bar (`-`, `%`, `+`, `Fit`) replacing Attune's slider; 10–150 % (`Zoom Above 100 %`), Ctrl + mouse wheel zoom, saved zoom restored after login.
+- **Will not do (`Integrations/Attune/Skin/SkipCheck.lua`):** pill checkbox matching the zoom bar.
+- **Search (`Integrations/Attune/Search/Index.lua`, `Integrations/Attune/Search/SearchUI.lua`):** search strip above the list, result overlay with filter chips (`All`, `Attunements`, `Quests`, `NPCs`, `Items`, `Zones`), `Only open` toggle, accent match highlighting (accent/umlaut folding), status dots, keyboard navigation, jump with vertical scroll, pulse and edge arrow, and chain card marking/dimming.
+- **Details & rewards (`Integrations/Attune/Skin/Detail.lua`):** `AttuneQuestDetail` panel (sheet, map box, +/- buttons, quality-tinted reward frames), `AttuneQuestRewardFrame`, and `AttuneGiverTip`.
+- **Results (`Integrations/Attune/Skin/Results.lua`):** `attunelocal_resultHolder` with zebra stripes, thin scrollbars, and themed AceGUI controls/labels.
+- **Attune: Next (`Integrations/Attune/Skin/NextWindow.lua`):** flat background/border, title bar, close/minimize glyphs, and accent row highlight.
 
 ## Settings (three-dot menu on the Attune row)
 
@@ -33,15 +33,15 @@ The active search filter (`searchFilter`) and chain zoom (`zoom`) are also persi
 
 ## Frame map
 
-See `Attune/Adapters/AttuneCompat.lua` for the full contract of Attune globals, frames, fields, and `hooksecurefunc` entry points (`Attune_MainFrame`, `AttuneBronzeChrome`, `Attune_SurveyMenuFrame`, `Attune_GraphRoot`, `Attune_Node_*`, `Attune_Line1/2/3_*`, `Attune_OrLabel_*`, `Attune_SideBox`, `Attune_FollowBox`, `AttuneSkipCheck`, `AttuneQuestDetail`, `AttuneQuestRewardFrame`, `AttuneGiverTip`, `attunelocal_resultHolder`, `AttuneNextFrame`, etc.).
+See `Integrations/Attune/Adapters/AttuneCompat.lua` for the full contract of Attune globals, frames, fields, and `hooksecurefunc` entry points (`Attune_MainFrame`, `AttuneBronzeChrome`, `Attune_SurveyMenuFrame`, `Attune_GraphRoot`, `Attune_Node_*`, `Attune_Line1/2/3_*`, `Attune_OrLabel_*`, `Attune_SideBox`, `Attune_FollowBox`, `AttuneSkipCheck`, `AttuneQuestDetail`, `AttuneQuestRewardFrame`, `AttuneGiverTip`, `attunelocal_resultHolder`, `AttuneNextFrame`, etc.).
 
 ## Decisions
 
 - **Private sub-namespace (`ns.AttunePort`):** keeps BeautifulSkins_Attune's `Theme`, `Kit`, `Skin`, `Attune`, `Search`, and `Modules` separate from EUI Additional Skinning's own `ns.Skin` and `ns.Modules`.
-- **Lazy activation:** `Attune/*.lua` files register modules and tables without creating frames, registering events, or hooking Attune until `Skins/Attune.lua`'s `ns.RegisterModule` installs once Attune is loaded and enabled.
-- **EUI live bindings:** `Attune/Theme.lua` feeds `EUITokens` from `S.GetPanelColor()`, `S.GetAccentColor()`, `S.GetFont()`, and `S.OnLooksChanged()`.
-- **Native window border (`Borders.lua`):** `Attune/Skin/Window.lua` attaches `WSkin.AtlasBorder(host)`, registers the resulting border host in `ns.OwnFrames`, and suppresses `w.back`'s 1px edge while `AtlasBorder` is active.
-- **Game Menu button style (`Catalog.lua` & `Attune/Kit.lua`):** `Attune` sets `buttons = true` so users can choose **Window** or **Game Menu** button styling; when set to `"gamemenu"`, `Kit.Button` delegates to `ns.S.Button(b)` and hides its flat backdrop/border, refreshing all live buttons on `RefreshButtonStyle`.
+- **Lazy activation:** `Integrations/Attune/*.lua` files register modules and tables without creating frames, registering events, or hooking Attune until `Skins/Attune.lua`'s `ns.RegisterModule` installs once Attune is loaded and enabled.
+- **EUI live bindings:** `Integrations/Attune/Theme.lua` derives `bg`, `bgAlt`, `control`, `inputBg`, `canvasBg`, `accent`, and fonts live from `S.GetPanelColor()`, `S.GetAccentColor()`, `S.GetFont()`, and `S.OnLooksChanged()`.
+- **Native window border (`Engine/Borders.lua`):** `Integrations/Attune/Skin/Window.lua` attaches the public `S.Shell(host, {noTopBar = true})` chrome, registers the resulting border host via `ns.NativeWindowBorder` in `ns.OwnFrames`, and suppresses `w.back`'s fill and 1px edge while native `S.Shell` is active.
+- **Game Menu button style (`Core/Catalog.lua` & `Integrations/Attune/Kit.lua`):** `Attune` sets `buttons = true` so users can choose **Window** or **Game Menu** button styling; when set to `"gamemenu"`, `Kit.Button` delegates to `ns.S.Button(b)` and hides its flat backdrop/border, refreshing all live buttons on `RefreshButtonStyle`.
 - **ASCII source:** UTF-8 glyphs (`·`, `–`, `…`, and umlaut folding tables in `Search/Index.lua`) are encoded as Lua byte escapes so `scripts/lint.py` passes cleanly.
 
 ## Known limits

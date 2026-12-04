@@ -32,8 +32,8 @@ local euiAPI = {RegisterSkin = function(name, fn)
     fn({IsEnabled = function() return name ~= 'EUI Additional Skinning - Forever Dungeon Journal' end})
 end}
 EllesmereUI = nil
-assert(loadfile('EUIAdditionalSkinning/Catalog.lua'))('EUIAdditionalSkinning', ns)
-assert(loadfile('EUIAdditionalSkinning/Core.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile('EUIAdditionalSkinning/Core/Catalog.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile('EUIAdditionalSkinning/Core/Core.lua'))('EUIAdditionalSkinning', ns)
 for _, entry in ipairs(ns.skinCatalog) do
     if not entry.integration then
         ns.RegisterSkinDefinition(entry.id, function()

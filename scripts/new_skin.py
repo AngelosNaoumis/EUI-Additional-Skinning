@@ -47,12 +47,12 @@ doc.parent.mkdir(parents=True, exist_ok=True)
 doc.write_text(render('doc.md'))
 
 # Catalog: the skin's options row and EUI toggle; its factory runs once the target is loaded.
-catalog_path = addon_dir / 'Catalog.lua'
+catalog_path = addon_dir / 'Core' / 'Catalog.lua'
 catalog = catalog_path.read_text()
 line = f'    {{id = "{addon}", label = "{values["{{LABEL}}"]}", targets = {{"{addon}"}}}},\n'
-marker = '}\nns.skinCatalogByID = {}'
-assert marker in catalog, 'Catalog.lua layout changed'
-catalog_path.write_text(catalog.replace(marker, line + marker, 1), newline='\n')
+marker_match = re.search(r'\}\r?\n+ns\.skinCatalogByID = \{\}', catalog)
+assert marker_match, 'Catalog.lua layout changed'
+catalog_path.write_text(catalog[:marker_match.start()] + line + marker_match.group(0) + catalog[marker_match.end():], newline='\n')
 
 # TOC: load the skin after the existing ones.
 toc_path = addon_dir / 'EUIAdditionalSkinning.toc'

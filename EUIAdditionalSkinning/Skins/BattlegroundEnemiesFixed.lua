@@ -16,6 +16,7 @@ local function DefineSkin()
         local drContainers = setmetatable({}, {__mode = "k"})
         local highlightStates = setmetatable({}, {__mode = "k"})
         local dividerHosts = setmetatable({}, {__mode = "k"})
+        local unitDividers = setmetatable({}, {__mode = "k"})
         local pendingBorders = setmetatable({}, {__mode = "k"})
         local pendingDividers = setmetatable({}, {__mode = "k"})
         local pendingIcons = setmetatable({}, {__mode = "k"})
@@ -27,6 +28,7 @@ local function DefineSkin()
             module.combatDeferred = true
         end
 
+        -- Not ns.ValidFrame: that rejects our own frames, and our icon border hosts are bordered too.
         local function Valid(object)
             local kind = type(object)
             return (kind == "table" or kind == "userdata") and type(object.GetObjectType) == "function"
@@ -52,7 +54,7 @@ local function DefineSkin()
             local protected = target.IsProtected and target:IsProtected()
             local inner = innerSurfaces[target]
             if not protected and not inner then
-                if ns.ApplyConfiguredBorder(target) then
+                if ns.ApplyConfiguredBorder(target, "BattlegroundEnemiesFixed") then
                     bordered[target] = target
                     pendingBorders[target] = nil
                     return target
@@ -68,7 +70,7 @@ local function DefineSkin()
             local host = CreateFrame("Frame", nil, UIParent)
             host:EnableMouse(false)
             Level(host, target, 7)
-            if not ns.ApplyConfiguredBorder(host) then host:Hide(); return end
+            if not ns.ApplyConfiguredBorder(host, "BattlegroundEnemiesFixed") then host:Hide(); return end
             host:SetParent(target)
             if inner then
                 local px = H.Pixel(target)
@@ -83,24 +85,44 @@ local function DefineSkin()
             return host
         end
 
-        local function PowerDivider(power)
+        local SyncHighlight -- defined below; PowerDivider recolours a new divider with it
+
+        local function SyncDividerLayer(host, power, outer)
+            if not host then return end
+            local desired = math.min((power.GetFrameLevel and power:GetFrameLevel() or 1) + 1, 8998)
+            if outer and ns.PlaceBelowBorder then
+                ns.PlaceBelowBorder(host, outer, desired)
+            else
+                Level(host, power, 1)
+            end
+        end
+
+        local function PowerDivider(power, button)
             if divided[power] or not Valid(power) or type(ns.ApplyConfiguredDividerH) ~= "function" then return end
             local protected = power.IsProtected and power:IsProtected()
             if protected and InCombatLockdown and InCombatLockdown() then
                 Defer(pendingDividers, power)
                 return
             end
+            local outer = button and bordered[button]
             local host = dividerHosts[power]
             if not host then
                 host = CreateFrame("Frame", nil, protected and UIParent or power)
                 host:EnableMouse(false)
-                Level(host, power, 3)
+                SyncDividerLayer(host, power, outer)
                 dividerHosts[power] = host
+            else
+                SyncDividerLayer(host, power, outer)
             end
-            if ns.ApplyConfiguredDividerH(host, true) then
+            if ns.ApplyConfiguredDividerH(host, true, "BattlegroundEnemiesFixed") then
                 if protected then host:SetParent(power) end
                 host:SetAllPoints(power)
+                SyncDividerLayer(host, power, outer)
                 divided[power] = host
+                if button then
+                    unitDividers[button] = host
+                    if highlightStates[button] then SyncHighlight(highlightStates[button]) end
+                end
                 pendingDividers[power] = nil
                 if ns.OwnFrames then ns.OwnFrames[host] = true end
             else
@@ -222,7 +244,7 @@ local function DefineSkin()
             return r, g, b, type(a) == "number" and a or 1
         end
 
-        local function SyncHighlight(data)
+        function SyncHighlight(data)
             if type(ns.SetConfiguredBorderColor) ~= "function" then return end
             local kind, r, g, b, a
             if data.target then
@@ -234,12 +256,18 @@ local function DefineSkin()
             else
                 kind = "normal"
             end
-            if data.lastOuter == data.outer and data.lastKind == kind and data.lastR == r
-                and data.lastG == g and data.lastB == b and data.lastA == a then return end
-            data.lastOuter, data.lastKind = data.outer, kind
+            local divHost = data.button and unitDividers[data.button]
+            if data.lastOuter == data.outer and data.lastDiv == divHost and data.lastKind == kind
+                and data.lastR == r and data.lastG == g and data.lastB == b and data.lastA == a then return end
+            data.lastOuter, data.lastDiv, data.lastKind = data.outer, divHost, kind
             data.lastR, data.lastG, data.lastB, data.lastA = r, g, b, a
-            if r then ns.SetConfiguredBorderColor(data.outer, r, g, b, a)
-            else ns.SetConfiguredBorderColor(data.outer) end
+            if r then
+                ns.SetConfiguredBorderColor(data.outer, r, g, b, a)
+                if divHost then ns.SetConfiguredBorderColor(divHost, r, g, b, a) end
+            else
+                ns.SetConfiguredBorderColor(data.outer)
+                if divHost then ns.SetConfiguredBorderColor(divHost) end
+            end
         end
 
         local function ObserveHighlight(data, frame, key)
@@ -259,8 +287,8 @@ local function DefineSkin()
 
         local function ObserveHighlights(button, outer)
             local data = highlightStates[button]
-            if data then data.outer = outer; SyncHighlight(data); return end
-            data = {outer = outer, target = false, focus = false}
+            if data then data.outer = outer; data.button = button; SyncHighlight(data); return end
+            data = {button = button, outer = outer, target = false, focus = false}
             highlightStates[button] = data
             ObserveHighlight(data, button.MyTarget, "target")
             ObserveHighlight(data, button.MyFocus, "focus")
@@ -290,7 +318,7 @@ local function DefineSkin()
                     Defer(pendingHighlights, button)
                 end
             end
-            if ns.SkinFeature("BattlegroundEnemiesFixed", "dividers") then PowerDivider(button.Power) end
+            if ns.SkinFeature("BattlegroundEnemiesFixed", "dividers") then PowerDivider(button.Power, button) end
             -- BGE uses one SpecClassPriority surface for its class/spec portrait and secure CC
             -- debuff. A single border follows whichever of those mutually exclusive visuals owns it.
             if ns.SkinFeature("BattlegroundEnemiesFixed", "auras") and button.SpecClassPriority then
@@ -316,7 +344,7 @@ local function DefineSkin()
             end
             for power in pairs(pendingDividers) do
                 pendingDividers[power] = nil
-                PowerDivider(power)
+                PowerDivider(power, power.GetParent and power:GetParent())
             end
             for container in pairs(pendingIcons) do
                 pendingIcons[container] = nil

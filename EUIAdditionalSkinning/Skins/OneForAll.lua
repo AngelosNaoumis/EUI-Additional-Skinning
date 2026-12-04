@@ -27,12 +27,29 @@ local function AuctionHouse(S, module, A)
         end
         return H.Allowed(tab) and tab
     end
-    -- The buy question's NineSlicePanelTemplate border goes; its dialog becomes an EUI panel.
+    -- The buy question's NineSlicePanelTemplate border goes; its dialog becomes an EUI panel,
+    -- and AHTab sidebar nav buttons keep their custom layout & class sprite-sheet coords.
     local function Visit(frame, kind)
         if kind == "Frame" and frame.TopLeftCorner and frame.BottomRightCorner then
             S.FadeNineSlice(frame)
             local dialog = frame:GetParent()
             if H.Allowed(dialog) and H.Once(dialog, "ofaBuyDialog") then S.Panel(dialog) end
+            return true
+        end
+        if kind == "Button" and frame.text and (frame.view ~= nil or frame.key ~= nil) and frame.sel then
+            if frame.bg and H.Once(frame, "ofaNavBg") then
+                frame.bg:SetColorTexture(0.08, 0.08, 0.08, 0.7)
+            end
+            H.Font(frame.text)
+            return true
+        end
+        if kind == "Button" and frame.cells and frame.icon then
+            if H.Once(frame, "ofaRowIcon") then
+                S.SquareIcon(frame.icon)
+            end
+            for _, cell in pairs(frame.cells) do
+                if H.Allowed(cell) then H.Font(cell) end
+            end
             return true
         end
     end
@@ -73,17 +90,10 @@ end, function(S, module)
     local Walk, Flush, Queue, Window
     -- A secure Craft button implicitly protects its containing window. That
     -- ancestry is still ours; only explicitly secure controls are excluded.
-    local function Object(f)
-        local kind = type(f)
-        return (kind == "table" or kind == "userdata") and type(f.GetObjectType) == "function"
-            and not (f.IsForbidden and f:IsForbidden())
-    end
     H.Allowed = function(f)
-        if not Object(f) or ns.OwnFrames and ns.OwnFrames[f] then return false end
+        if not ns.ValidFrame(f, true) then return false end
         if f.IsProtected then
             local _, explicit = f:IsProtected()
-            -- Both false and nil mean "not explicitly protected". In
-            -- particular, older clients use nil for inherited protection.
             if explicit then return false end
         end
         return true
@@ -123,7 +133,7 @@ end, function(S, module)
     local function Owned(f)
         local p = f
         for _ = 1, 40 do
-            if not Object(p) or p == UIParent then return false end
+            if not ns.ValidFrame(p, true) or p == UIParent then return false end
             local name = p.GetName and p:GetName()
             if excludedNames[name] then return false end
             if p == UI.mainWindow or windows[p] or trusted[p] or windowNames[name] then return true end
@@ -693,7 +703,7 @@ end, function(S, module)
         if type(original) ~= "function" then return end
         object[name] = function(...)
             local first = ...
-            if Object(first) and not H.Allowed(first) then return original(...) end
+            if ns.ValidFrame(first, true) and not H.Allowed(first) then return original(...) end
             -- Private anonymous dropdown/popup roots opt in at their own panel
             -- constructor. Other helper calls still need a known owned ancestor.
             if name == "FramedPanel" and H.Allowed(first) and first:GetParent() == UIParent
@@ -726,7 +736,7 @@ end, function(S, module)
         -- Data icons never need decorative classification/owner traversal.
         -- Invalidate an earlier asset association without walking their UI.
         if not name then if assets[t] then assets[t] = nil end; return end
-        if not Object(t) or not Owned(t) then return end
+        if not ns.ValidFrame(t, true) or not Owned(t) then return end
         assets[t] = {value=t:GetTexture(), name=name}
     end)
     Wrap(A, "SkinBlizz", function(v) if H.Allowed(v[1]) and not nodes[v[1]] then Queue(v[1]) end end, true)

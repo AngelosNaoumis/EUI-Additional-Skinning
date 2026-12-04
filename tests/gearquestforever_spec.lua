@@ -47,14 +47,20 @@ local menu = T.Frame('Frame', win); menu.backdropInfo = {bgFile = 'x', edgeFile 
 menu.backdropColor = {0, 0, 0, 0.9}
 local edgeOnly = T.Frame('Frame', win); edgeOnly.backdropInfo = {edgeFile = 'y'}
 
--- EllesmereUI's window engine: AtlasBorder adds a border host child registered in FFD.
+-- EllesmereUI's window engine: AtlasBorder / S.Shell adds a border host child registered in FFD.
 local ffd = {}
-local function AtlasBorder(frame)
-    local host = T.Frame('Frame', frame); host.border = true
-    ffd[frame] = {atlasBorderFrame = host}; ffd[host] = {windowBorderBody = frame}
+local baseShell = T.S.Shell
+local function AttachBorder(frame)
+    if not ffd[frame] then
+        local host = T.Frame('Frame', frame); host.border = true
+        ffd[frame] = {atlasBorderFrame = host}; ffd[host] = {windowBorderBody = frame}
+    end
 end
-EllesmereUI._ModuleNS = {EllesmereUIBlizzardSkin = {WSkin = {FFD = ffd, RegisterWindowBorder = function() end,
-    AtlasBorder = AtlasBorder}}}
+T.S.Shell = function(frame, opts)
+    baseShell(frame, opts)
+    AttachBorder(frame)
+end
+EllesmereUI._ModuleNS = {EllesmereUIBlizzardSkin = {WSkin = {FFD = ffd, AtlasBorder = AttachBorder, RegisterWindowBorder = function() end}}}
 local popups = {}
 EllesmereUI.ShowConfirmPopup = function(_, popup) popups[#popups + 1] = popup end
 
@@ -77,15 +83,10 @@ assert(#T.timers == 1, 'one coalesced pass expected, got ' .. #T.timers)
 T.Flush()
 assert(not button.skin.Button, 'a hidden window was walked')
 
--- Showing the window starts the watch timer and a pass; hiding stops it.
+-- Showing the window queues a pass without starting a polling ticker.
 win:Show()
-assert(#T.tickers >= 1, 'no watch timer')
-local watch = T.tickers[#T.tickers]
-assert(watch.every == 0.5 and not watch.cancelled, 'watch timer not every 0.5 s')
+assert(#T.tickers == 0, 'unexpected polling ticker started')
 T.Flush()
-win:Hide()
-assert(watch.cancelled, 'watch timer still running with the window hidden')
-win:Show(); T.Flush()
 
 -- Chrome.
 assert(win.NineSlice.alpha == 0 and win.Bg.alpha == 0, 'metal frame or background still shown')
@@ -94,10 +95,10 @@ local host = ns.NativeWindowBorder(win)
 assert(host and host.border and ns.OwnFrames[host], 'no EUI window border, or not ours')
 local flat, edges = nil, {}
 for _, region in ipairs(win.regions) do
-    if region.layer == 'BACKGROUND' and region.color and region.color[1] == 0.067 then flat = region end
+    if region.layer == 'BACKGROUND' and region.color and math.abs(region.color[1] - 0.07) < 0.001 then flat = region end
     if region.layer == 'BORDER' then edges[#edges + 1] = region end
 end
-assert(flat and flat.color[4] == 0.95, 'no flat panel on the window')
+assert(flat and math.abs(flat.color[4] - 0.97) < 0.001, 'no flat panel matching S.GetPanelColor')
 assert(#edges == 4 and edges[1].shown == false and edges[4].shown == false, 'black window edge still shown under the border')
 assert(win.TitleContainer.TitleText.font == 'eui' and win.TitleContainer.TitleText.size == 14, 'title not EUI font at its size')
 assert(win.CloseButton.skin.CloseButton, 'X not an EUI close button')
@@ -106,7 +107,7 @@ assert(win.CloseButton.skin.CloseButton, 'X not an EUI close button')
 assert(not button.skin.Button and button.Left.alpha == 0 and button.Middle.alpha == 0, 'template art left or EUI button used')
 local fill, lines = nil, 0
 for _, region in ipairs(button.regions) do
-    if region.layer == 'BACKGROUND' and region.color and region.color[1] == 0.11 then fill = region end
+    if region.layer == 'BACKGROUND' and region.color and math.abs(region.color[1] - 0.115) < 0.001 then fill = region end
     if region.layer == 'BORDER' and region.color and region.color[1] == 0 and region.color[4] == 1 then lines = lines + 1 end
 end
 assert(fill and fill.all == button and lines == 4, 'button not a flat fill with four black lines')
@@ -118,10 +119,10 @@ assert(edit.skin.EditBox, 'edit box not EUI')
 assert(thumb.color and thumb.color[1] == T.accent[1] and barArt.alpha == 0, 'scroll bar not EUI')
 
 -- Parchment, fills and edges stay ours after GearQuest repaints them.
-assert(detail.gqParchment.color[1] == 0.035, 'parchment not a dark fill')
+assert(math.abs(detail.gqParchment.color[1] - 0.0385) < 0.001, 'parchment not a dark fill')
 detail.gqParchment:SetTexture('Interface/GearQuest/Parchment')
-assert(detail.gqParchment.color[1] == 0.035, 'parchment came back')
-assert(detail.gqFill.color[1] == 0.035, 'fill not our grey')
+assert(math.abs(detail.gqParchment.color[1] - 0.0385) < 0.001, 'parchment came back')
+assert(math.abs(detail.gqFill.color[1] - 0.0385) < 0.001, 'fill not our grey')
 detail.gqFill:SetColorTexture(1, 1, 1, 1)
 assert(detail.gqFill.color[1] == T.accent[1] and detail.gqFill.color[4] == 0.25, 'a light fill is not a faint accent')
 assert(detail.gqEdgeTop.color[1] == 0 and detail.gqEdgeTop.color[4] == 1, 'gold edge not a black line')
@@ -136,7 +137,7 @@ assert(lore.textColor[1] == 0.92, 'a new dark colour was not lifted')
 
 -- Backdrops: flat, mapped fill, black edge; an edge-only backdrop gets no visible fill.
 assert(menu.backdrop and menu.backdrop.edgeSize == 1, 'menu backdrop not flat')
-assert(menu.backdropColor[1] == 0.035 and menu.backdropColor[4] == 0.9, 'menu fill not mapped')
+assert(math.abs(menu.backdropColor[1] - 0.0385) < 0.001 and menu.backdropColor[4] == 0.9, 'menu fill not mapped')
 assert(menu.backdropBorder[1] == 0, 'menu edge not black')
 menu:SetBackdropColor(1, 1, 1, 1)
 assert(menu.backdropColor[1] == T.accent[1] and menu.backdropColor[4] == 0.25, 'new light fill not a faint accent')
@@ -147,23 +148,20 @@ local regions = #win.regions
 for _ = 1, 3 do GQ.Log:RefreshSettings(); T.Flush() end
 assert(#win.regions == regions, 'textures recreated on repeat passes')
 
--- Popups: hooked when they exist (discovery retries 30 times every 2 s) and walked on show.
-local discovery
-for _, t in ipairs(T.tickers) do if t.every == 2 then discovery = t end end
-assert(discovery and discovery.count == 30, 'no popup discovery')
+-- Popups: hooked event-driven on pass and walked on show (zero tickers).
 local toast = T.Frame('Frame', UIParent, 'GearQuestObtainToast'); toast.shown = false
 local toastText = T.FontString(toast, 'Hunt obtained'); toastText:SetTextColor(0.1, 0.1, 0.1)
-discovery.fn()
+GQ.Log:RefreshSettings(); T.Flush()
 toast:Show(); T.Flush()
 assert(toastText.textColor[1] == 0.92, 'popup not walked on show')
 
--- A button style change offers a reload (the style is read once).
+-- Button style updates live without requiring a reload popup.
 EUIAdditionalSkinningDB = EUIAdditionalSkinningDB or {}
-ns.RefreshButtonStyle('GearQuestForever'); T.Flush()
-assert(#popups == 0, 'reload offered without a change')
 EUIAdditionalSkinningDB.buttonStyles = {GearQuestForever = 'gamemenu'}
 ns.RefreshButtonStyle('GearQuestForever'); T.Flush()
-assert(#popups == 1 and popups[1].reload, 'no reload offered for a new button style')
+assert(#popups == 0 and button.skin.Button, 'gamemenu style required reload or failed to apply S.Button live')
+EUIAdditionalSkinningDB.buttonStyles = {GearQuestForever = 'window'}
+ns.RefreshButtonStyle('GearQuestForever'); T.Flush()
 EUIAdditionalSkinningDB.buttonStyles = nil
 
 -- The setting keeps the portrait (read at the first pass).

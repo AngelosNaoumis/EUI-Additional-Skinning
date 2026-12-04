@@ -1,9 +1,23 @@
 local ADDON, ns = ...
--- Building blocks every skin gets on its H: patterns lifted from real skins (SKIN-DEVELOPMENT.md,
--- "Helpers"; docs/API.md lists them). ns.CreateSkinHelper calls this for each skin.
-function ns.AddSkinHelpers(H, S)
+
+local function AceCheckColors(S)
+    local pr, pg, pb = 0.06, 0.06, 0.06
+    if S.GetPanelColor then
+        local r, g, b = S.GetPanelColor()
+        if ns.PlainNumber(r) and ns.PlainNumber(g) and ns.PlainNumber(b) then
+            pr, pg, pb = r, g, b
+        end
+    end
+    -- Fill (darker than the panel), then edge (lighter); no tables, as this runs every pass.
+    return math.max(0.01, pr * 0.32), math.max(0.01, pg * 0.32), math.max(0.01, pb * 0.32),
+        math.min(1, pr + 0.18), math.min(1, pg + 0.18), math.min(1, pb + 0.18)
+end
+
+-- Register building-block helpers on H for each skin instance.
+function ns.AddSkinHelpers(H, S, module)
+    local skinId = module and module.id
     local once, glyphs, squared, squaring, pooled, aceChecks = {}, {}, {}, {}, {}, {}
-    -- True the first time for this frame and key; for one-off work on a frame.
+
     function H.Once(f, key)
         local done = once[f]
         if not done then done = {}; once[f] = done end
@@ -11,19 +25,19 @@ function ns.AddSkinHelpers(H, S)
         done[key] = true
         return true
     end
-    -- One physical pixel at the frame's scale.
+
     function H.Pixel(f)
         if PixelUtil and f.GetEffectiveScale then return PixelUtil.GetNearestPixelSize(1, f:GetEffectiveScale(), 1) end
         return 1
     end
-    -- Move a frame by an offset, keeping every anchor.
+
     function H.Shift(f, dx, dy)
         local points = {}
         for index = 1, f:GetNumPoints() do points[index] = {f:GetPoint(index)} end
         f:ClearAllPoints()
         for _, p in ipairs(points) do f:SetPoint(p[1], p[2], p[3], (p[4] or 0) + dx, (p[5] or 0) + dy) end
     end
-    -- Foreground art (spinners, icons) on a panel, with its alpha, to restore after a fade.
+
     function H.Artwork(f)
         local artwork = {}
         for _, region in ipairs(H.Regions(f)) do
@@ -34,23 +48,21 @@ function ns.AddSkinHelpers(H, S)
         end
         return artwork
     end
-    -- Text drawn for a light page (parchment, spellbook ink) made readable on EUI's dark panels: a
-    -- dark colour (luminance under 0.3) turns white when near-grey, else a light tint of its hue.
-    -- Light and coloured text (rarity, class, gold) is left alone. Compared before writing.
+
+    -- Lift dark ink drawn for light parchment onto readable EUI tones without overriding colored labels.
     function H.Readable(text)
         if not text or not text.GetTextColor or not text.SetTextColor then return end
         local r, g, b, a = text:GetTextColor()
-        if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number"
-            or a ~= nil and type(a) ~= "number" then return end
-        if issecretvalue and (issecretvalue(r) or issecretvalue(g) or issecretvalue(b)
-            or a ~= nil and issecretvalue(a)) then return end
+        if not (ns.PlainNumber(r) and ns.PlainNumber(g) and ns.PlainNumber(b) and (a == nil or ns.PlainNumber(a))) then
+            return
+        end
         if r * 0.299 + g * 0.587 + b * 0.114 >= 0.3 then return end
         local high, low = math.max(r, g, b), math.min(r, g, b)
         if high - low < 0.2 or high <= 0 then text:SetTextColor(1, 1, 1, a); return end
         r, g, b = r / high, g / high, b / high
         text:SetTextColor(r + (1 - r) * 0.4, g + (1 - g) * 0.4, b + (1 - b) * 0.4, a)
     end
-    -- Strip an inset or list panel to nothing, keeping its foreground art. Once per frame.
+
     function H.Strip(f)
         if not H.Allowed(f) or not H.Once(f, "strip") then return end
         local artwork = H.Artwork(f)
@@ -58,8 +70,7 @@ function ns.AddSkinHelpers(H, S)
         for region, alpha in pairs(artwork) do region:SetAlpha(alpha) end
         if f.SetBackdrop then f:SetBackdrop(nil) end
     end
-    -- Scroll bars of both generations: classic Slider bars, and WowTrimScrollBar whose end
-    -- caps sit on the bar itself and whose track art sits on a Background child.
+
     function H.ScrollBar(bar)
         if not H.Allowed(bar) then return end
         if bar.GetThumbTexture then H.LegacySlider(bar); return end
@@ -71,8 +82,7 @@ function ns.AddSkinHelpers(H, S)
         end
         S.ScrollBar(bar)
     end
-    -- EUI's refresh glyph: the button's own art faded, a desaturated white refresh icon on
-    -- top. Without the atlas the button stays native rather than going blank.
+
     function H.Glyph(button)
         if glyphs[button] or not (H.Allowed(button) and button.CreateTexture) then return glyphs[button] end
         if C_Texture and C_Texture.GetAtlasInfo and not C_Texture.GetAtlasInfo("UI-RefreshButton") then return end
@@ -85,8 +95,7 @@ function ns.AddSkinHelpers(H, S)
         H.Script(button, "OnLeave", function() glyph:SetVertexColor(1, 1, 1, 0.9) end)
         return glyph
     end
-    -- A square icon inset in its slot, kept square while a pooled button is refilled: the
-    -- target re-masks and re-crops the icon on every fill, so its own setters re-apply it.
+
     local function Square(f, icon, inset)
         if squaring[f] then return end
         squaring[f] = true
@@ -98,7 +107,7 @@ function ns.AddSkinHelpers(H, S)
         S.SquareIcon(icon, f)
         squaring[f] = nil
     end
-    -- Square, inset icon on a pooled button, re-applied whenever the button is refilled.
+
     function H.Squared(f, icon, inset)
         inset = inset or 2
         if not squared[f] then
@@ -110,15 +119,13 @@ function ns.AddSkinHelpers(H, S)
         end
         Square(f, icon, inset)
     end
-    -- Restyle a ScrollBox's rows whenever it refills them (rows are pooled and reused);
-    -- only this box is touched, not a whole skin pass.
+
     function H.Pooled(box, styleRow)
         if not (H.Allowed(box) and box.ForEachFrame) or pooled[box] then return end
         pooled[box] = true
         H.Hook(box, "Update", function() box:ForEachFrame(styleRow) end)
     end
-    -- AceGUI widget frames (f.obj.frame == f): style the dropdown or checkbox the widget wraps,
-    -- recheck on SetType/SetDisabled. True when f was such a widget; ns.Skin's ace flag uses it.
+
     function H.Ace(f, refresh)
         local widget = f.obj
         if not (type(widget) == "table" and widget.frame == f) then return false end
@@ -130,42 +137,57 @@ function ns.AddSkinHelpers(H, S)
             return true
         end
         if widget.type == "CheckBox" and widget.checkbg and widget.check then
-            widget.checkbg:SetColorTexture(0.02, 0.02, 0.02, 1)
+            local fr, fg, fb, er, eg, eb = AceCheckColors(S)
+            widget.checkbg:SetColorTexture(fr, fg, fb, 1)
             local r, g, b = S.GetAccentColor()
-            if widget.disabled then widget.check:SetVertexColor(0.5, 0.5, 0.5, 1) else widget.check:SetVertexColor(r, g, b, 1) end
-            if not aceChecks[f] and f.CreateTexture then
-                aceChecks[f] = true
+            if widget.disabled then widget.check:SetVertexColor(0.5, 0.5, 0.5, 1)
+            else widget.check:SetVertexColor(r, g, b, 1) end
+            local edges = aceChecks[f]
+            if not edges and f.CreateTexture then
+                edges = {}
+                aceChecks[f] = edges
                 for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
                     local edge = f:CreateTexture(nil, "ARTWORK")
-                    edge:SetColorTexture(0.25, 0.25, 0.25, 1)
                     if side == "TOP" or side == "BOTTOM" then
-                        edge:SetPoint(side .. "LEFT", widget.checkbg, side .. "LEFT"); edge:SetPoint(side .. "RIGHT", widget.checkbg, side .. "RIGHT"); edge:SetHeight(1)
+                        edge:SetPoint(side .. "LEFT", widget.checkbg, side .. "LEFT")
+                        edge:SetPoint(side .. "RIGHT", widget.checkbg, side .. "RIGHT")
+                        edge:SetHeight(1)
                     else
-                        edge:SetPoint("TOP" .. side, widget.checkbg, "TOP" .. side); edge:SetPoint("BOTTOM" .. side, widget.checkbg, "BOTTOM" .. side); edge:SetWidth(1)
+                        edge:SetPoint("TOP" .. side, widget.checkbg, "TOP" .. side)
+                        edge:SetPoint("BOTTOM" .. side, widget.checkbg, "BOTTOM" .. side)
+                        edge:SetWidth(1)
                     end
+                    edges[#edges + 1] = edge
                 end
                 if refresh then H.Hook(widget, "SetType", refresh); H.Hook(widget, "SetDisabled", refresh) end
+            end
+            if edges then
+                for _, edge in ipairs(edges) do
+                    edge:SetColorTexture(er, eg, eb, 1)
+                end
             end
             H.Font(widget.text)
             return true
         end
         return false
     end
-    -- For the scoped skins.
+
     local thin, toggles, portraits, grips = {}, {}, {}, {}
     local BUTTON_TEXTURES = {"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}
-    -- Re-draw a backdrop frame with a 1px flat edge, keeping its colours (and again if the addon resets it).
-    -- The fill stays the frame's own: a backdrop without a background gets none.
+
     function H.ThinBackdrop(f)
         if not H.Allowed(f) or not f.SetBackdrop or not f.GetBackdrop then return end
         local backdrop = f:GetBackdrop()
-        if not backdrop then return end -- Spacer nodes intentionally have no fill.
+        if not backdrop then return end
         if backdrop.edgeFile == "Interface/Buttons/WHITE8X8" and backdrop.edgeSize == 1 then return end
         local color = f.GetBackdropColor and {f:GetBackdropColor()}
         local border = f.GetBackdropBorderColor and {f:GetBackdropBorderColor()}
-        f:SetBackdrop({bgFile = backdrop.bgFile,
-            edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1,
-            insets = {left = 1, right = 1, top = 1, bottom = 1}})
+        f:SetBackdrop({
+            bgFile = backdrop.bgFile,
+            edgeFile = "Interface/Buttons/WHITE8X8",
+            edgeSize = 1,
+            insets = {left = 1, right = 1, top = 1, bottom = 1},
+        })
         local unpack = unpack or table.unpack
         if color and f.SetBackdropColor then f:SetBackdropColor(unpack(color)) end
         if border and f.SetBackdropBorderColor then f:SetBackdropBorderColor(unpack(border)) end
@@ -174,7 +196,7 @@ function ns.AddSkinHelpers(H, S)
             H.Hook(f, "SetBackdrop", function(_, value) if value then H.ThinBackdrop(f) end end)
         end
     end
-    -- A flat button with an accent fill while selected (tree rows, list entries).
+
     function H.Selection(f, selected)
         if not H.Allowed(f) then return end
         if not f.euiSelection and f.CreateTexture then
@@ -187,7 +209,7 @@ function ns.AddSkinHelpers(H, S)
             f.euiSelection:SetColorTexture(r, g, b, selected and 0.2 or 0)
         end
     end
-    -- An expand/collapse button drawn as a "+" or "-" glyph over its faded art.
+
     function H.Toggle(f, expanded)
         if not H.Allowed(f) then return end
         H.Action(f)
@@ -205,10 +227,9 @@ function ns.AddSkinHelpers(H, S)
             if t then H.Fade(t) end
         end
     end
-    -- A window's round portrait replaced by a square one (player = the player's portrait); returns
-    -- the icon. size: its side in pixels (default 28), centred in EUI's 25px title strip when it fits.
+
     function H.Portrait(f, player, size)
-        if not H.Allowed(f) or InCombatLockdown and InCombatLockdown() then return end
+        if not H.Allowed(f) or (InCombatLockdown and InCombatLockdown()) then return end
         local pc = f.PortraitContainer
         local original = pc and pc.portrait or f.Portrait or f.portrait
         if type(original) == "table" and not original.GetTexture then original = original.portrait end
@@ -232,15 +253,15 @@ function ns.AddSkinHelpers(H, S)
         H.Fade(original)
         return entry.icon
     end
+
     local BACKDROP_EDGES = {"TopEdge", "BottomEdge", "LeftEdge", "RightEdge", "TopLeftCorner",
         "TopRightCorner", "BottomLeftCorner", "BottomRightCorner"}
-    -- Style a BackdropTemplate popup in place without adding window motion to its own fade. The
-    -- edge is the configured EllesmereUI border; without one, the panel's own 1px grey edge.
+
     function H.FloatingPanel(frame)
         if not H.Allowed(frame) then return end
-        if ns.HasConfiguredBorder and ns.HasConfiguredBorder() then
+        if ns.HasConfiguredBorder and ns.HasConfiguredBorder(skinId) then
             S.Panel(frame, {noBorder = true})
-            ns.ApplyConfiguredBorder(frame)
+            ns.ApplyConfiguredBorder(frame, skinId)
         else
             S.Panel(frame)
         end
@@ -248,7 +269,6 @@ function ns.AddSkinHelpers(H, S)
         for _, key in ipairs(BACKDROP_EDGES) do H.Fade(frame[key]) end
     end
 
-    -- Move a Field Guide portrait container in as a unit, preserving its art and home hit target.
     function H.InsetPortraitContainer(frame)
         local insetX, insetY = 8, -8
         local portrait = frame and frame.PortraitContainer
@@ -261,13 +281,14 @@ function ns.AddSkinHelpers(H, S)
         portrait:SetPoint("TOPLEFT", frame, "TOPLEFT", insetX, insetY)
     end
 
-    -- A size-grabber's art faded and replaced by a small "+" (force: fade every texture).
     function H.Resize(f, force)
         if not H.Allowed(f) then return end
         local found = force
         for _, region in ipairs(H.Regions(f)) do
             local path = region.GetTexture and region:GetTexture()
-            if region.GetTexture and (force or type(path) == "string" and path:find("SizeGrabber")) then H.Fade(region); found = true end
+            if region.GetTexture and (force or (type(path) == "string" and path:find("SizeGrabber"))) then
+                H.Fade(region); found = true
+            end
         end
         if not found and not grips[f] then return end
         if not grips[f] and f.CreateFontString then

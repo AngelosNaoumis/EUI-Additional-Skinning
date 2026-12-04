@@ -25,7 +25,7 @@ The Modern backdrop still follows the color selected in EllesmereUI.
 ## Scope
 
 Naowh Forever's flat "Naowh" look in EllesmereUI's palette, accent and font; EllesmereUI window
-shells on Naowh windows; the border of the user's EllesmereUI Main Action Bar 1 (or the manual border)
+shells on Naowh windows; the global **EllesmereUI Windows** border (or a per-skin manual border)
 on item buttons, HUD elements, trackers, PvP and raid aura icons, GCD icons, the focus cast bar
 (one hull with a divider) and the top bar's groups; dark item plates. The optional EllesmereUI Bags outer edges use this popup's border style and have their own switch
 on the Skins page. They work without Naowh Forever (ARCHITECTURE.md). Naowh's metal "Forever" look is left
@@ -65,14 +65,7 @@ Reference sources checked on Forever with Naowh Forever 1.7.1 and EllesmereUI 10
   and bulk actions are registered through `A.RegisterSkinSettings` and rendered by the Naowh row's
   three-dot control. The old standalone page and expanded border sections were removed. Settings
   remain editable while Naowh is absent or switched off.
-- **Border modes:** "Copy Main Action Bar 1 border" (`edgeMode = "actionbars"`) reads that bar's
-  border once after login. Off (`"solid"`), the manual border (`naowh.manual`) is drawn: the
-  action bar page's option set, edited with EllesmereUI's own controls (`GetBorderTextureDropdown`,
-  `BorderPxSliderCfg`, `BorderOffsetRowCfgs`, offsets in its `actionbars` registry) and drawn by
-  `ApplyBorderStyle` with the same arguments the action bars pass. A style pick resets offsets,
-  shifts and exact size and takes the style's default size, colour and Show Behind, as the action
-  bar page does. Manual values survive switching modes; Reset to Defaults clears them. The first
-  manual border is seeded from the old plain edge (`edgeSize`, `edgeR/G/B`); no other migration.
+- **Border modes:** **Border Source** (`edgeMode = "default"`, `"blizzWin"`, or `"manual"`): `"default"` inherits the global **Default border source** (**EllesmereUI Windows** by default). `"manual"` (including legacy `"solid"`) draws the manual border (`naowh.manual`) using EllesmereUI's own controls (`GetBorderTextureDropdown`, `BorderPxSliderCfg`, `BorderOffsetRowCfgs`, offsets in its `blizzardSkin` registry) and `ApplyBorderStyle`. A style pick resets offsets, shifts and exact size and takes the style's default size, colour and Show Behind. Manual values survive switching modes; Reset to Defaults clears them. The first manual border is seeded from the old plain edge (`edgeSize`, `edgeR/G/B`).
 - **Show Behind** leaves the border at its element's level (under child content) instead of
   raising it one level above.
 
@@ -84,7 +77,7 @@ Reference sources checked on Forever with Naowh Forever 1.7.1 and EllesmereUI 10
 | Show/hide/size hooks | Only on frames whose visibility or geometry really changes |
 | `UNIT_SPELLCAST_SUCCEEDED` | Registered for the player only; one child-count compare, a scan only when the GCD pool grew |
 | `C_Timer.After(0)` | One-shot, deduplicated deferrals while a factory finishes |
-| Border style | Cached between edits. When copying Main Action Bar 1, the host's per-bar apply method queues one repaint outside combat. |
+| Border style | Cached between edits. Changes to EllesmereUI Windows borders or Default border source repaint outside combat. |
 
 No `OnUpdate`, no repeating timer, no periodic or `UIParent` scan. Disabled features install
 nothing: there is no GCD ticker or extras poll.
@@ -96,11 +89,9 @@ the facade through the catalog, the player-only GCD event, and the declarative t
 
 ## Known limits
 
-- Reads EllesmereUI internals for the action-bar border and the window engine, including
+- Reads EllesmereUI internals for the window borders (`blizzWin`) and window engine, including
   `WSkin.AtlasBorder` for standard windows. They keep their original edge when the native
-  window border is unavailable. The live Main Action Bar 1 copy observes the action-bar
-  module's guarded `ApplyBordersForBar` method. Host-specific border gradients are outside the
-  copied border style.
+  window border is unavailable. Host-specific border gradients are outside the resolved border style.
 - **Border Above Effects** (an action bar option) is not offered: it lifts a bar's border above
   the button's cooldown swipe and proc glow. Naowh's borders sit on frames without those effect
   layers and are already drawn above the element's content (Show Behind is the opposite choice).

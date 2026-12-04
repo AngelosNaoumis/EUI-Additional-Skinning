@@ -85,6 +85,8 @@ assert(#hull.points == 4 and hull.points[1][2] == leftIcon and hull.points[2][2]
     'both-icon hull does not span the complete visible timer')
 assert(dividerCalls[leftDivider].right == false and dividerCalls[rightDivider].right == true,
     'left/right divider sides do not match the castbar layout')
+assert(leftDivider:GetFrameLevel() < hull:GetFrameLevel() and rightDivider:GetFrameLevel() < hull:GetFrameLevel(),
+    'DBM icon/bar dividers were not placed below the outer hull border')
 
 for _, side in ipairs({'Top', 'Bottom', 'Left', 'Right'}) do
     assert(_G[name .. 'BarBorder' .. side].alpha == 0, 'DBM native edge left under the unified border')

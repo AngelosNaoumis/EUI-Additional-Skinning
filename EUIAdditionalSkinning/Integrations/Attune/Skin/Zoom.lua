@@ -200,6 +200,10 @@ ns.Modules.Register("zoom", {
         end, "zoom")
         Restore()
         if A.GraphScroll() then Attach() end
+        -- Attune applies its own stored zoom at login: put the saved one back after it.
+        if root.OnEvent then
+            root.OnEvent("PLAYER_LOGIN", function() ns.Modules.Run("zoom", Restore) end)
+        end
     end,
     Disable = function()
         if Z then Z:Hide() end

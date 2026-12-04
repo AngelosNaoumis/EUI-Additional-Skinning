@@ -53,7 +53,8 @@ assert(iconCall[1] == icon and iconCall[2] == nil and iconCall[3] == 4,
     'soft icon adapter lost the rarity when leaving a decorative slot border alone')
 
 T.S.apiVersion = 1
-local providerStyle
+-- A border turned off (size 0; a nil style falls back to the EllesmereUI Windows border).
+local providerStyle = {size = 0}
 ns.SetConfiguredBorderStyleProvider(function() return providerStyle end)
 ns.CreateSkinHelper(T.S, {}).FloatingPanel(toast)
 assert(toast.skin.Panel == true and not toast.skin.Shell and toast.Center:GetAlpha() == 0,

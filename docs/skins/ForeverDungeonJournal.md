@@ -37,7 +37,7 @@ Inspected against the installed Forever Dungeon Journal 3.0.0 source. In-game vi
 
 ## Known limits
 
-- Registers directly through `ns.RegisterModule`; it owns its coalesced refresh and combat-retry lifecycle, and uses `Menus.lua` plus the shared helpers.
+- Registers directly through `ns.RegisterModule`; it owns its coalesced refresh and combat-retry lifecycle, derives palette tones from `S.GetPanelColor()`, and uses `Engine/Menus.lua` plus the shared helpers.
 - Mock specs check the behaviour listed in the spec header; the look itself needs an in-game check.
 
 ## History

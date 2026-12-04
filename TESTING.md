@@ -231,7 +231,7 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.7.1 on Forever.
 | Auctionator, Attune, BugSack, GearQuest Forever, Angler's Field Guide, Hunter's Field Guide, What's Training? | The shared skin session invokes host primitives and schedules visible custom touches on `OnLooksChanged`. Compatibility art keeps the target's geometry and color meanings. |
 | Forever Dungeon Journal | Host panel and accent colors drive both the Journal palette and existing custom canvases. |
 | OneForAll | Native shell plus a live repaint for semantic accents, panel fills, and selections. Item quality and built-in art stay with OneForAll. |
-| BattlegroundEnemiesFixed and DBM timers | Shared EllesmereUI border and divider renderer. Existing custom edges replay after a copied Main Action Bar 1 style changes. |
+| BattlegroundEnemiesFixed and DBM timers | Shared EllesmereUI border and divider renderer (`Default border source` + per-skin Manual overrides). Existing custom edges replay when **EllesmereUI Windows** or per-skin border settings change. |
 | Naowh windows, settings, Market and Professions | Host shell and control primitives plus live bindings for Naowh palette text and fills. The neutral image tint and black header/footer are intentional Naowh treatments. |
 
 - [ ] With all relevant windows open, change the EllesmereUI accent, then change Window Skin
@@ -240,10 +240,11 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.7.1 on Forever.
 - [ ] Disable Naowh Forever in EllesmereUI's third-party skin list and reload. Open Naowh before
   and after enabling the skin again. Check its first-open windows and HUD, plus the independent bag
   overlay with Naowh disabled.
-- [ ] Change Main Action Bar 1 border color and width with Copy enabled. Check a Naowh item
-  border, a DBM timer and BGE. Change another bar and confirm those outlines stay the same.
-- [ ] Repeat with a custom manual border. Check an existing Naowh window and a newly opened
-  one after a theme change. Confirm the manual border and addon-specific quality colors persist.
+- [ ] Change EllesmereUI's Window Skin Border Style or Color with **Default border source** set to
+  **EllesmereUI Windows**. Check Naowh item/HUD borders, a DBM timer, BGE, EllesmereUI Bags, and GearQuest.
+- [ ] Switch **Default border source** (or one skin's **Border Source**) to **Manual** with a custom style.
+  Check an existing window and a newly opened one after a theme change. Confirm the manual border and
+  addon-specific quality colors persist.
 
 ## Other tests
 

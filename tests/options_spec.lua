@@ -40,6 +40,8 @@ for line in io.open(T.TOC):read('*a'):gmatch('[^\r\n]+') do
     if line:match('^Skins\\') then skins[#skins + 1] = (line:gsub('\\', '/')) end
 end
 local ns = T.Load(table.unpack(skins))
+-- EllesmereUIBags.lua is the bags border overlay (its own switch, /eas euibags), not a catalog skin.
+local catalogSkins = #skins - 1
 
 assert(plugin and plugin.id == T.ADDON, 'plugin not registered under the folder name')
 assert(plugin.spec.label == 'Additional Skinning' and not plugin.spec.label:find('^EUI'), 'EUI refuses labels starting with EUI')
@@ -80,9 +82,21 @@ assert(EUIAdditionalSkinningDB.debug == nil and not ns.profiling and #popups == 
 -- engine's dark button edge frame are hidden (its alpha left alone).
 -- The dropdown switches live, both ways, without a reload.
 local styleRow = assert(byText['Default button style'], 'no Default button style setting on the Skins page')
+local borderDefaultRow = assert(byText['Default border source'], 'no Default border source setting on the Skins page')
+local hudBorderRow = assert(byText['HUD Borders'], 'no HUD Borders setting on the Skins page')
+assert(not byText['HUD borders follow Action Bar 1'], 'obsolete HUD borders follow Action Bar 1 setting still shown')
+assert(borderDefaultRow.getValue() == 'blizzWin' and hudBorderRow.getValue() == 'blizzWin',
+    'border defaults are not EllesmereUI Windows')
+assert(not borderDefaultRow.values.actionbars and not hudBorderRow.values.actionbars,
+    'Action Bar 1 border option was not removed')
 assert(not byText['Default Button Font Size'] and not byText['Disable Button Text Wrapping'],
     'removed font settings still on the Skins page')
 assert(styleRow.getValue() == 'window', 'Button style not EllesmereUI windows by default')
+local function FindInset(frame)
+    for _, child in ipairs(frame.children) do
+        if child.bg then return child end
+    end
+end
 local borders, ffd = {}, {}
 EllesmereUI._applyBlizzardConfiguredBorder = function(owner, prefix, legacy) borders[#borders + 1] = {owner, prefix, legacy} end
 EllesmereUI.PP = {HideBorder = function(f) f.ppHidden = true end, ShowBorder = function(f) f.ppHidden = false end}
@@ -100,8 +114,9 @@ local btn = T.Frame('Button', T.Frame('Frame')); btn.label = T.FontString(btn, '
 ffd[btn] = {bg = T.Texture(btn, 'BACKGROUND'), hover = T.Texture(btn, 'HIGHLIGHT'), btnBorder = T.Frame('Frame')}
 ffd[btn].btnBorder.alpha = 0.5
 facade.Button(btn)
-local inset = btn.children[1]
-assert(btn.skin.Button and inset and ns.OwnFrames[inset] and #btn.children == 1, 'no Game Menu inset (or not marked as our own frame)')
+local inset = FindInset(btn)
+assert(btn.skin.Button and inset and ns.OwnFrames[inset] and #btn.children == 2, 'no Game Menu inset or overlay label host')
+assert(btn.label.alpha == 0, 'native button label alpha not suppressed under overlay host')
 assert(inset.points[1][2] == 2 and inset.points[1][3] == -2 and inset.points[2][2] == -2 and inset.points[2][3] == 2, 'inset not 2px inside the button')
 assert(inset.bg.color[1] == 0.54 and inset.bg.color[4] == 0.4, 'inset not in the Popup Menu button colour')
 assert(#borders == 1 and borders[1][1] == inset and borders[1][2] == 'popupMenuButton' and borders[1][3] == 1, 'Popup Menu border not applied')
@@ -109,7 +124,7 @@ assert(ffd[btn].bg.alpha == 0 and btn.ppHidden == true and inset.shown, 'window 
 assert(not ffd[btn].btnBorder.shown and ffd[btn].btnBorder.alpha == 0.5, 'black button edge still showing, or its alpha changed')
 assert(ffd[btn].hover.all == inset, 'hover wash not on the inset (it shows in the corners around the border)')
 facade.Button(btn)
-assert(#btn.children == 1 and #borders == 1, 'a second pass rebuilt the inset or the border')
+assert(#btn.children == 2 and #borders == 1, 'a second pass rebuilt the inset, overlay host or border')
 before = #popups
 styleRow.setValue('window'); T.Flush()
 assert(EUIAdditionalSkinningDB.buttonStyle == nil and not inset.shown and ffd[btn].bg.alpha == 1 and btn.ppHidden == false
@@ -117,7 +132,7 @@ assert(EUIAdditionalSkinningDB.buttonStyle == nil and not inset.shown and ffd[bt
 assert(ffd[btn].btnBorder.shown and ffd[btn].btnBorder.alpha == 0.5, 'button edge not back in the window style')
 styleRow.setValue('gamemenu'); T.Flush()
 assert(EUIAdditionalSkinningDB.buttonStyle == 'gamemenu' and inset.shown and ffd[btn].bg.alpha == 0 and btn.ppHidden == true
-    and ffd[btn].hover.all == inset and #btn.children == 1, 'switching back to the Game Menu style is not live')
+    and ffd[btn].hover.all == inset and #btn.children == 2, 'switching back to the Game Menu style is not live')
 assert(not ffd[btn].btnBorder.shown, 'button edge back in the Game Menu style')
 -- Without EllesmereUI's configured-border call, buttons keep the window style untouched.
 -- The main page contains only one toggle and one native three-dot control per skin; the global
@@ -138,28 +153,37 @@ for _, entry in ipairs(ns.skinCatalog) do
 end
 assert(#cogs == #ns.skinCatalog, 'a skin created no cog or duplicate cogs')
 -- Per button-bearing frame skin: "Default" until set; a skin's own choice wins over the default,
--- live; "Default" again clears it. Naowh has neither generic typography nor button style.
+-- live; "Default" again clears it. Every skin exposes Border Source set to Default initially.
 for _, entry in ipairs(ns.skinCatalog) do
     local popup = CogRows(entry.id)
     local row = popup['Button Style']
     if entry.buttons and not entry.integration then
         assert(row and row.get() == 'default', entry.label .. ' has no popup button style set to Default')
     else assert(not row, entry.label .. ' exposes a meaningless button style') end
+    local borderSource = popup['Border Source']
+    assert(borderSource and borderSource.get() == 'default', entry.label .. ' has no Border Source set to Default')
+    assert(not borderSource.values.actionbars, entry.label .. ' still offers Action Bar 1 border source')
 end
 local sackPopup = CogRows('BugSack')
 local sackRow = sackPopup['Button Style']
-assert(not sackRow.disabled, 'popup settings are locked while the target is absent')
+local sackBorderRow = sackPopup['Border Source']
+assert(not sackRow.disabled and not sackBorderRow.disabled, 'popup settings are locked while the target is absent')
 local sack = T.Frame('Button', T.Frame('Frame')); ffd[sack] = {bg = T.Texture(sack, 'BACKGROUND')}
 ns.StyledFacade(T.S, 'BugSack').Button(sack)
-assert(sack.children[1] and sack.children[1].shown, 'BugSack button not in the default (Game Menu) style')
+local sackInset = FindInset(sack)
+assert(sackInset and sackInset.shown, 'BugSack button not in the default (Game Menu) style')
 sackRow.set('window'); T.Flush()
 assert(EUIAdditionalSkinningDB.buttonStyles.BugSack == 'window' and sackRow.get() == 'window', 'per-skin choice not saved')
-assert(not sack.children[1].shown and ffd[sack].bg.alpha == 1, 'per-skin choice not applied live')
+assert(not sackInset.shown and ffd[sack].bg.alpha == 1, 'per-skin choice not applied live')
 assert(inset.shown and ffd[btn].bg.alpha == 0, 'one skin\'s choice changed another skin\'s buttons')
 styleRow.setValue('window'); styleRow.setValue('gamemenu'); T.Flush()
-assert(not sack.children[1].shown, 'the default overrode a skin\'s own choice')
+assert(not sackInset.shown, 'the default overrode a skin\'s own choice')
 sackRow.set('default'); T.Flush()
-assert(EUIAdditionalSkinningDB.buttonStyles == nil and sack.children[1].shown, '"Default" did not hand the skin back to the default')
+assert(EUIAdditionalSkinningDB.buttonStyles == nil and sackInset.shown, '"Default" did not hand the skin back to the default')
+sackBorderRow.set('manual'); T.Flush()
+assert(ns.SkinBorderSetting('BugSack') == 'manual' and ns.ResolvedBorderMode('BugSack') == 'manual', 'per-skin border override failed')
+sackBorderRow.set('default'); T.Flush()
+assert(ns.SkinBorderSetting('BugSack') == 'default' and ns.ResolvedBorderMode('BugSack') == 'blizzWin', 'Border Source Default failed')
 EllesmereUI._applyBlizzardConfiguredBorder = nil
 local plain = T.Frame('Button', T.Frame('Frame')); ffd[plain] = {bg = T.Texture(plain, 'BACKGROUND')}
 facade.Button(plain)
@@ -170,7 +194,7 @@ for _, entry in ipairs(ns.skinCatalog) do assert(byText[entry.label], entry.id .
 -- Each TOC skin file defines a catalog entry (ns.RegisterSkinDefinition), and each skin entry has a file.
 local defined = 0
 for _, entry in ipairs(ns.skinCatalog) do if entry.defined then defined = defined + 1 end end
-assert(defined == #skins, 'a TOC skin file did not define a catalog entry (' .. defined .. ' of ' .. #skins .. ')')
+assert(defined == catalogSkins, 'a TOC skin file did not define a catalog entry (' .. defined .. ' of ' .. catalogSkins .. ')')
 for _, entry in ipairs(ns.skinCatalog) do
     assert(entry.defined or entry.integration, entry.id .. ' is in the catalog but no skin file defines it')
 end
@@ -208,7 +232,8 @@ master.setValue(false); T.Flush()
 assert(EUIAdditionalSkinningDB.disabled and not ns.IsEnabled() and skin.disabled() and #popups == 4, 'master off')
 master.setValue(true); T.Flush()
 assert(not EUIAdditionalSkinningDB.disabled and ns.IsEnabled() and not skin.disabled() and #popups == 5, 'master on')
-assert(refreshes == 6, 'page refreshed after each change')
+-- Six switch changes, plus two border-mode changes above (they show or hide the manual rows).
+assert(refreshes == 8, 'page refreshed after each change')
 
 -- Another skinning addon being loaded locks nothing (no old-addon guard).
 T.loaded.OtherSkins = true

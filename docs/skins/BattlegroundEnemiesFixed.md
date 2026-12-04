@@ -60,7 +60,7 @@ New unprotected icon, DR, aura/status, and divider decoration is also created im
 creation or attachment involving an actually protected frame is recorded in weak per-operation
 queues; Core's existing `PLAYER_REGEN_ENABLED` path flushes those exact targets once without a full
 row scan. It does not install another event frame or timer.
-Configured borders and colour overrides are owned by shared `Borders.lua`, so BGE does not depend on
+Configured borders and colour overrides are owned by shared `Engine/Borders.lua`, so BGE does not depend on
 Naowh Forever being installed, enabled, or initialized.
 
 In-game validation should cover 2v2/3v3 and a large battleground: roster recycling, hidden/shown

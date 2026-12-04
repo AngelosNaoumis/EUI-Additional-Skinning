@@ -15,7 +15,17 @@ GetFileIDFromPath=function(path)
     return textureIDs[path]
 end
 local unpack = table.unpack
-local ns={IsEnabled=function()return enabled end}
+local ns={
+    IsEnabled=function()return enabled end,
+    PlainNumber=function(v)return type(v)=='number' and not (issecretvalue and issecretvalue(v)) end,
+    ValidFrame=function(f, allowProtected)
+        local k=type(f)
+        if (k~='table' and k~='userdata') or type(f.GetObjectType)~='function' then return false end
+        if f.IsForbidden and f:IsForbidden() then return false end
+        if not allowProtected and f.IsProtected and f:IsProtected() then return false end
+        return true
+    end,
+}
 function ns.RegisterModule(id,_,available,install) modules[id]={available=available,install=install} end
 function ns.RegisterSkinDefinition(_,fn) fn() end
 InCombatLockdown=function()return combat end
@@ -228,7 +238,7 @@ function S.Checkbox(f)if not f.euiCheck then f.euiCheck=true;S.Button(f)end end
 function S.PageButton(f,direction)S.Button(f);f.euiPageDirection=direction end
 function S.ScrollBar(f)f.euiScroll=true end
 function S.SquareIcon()end
-assert(loadfile('EUIAdditionalSkinning/Widgets.lua'))('EUIAdditionalSkinning',ns)
+assert(loadfile('EUIAdditionalSkinning/Engine/Widgets.lua'))('EUIAdditionalSkinning',ns)
 local borderlessTabs = {}
 local markBorderless = ns.SkipButtonBorder
 ns.SkipButtonBorder = function(tab) borderlessTabs[tab] = true; markBorderless(tab) end

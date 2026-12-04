@@ -185,7 +185,7 @@ for _, key in ipairs(config.FEATURE_KEYS) do
     end
     assert(found, 'no toggle for ' .. key)
 end
-local BORDER_ROWS = {'Enable custom borders', 'Copy Main Action Bar 1 border', 'Divider strength', 'Button-border strength',
+local BORDER_ROWS = {'Enable custom borders', 'Border Source', 'Divider strength', 'Button-border strength',
     'Border Style', 'Shift X', 'Shift Y', 'Border Color', 'Class Color', 'Show Behind'}
 for _, text in ipairs(BORDER_ROWS) do
     assert(texts[text], 'border control not in the Naowh cog: ' .. text)
@@ -199,16 +199,19 @@ texts['Divider strength'].set(30)
 assert(config:Get().borderAlpha == 30, 'slider does not save')
 -- Disabled and absent skins remain configurable before they are enabled.
 EUIAdditionalSkinningDB.skins = {NaowhForever = false}
-assert(not texts['Copy Main Action Bar 1 border'].disabled(), 'border style locked with Naowh Forever off')
-assert(not texts['Enable custom borders'].disabled() and not texts['Divider strength'].disabled(),
+-- A row without a disabled function is always enabled.
+local function Locked(text) local row = texts[text]; return row.disabled ~= nil and row.disabled() end
+assert(not Locked('Border Source'), 'border style locked with Naowh Forever off')
+assert(not Locked('Enable custom borders') and not Locked('Divider strength'),
     'Naowh settings cannot be prepared while its row is off')
 EUIAdditionalSkinningDB.skins = nil
 
--- 5b. Manual border: Main Action Bar 1's option set, built from EllesmereUI's own border controls
--- (stand-ins here), locked while copying, kept when switching modes, drawn when copying is off.
+-- 5b. Border Source & Manual border: built from EllesmereUI's own border controls ("blizzardSkin"
+-- registry), locked while Border Source is Default or EllesmereUI Windows, kept when switching modes,
+-- and drawn when Manual is selected (or inheriting EllesmereUI Windows live changes).
 T = dofile('tests/support.lua'); Setup(T)
 OtherNaowhSkinDB = nil
-EUIAdditionalSkinningDB = {naowh = {edgeMode = 'actionbars', edgeSize = 4, edgeR = 0.5}}
+EUIAdditionalSkinningDB = {naowh = {edgeMode = 'default', edgeSize = 4, edgeR = 0.5}}
 local E = EllesmereUI
 E.GetBorderTextureDropdown = function() return {solid = 'Solid', pixels = 'Pixels'}, {'solid', 'pixels'} end
 E.BorderPxSliderCfg = function(spec)
@@ -216,7 +219,7 @@ E.BorderPxSliderCfg = function(spec)
         setValue = function(v) spec.setStep(math.min(v, 4)); spec.setPx(v > 4 and (v .. 'px') or false); spec.apply() end}
 end
 E.BorderOffsetRowCfgs = function(spec)
-    assert(spec.addonKey == 'actionbars', 'offsets must use the action bars registry')
+    assert(spec.addonKey == 'blizzardSkin', 'offsets must use the blizzardSkin registry')
     local function Make(text, get, set) return {type = 'slider', text = text, getValue = get, setValue = function(v) set(v); spec.apply() end} end
     return Make('Border Width Offset', spec.getX, spec.setX), Make('Border Height Offset', spec.getY, spec.setY)
 end
@@ -238,15 +241,15 @@ local MANUAL = {'Border Style', 'Border Size', 'Border Width Offset', 'Border He
     'Border Color', 'Class Color', 'Show Behind'}
 for _, text in ipairs(MANUAL) do
     assert(texts[text], 'manual option missing: ' .. text)
-    assert(texts[text].disabled() and texts[text].disabledTooltip():find('Copying Main Action Bar 1', 1, true),
-        text .. ' editable while copying Main Action Bar 1')
+    assert(texts[text].disabled() and texts[text].disabledTooltip():find('Switch Border Source to Manual', 1, true),
+        text .. ' editable while Border Source is not Manual')
 end
 -- Seeded from the old plain edge (4 px, its colour).
 local m = config:Manual()
 assert(m.texture == 'solid' and m.thickness == 'strong' and m.r == 0.5, 'manual border not seeded from the old edge')
--- Copy off: manual controls open; offsets and shifts only for a textured style.
-texts['Copy Main Action Bar 1 border'].set(false)
-assert(config:Get().edgeMode == 'solid' and not texts['Border Style'].disabled(), 'manual controls still locked')
+-- Switch to Manual: manual controls open; offsets and shifts only for a textured style.
+texts['Border Source'].set('manual')
+assert(config:Get().edgeMode == 'manual' and not texts['Border Style'].disabled(), 'manual controls still locked')
 assert(texts['Shift X'].disabled() and texts['Shift X'].disabledTooltip():find('Textured', 1, true), 'shift open on a solid style')
 texts['Border Style'].set('pixels')
 assert(m.texture == 'pixels' and m.thickness == 'normal' and m.behind == true and m.r == 0.1, 'style pick did not take its defaults')
@@ -258,18 +261,20 @@ assert(m.thickness == 'strong' and m.px == '6px' and m.offX == 3 and m.offY == -
     and m.r == 0.9 and m.a == 0.6 and m.behind == false, 'a manual value did not save')
 texts['Class Color'].set(true); assert(m.classColor == true, 'class colour did not save')
 texts['Class Color'].set(false)
--- Copy on again keeps every manual value; off again finds them as left.
-texts['Copy Main Action Bar 1 border'].set(true)
-assert(texts['Border Style'].disabled() and m.px == '6px' and m.offX == 3 and m.texture == 'pixels', 'copy mode erased the manual border')
-texts['Copy Main Action Bar 1 border'].set(false)
+-- Default / blizzWin again keeps every manual value; Manual again finds them as left.
+texts['Border Source'].set('default')
+assert(texts['Border Style'].disabled() and m.px == '6px' and m.offX == 3 and m.texture == 'pixels', 'default mode erased the manual border')
+texts['Border Source'].set('manual')
 assert(config:Manual().texture == 'pixels' and config:Manual().r == 0.9, 'manual values lost switching back')
 
--- The renderer draws the manual border with every value; Show Behind keeps the element's level.
+-- The renderer draws the manual border or inherits EllesmereUI Windows; Show Behind keeps the element's level.
 local function Render(db)
     local T = dofile('tests/support.lua'); Setup(T)
     OtherNaowhSkinDB = nil
     EUIAdditionalSkinningDB = db
     E = EllesmereUI
+    EllesmereUIDB = {blizzWinBorderTexture = 'win-tex', blizzWinBorderThickness = 'heavy', blizzWinBorderColorMode = 'custom',
+        blizzWinBorderColor = {r = 0.4, g = 0.4, b = 0.4}, blizzWinBorderOpacity = 1}
     styled = {}
     E.ApplyBorderStyle = function(target, size, r, g, b, a, texture, offX, offY, shiftX, shiftY, key, sizeKey, _, px)
         styled[target] = {size = size, r = r, a = a, texture = texture, offX = offX, offY = offY, shiftX = shiftX,
@@ -277,16 +282,14 @@ local function Render(db)
     end
     E.BorderPx = function(value) return type(value) == 'string' and tonumber(value:match('%d+')) or nil end
     E.PP = {GetBorders = function(f) return f.ppBorder end}
-    E._ModuleNS = {EllesmereUIActionBars = {EAB = {db = {profile = {bars = {MainBar = {borderTexture = 'bar-tex',
-        borderThickness = 'heavy', borderColor = {r = 0.4, g = 0.4, b = 0.4, a = 1}}}}}},
-        ResolveBorderThickness = function(settings) return settings.size or 3, nil end}}
-    local actionBars = E._ModuleNS.EllesmereUIActionBars.EAB
-    function actionBars:ApplyBordersForBar() end
+    -- EllesmereUIBlizzardSkin's WSkin: RefreshBorders runs after a window border setting changes.
+    local windowEngine = {RefreshBorders = function() end, RegisterWindowBorder = function() end, FFD = {}}
+    E._ModuleNS = {EllesmereUIBlizzardSkin = {WSkin = windowEngine}}
     E.HideBorderStyle = function(target) styled[target] = nil end
     local naowh = Naowh()
     function naowh.Border(frame) local edge = T.Frame('Frame', frame); edge.shown = true; return {_frame = edge, SetColor = function() end} end
     NaowhForever = naowh
-    T.Load()
+    local LoadedA = T.Load()
     T.Fire('ADDON_LOADED', T.ADDON)
     T.loaded.NaowhForever = true
     T.Fire('ADDON_LOADED', 'NaowhForever')
@@ -300,34 +303,26 @@ local function Render(db)
     naowh.Border(item, naowh.THEME.line)
     T.Flush()
     local initial, level = styled[item], item.ppBorder.level
-    local mainBar = actionBars.db.profile.bars.MainBar
-    mainBar.borderColor.r = 0.7
-    actionBars:ApplyBordersForBar("OtherBar")
-    T.Flush()
-    assert(styled[item] == initial, 'a secondary action bar changed the copied border')
+    EllesmereUIDB.blizzWinBorderColor.r = 0.7
     T.combat = true
-    actionBars:ApplyBordersForBar("MainBar")
+    windowEngine.RefreshBorders()
     T.Flush()
-    assert(styled[item] == initial, 'action-bar style applied in combat')
+    assert(styled[item] == initial, 'window border style applied in combat')
     T.combat = false
     T.Fire('PLAYER_REGEN_ENABLED')
-    if db.naowh.edgeMode == 'actionbars' then
-        assert(styled[item].r == 0.7 and styled[item].texture == 'bar-tex',
-            'action-bar picker change did not repaint an existing border')
-        mainBar.size = 0
-        actionBars:ApplyBordersForBar("MainBar")
+    if (db.naowh.edgeMode or 'default') ~= 'manual' and db.naowh.edgeMode ~= 'solid' then
+        assert(styled[item].r == 0.7 and styled[item].texture == 'win-tex',
+            'EllesmereUI Windows border change did not repaint an existing border')
+        EllesmereUIDB.blizzWinBorderThickness = 'thin'
+        windowEngine.RefreshBorders()
         T.Flush()
-        assert(not styled[item], 'turning off the copied border did not hide it')
-        mainBar.size = 4
-        actionBars:ApplyBordersForBar("MainBar")
-        T.Flush()
-        assert(styled[item].size == 4, 're-enabling the copied border did not restore it')
+        assert(styled[item].size == 1, 'EllesmereUI Windows thickness change did not update the border')
     else
-        assert(styled[item] == initial, 'action-bar style overrode the manual border')
+        assert(styled[item] == initial, 'window border style overrode the manual border')
     end
-    return initial, level
+    return initial, level, LoadedA
 end
-local manual = {naowh = {edgeMode = 'solid', manual = {texture = 'pixels', thickness = 'strong', px = '6px', r = 0.9, g = 0.8,
+local manual = {naowh = {edgeMode = 'manual', manual = {texture = 'pixels', thickness = 'strong', px = '6px', r = 0.9, g = 0.8,
     b = 0.7, a = 0.6, offX = 3, offY = -1, shiftX = 2, behind = false}}}
 local drawn, level = Render(manual)
 assert(drawn and drawn.texture == 'pixels' and drawn.size == 4 and drawn.px == 6 and drawn.r == 0.9 and drawn.a == 0.6
@@ -336,8 +331,8 @@ assert(level == 10, 'border not raised above the element by default')
 manual.naowh.manual.behind = true
 drawn, level = Render(manual)
 assert(level ~= 10, 'Show Behind still raised the border above the content')
-drawn = Render({naowh = {edgeMode = 'actionbars', manual = manual.naowh.manual}})
-assert(drawn and drawn.texture == 'bar-tex' and drawn.size == 3, 'copy mode does not draw Main Action Bar 1 border')
+drawn = Render({naowh = {edgeMode = 'default', manual = manual.naowh.manual}})
+assert(drawn and drawn.texture == 'win-tex' and drawn.size == 3, 'default mode does not inherit EllesmereUI Windows border')
 
 -- 6. In-game issues A-D (Phase 3), on mirrors of the real frames.
 T = dofile('tests/support.lua'); Setup(T)
@@ -873,7 +868,7 @@ local function BagCase(db, combat)
     local shell = function() end
     local engine = {Shell = shell}
     EllesmereUI._ModuleNS = {EllesmereUIBlizzardSkin = {WSkin = engine}}
-    T.Load()
+    T.Load('Skins/EllesmereUIBags.lua') -- the bag borders live in their own file
     T.Fire('ADDON_LOADED', T.ADDON)
     T.Fire('PLAYER_LOGIN'); T.Flush()
     local bag = T.Frame('Frame', UIParent, 'EUI_MainBagFrame')
@@ -939,13 +934,17 @@ T.Fire('PLAYER_LOGIN')
 local function Chat(command)
     T.chat = {}; SlashCmdList.EASNF(command); return table.concat(T.chat, '\n')
 end
-assert(Chat(''):find("border Main Action Bar 1's", 1, true), 'status does not name the copied border')
+assert(Chat(''):find('border default (EllesmereUI Windows)', 1, true), 'status does not name the inherited border source')
 local reply = Chat('edge 2')
 local manual = A.Naowh.Config:Manual()
 assert(reply:find('Solid manual border, size normal.', 1, true) and manual.texture == 'solid' and manual.thickness == 'normal'
-    and manual.r == 0.5 and A.Naowh.Config:Get().edgeMode == 'solid', '/easnf edge did not set the manual border: ' .. reply)
+    and manual.r == 0.5 and A.Naowh.Config:Get().edgeMode == 'manual', '/easnf edge did not set the manual border: ' .. reply)
 assert(Chat(''):find('border manual (solid, normal)', 1, true), 'status does not name the manual border')
-assert(Chat(''):find('/easnf edge bars', 1, true) and not Chat(''):find('nfeui', 1, true), 'help names an old command')
+assert(Chat(''):find('/easnf edge default | windows', 1, true) and not Chat(''):find('nfeui', 1, true), 'help names an old command')
+local winReply = Chat('edge windows')
+assert(winReply:find('EllesmereUI Windows', 1, true) and A.Naowh.Config:Get().edgeMode == 'blizzWin', '/easnf edge windows failed')
+local defReply = Chat('edge default')
+assert(defReply:find('Default border source', 1, true) and A.Naowh.Config:Get().edgeMode == 'default', '/easnf edge default failed')
 
 -- The Naowh page's bulk actions touch Naowh's settings only: Enable/Disable All switch its features
 -- and keep the manual border; Reset to Defaults resets all of Naowh's settings, the manual border
@@ -955,7 +954,7 @@ OtherNaowhSkinDB = nil
 local MANUAL_SET = {texture = 'pixels', thickness = 'heavy', px = '6px', r = 0.2, g = 0.3, b = 0.4, a = 0.5,
     classColor = false, offX = 2, behind = true}
 EUIAdditionalSkinningDB = {debug = true, euiWindows = false, euiBags = false, skins = {Altoholic = false},
-    naowh = {edgeMode = 'solid', borderAlpha = 40, manual = MANUAL_SET}}
+    naowh = {edgeMode = 'manual', borderAlpha = 40, manual = MANUAL_SET}}
 optionState = CaptureOptions()
 local resetConfirm
 EllesmereUI.ShowConfirmPopup = function(_, spec) resetConfirm = spec end
@@ -973,15 +972,15 @@ end
 buttons['Disable All'].action()
 local cfg = A.Naowh.Config:Get()
 for _, key in ipairs(A.Naowh.Config.FEATURE_KEYS) do assert(cfg[key] == false, 'Disable All left ' .. key .. ' on') end
-assert(ManualKept() and cfg.edgeMode == 'solid' and Unrelated(), 'Disable All changed the manual border or another setting')
+assert(ManualKept() and cfg.edgeMode == 'manual' and Unrelated(), 'Disable All changed the manual border or another setting')
 buttons['Enable All'].action()
 for _, key in ipairs(A.Naowh.Config.FEATURE_KEYS) do assert(cfg[key] == true, 'Enable All left ' .. key .. ' off') end
-assert(ManualKept() and cfg.edgeMode == 'solid' and cfg.borderAlpha == 40 and Unrelated(), 'Enable All changed the manual border or another setting')
+assert(ManualKept() and cfg.edgeMode == 'manual' and cfg.borderAlpha == 40 and Unrelated(), 'Enable All changed the manual border or another setting')
 buttons['Reset to Defaults'].action()
 assert(resetConfirm and resetConfirm.onConfirm, 'Reset to Defaults did not ask for confirmation')
 resetConfirm.onConfirm()
 local m = A.Naowh.Config:Manual()
-assert(cfg.edgeMode == 'actionbars' and cfg.borderAlpha == A.Naowh.Config.DEFAULTS.borderAlpha and m.texture == 'solid'
+assert(cfg.edgeMode == 'default' and cfg.borderAlpha == A.Naowh.Config.DEFAULTS.borderAlpha and m.texture == 'solid'
     and m.px == false and m.offX == nil and m.behind == false, 'Reset to Defaults kept a Naowh setting or the manual border')
 assert(Unrelated(), 'Reset to Defaults changed the EllesmereUI borders, Debug Mode or a skin switch')
 

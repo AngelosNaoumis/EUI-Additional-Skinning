@@ -91,6 +91,7 @@ local function EntryState(entry)
 
     if entry.kind == "function" then
         if type(_G[name]) == "function" then return "ok" end
+        if entry.nilable and _G[name] == nil then return "ok" end -- optional: callers check for it
         return notYet or "missing"
     elseif entry.kind == "frame" then
         if IsFrame(_G[name]) then return "ok" end

@@ -1,7 +1,10 @@
 -- Synthetic UI workload; Lua 5.4 host CPU/heap measurements, not WoW profiling.
 local timers, counters = {}, {}
 local enabled = true
-local ns = {IsEnabled = function() return enabled end}
+local ns = {
+    IsEnabled = function() return enabled end,
+    PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
+}
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 geterrorhandler = function() return function(e) error(e) end end
 hooksecurefunc = function(object, key, callback)
@@ -32,7 +35,7 @@ local function frame(kind)
     function f.bg:SetAlpha(v) self.alpha = v; counters.alpha = (counters.alpha or 0) + 1 end
     return f
 end
-assert(loadfile(BENCH_ROOT .. '/Widgets.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile(BENCH_ROOT .. '/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
 local S = {Font = function() end}
 local module = {}
 local H = ns.CreateSkinHelper(S, module)
