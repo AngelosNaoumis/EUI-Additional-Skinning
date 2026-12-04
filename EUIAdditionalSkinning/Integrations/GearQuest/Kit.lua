@@ -18,13 +18,11 @@ local _, ns = ...
 -- DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 -- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-local JADE = {0.047, 0.824, 0.616} -- EllesmereUI's default accent
-
-local DEFAULT_PANEL = {0.06, 0.06, 0.07}
+local Palette = ns.Palette
 
 local function CreatePalette(S)
     local colors = {
-        panel = {DEFAULT_PANEL[1], DEFAULT_PANEL[2], DEFAULT_PANEL[3]},
+        panel = {0, 0, 0},
         panelAlpha = 0.95,
         inset = {0.035, 0.035, 0.035},
         control = {0.11, 0.11, 0.12},
@@ -34,16 +32,11 @@ local function CreatePalette(S)
         dim = {0.45, 0.45, 0.45},
     }
     local function Refresh()
-        local r, g, b, a = ns.PanelColor(S, DEFAULT_PANEL[1], DEFAULT_PANEL[2], DEFAULT_PANEL[3])
-        a = a or 0.95
+        local r, g, b, a = Palette.Panel(S)
         colors.panel[1], colors.panel[2], colors.panel[3] = r, g, b
-        colors.panelAlpha = a
-        colors.inset[1] = math.max(0.01, r * 0.55)
-        colors.inset[2] = math.max(0.01, g * 0.55)
-        colors.inset[3] = math.max(0.01, b * 0.55)
-        colors.control[1] = math.min(1, r + 0.045)
-        colors.control[2] = math.min(1, g + 0.045)
-        colors.control[3] = math.min(1, b + 0.045)
+        colors.panelAlpha = a or 0.95
+        colors.inset[1], colors.inset[2], colors.inset[3] = Palette.ShadeOf("inset", r, g, b)
+        colors.control[1], colors.control[2], colors.control[3] = Palette.ShadeOf("control", r, g, b)
     end
     Refresh()
     return colors, Refresh
@@ -65,9 +58,7 @@ local function Clamp(value, low, high, default)
     return value
 end
 
-local function Luminance(r, g, b)
-    return 0.299 * (r or 0) + 0.587 * (g or 0) + 0.114 * (b or 0)
-end
+local Luminance = Palette.Luminance
 
 local function IsSecret(value)
     return issecretvalue ~= nil and issecretvalue(value) and true or false
@@ -88,13 +79,7 @@ function ns.GearQuestKit(S, H, id)
     local C, RefreshColors = CreatePalette(S)
     local Skin = {}
 
-    local function Accent()
-        if S.GetAccentColor then
-            local r, g, b = S.GetAccentColor()
-            if type(r) == "number" then return r, g, b end
-        end
-        return JADE[1], JADE[2], JADE[3]
-    end
+    local function Accent() return Palette.Accent(S) end
 
     -- Font file and outline flags: EllesmereUI's font.
     local function Font()
@@ -203,7 +188,7 @@ function ns.GearQuestKit(S, H, id)
     function Skin.MapTextColor(r, g, b)
         if type(r) ~= "number" or IsSecret(r) then return nil end
         -- "dark" by the brightest channel, so blue and purple item names keep their colour
-        if math.max(r, g or 0, b or 0) < 0.5 then return C.text[1], C.text[2], C.text[3] end
+        if Palette.IsDarkText(r, g, b) then return C.text[1], C.text[2], C.text[3] end
         if Goldish(r, g, b) then
             local ar, ag, ab = Accent()
             return Mix(ar, 1, 0.15), Mix(ag, 1, 0.15), Mix(ab, 1, 0.15)
@@ -482,10 +467,7 @@ function ns.GearQuestKit(S, H, id)
         return default
     end
 
-    local function Host()
-        local e = rawget(_G, "EllesmereUI")
-        return type(e) == "table" and e or nil
-    end
+    local Host = ns.EUI.Host
 
     local function Call(fn, ...)
         if type(fn) ~= "function" then return nil end

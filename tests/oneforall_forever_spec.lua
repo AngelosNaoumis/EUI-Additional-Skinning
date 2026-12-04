@@ -32,7 +32,7 @@ do
         local budget=#frames
         for i=1,budget do if frames[i].OnEvent then frames[i].OnEvent(frames[i],name) end end
     end
-    local chain={'Core\\Catalog.lua','Core\\Core.lua','Engine\\Widgets.lua','Skins\\OneForAll.lua'}
+    local chain={'Core\\Catalog.lua','Engine\\EUI.lua','Engine\\Palette.lua','Core\\Core.lua','Engine\\Widgets.lua','Skins\\OneForAll.lua'}
     local cursor=1
     for line in io.lines('EUIAdditionalSkinning/EUIAdditionalSkinning.toc') do
         if line==chain[cursor] then
@@ -40,7 +40,7 @@ do
             cursor=cursor+1
         end
     end
-    assert(cursor==5,'TOC lost the skin or its required load order')
+    assert(cursor==#chain+1,'TOC lost the skin or its required load order')
     local entry=assert(ns.skinCatalogByID.OneForAll)
     assert(entry.defined and not entry.loaded and #ns.modules==0)
     EllesmereUI={RegisterSkin=function(name,fn)

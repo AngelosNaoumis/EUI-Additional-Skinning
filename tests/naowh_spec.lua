@@ -69,11 +69,18 @@ local function BuildSkinSettings(state, label)
     local popup
     for _, cog in ipairs(state.cogs) do if cog.title == label .. ' Settings' then popup = cog end end
     assert(popup, 'no settings cog for ' .. label)
-    local settings = {}
+    local settings, sections = {}, {}
     for _, section in ipairs(popup.sections or {}) do
-        for _, row in ipairs(section.rows or {}) do if row.label then settings[row.label] = row end end
+        local map = {}
+        for _, row in ipairs(section.rows or {}) do
+            if row.label then
+                settings[row.label] = row
+                map[row.label] = row
+            end
+        end
+        if section.title then sections[section.title] = map end
     end
-    return settings, main, popup
+    return settings, main, popup, sections
 end
 
 -- 1. Load order: visual hooks require the target and the host's granted facade.
@@ -112,14 +119,14 @@ assert(unit == 'player', 'GCD watcher not filtered to the player: ' .. tostring(
 
 -- 2. Saved settings: useFont off leaves Naowh's own font; Naowh loaded before this addon still activates.
 T = dofile('tests/support.lua'); Setup(T)
-EUIAdditionalSkinningDB = {naowh = {useFont = false, edgeSize = 4}}
+EUIAdditionalSkinningDB = {naowh = {useFont = false, borderAlpha = 40}}
 original = Naowh(); NaowhForever = original; border, font = original.Border, original.UIFontPath
 T.loaded.NaowhForever = true
 A = T.Load()
 T.Fire('ADDON_LOADED', T.ADDON)
 DispatchNaowh(T)
 assert(original.Border ~= border and original.UIFontPath == font, 'useFont = false not honoured, or not activated when Naowh loaded first')
-assert(EUIAdditionalSkinningDB.naowh.edgeSize == 4 and EUIAdditionalSkinningDB.naowh.useFont == false, 'saved values changed on load')
+assert(EUIAdditionalSkinningDB.naowh.borderAlpha == 40 and EUIAdditionalSkinningDB.naowh.useFont == false, 'saved values changed on load')
 
 -- A granted facade can also arrive before a load-on-demand target.
 T = dofile('tests/support.lua'); Setup(T)
@@ -168,7 +175,7 @@ assert(original.Border ~= border and A.Naowh.Config:Get().useFont == true and EU
 T = dofile('tests/support.lua'); Setup(T)
 local optionState = CaptureOptions()
 A = T.Load()
-local texts, skinTexts, popup = BuildSkinSettings(optionState, 'Naowh Forever')
+local texts, skinTexts, popup, sections = BuildSkinSettings(optionState, 'Naowh Forever')
 for _, module in ipairs(optionState.pages) do
     assert(module.key ~= 'NaowhForever', 'obsolete standalone Naowh page is still registered')
 end
@@ -185,13 +192,31 @@ for _, key in ipairs(config.FEATURE_KEYS) do
     end
     assert(found, 'no toggle for ' .. key)
 end
-local BORDER_ROWS = {'Enable custom borders', 'Border Source', 'Divider strength', 'Button-border strength',
-    'Border Style', 'Shift X', 'Shift Y', 'Border Color', 'Class Color', 'Show Behind'}
+local BORDER_ROWS = {'Window Border', 'HUD Border', 'Divider strength', 'Button-border strength',
+    'Border Style', 'Shift X', 'Shift Y', 'Border Color', 'Class Colored', 'Behind Frame'}
 for _, text in ipairs(BORDER_ROWS) do
     assert(texts[text], 'border control not in the Naowh cog: ' .. text)
     assert(not skinTexts[text], 'border control leaked onto the main Skins page: ' .. text)
 end
-for _, text in ipairs({'Use EllesmereUI font', 'Naowh window borders', 'Enable All', 'Disable All', 'Reset to Defaults'}) do
+assert(not texts['Enable custom borders'] and not texts['Enable All'] and not texts['Disable All']
+    and not sections['BORDERS'] and not sections['ALL SETTINGS'],
+    'removed Enable custom borders / bulk buttons still present in Naowh cog')
+assert(sections['APPEARANCE'] and sections['APPEARANCE']['Divider strength']
+    and sections['APPEARANCE']['Button-border strength'],
+    'Divider strength and Button-border strength did not move under APPEARANCE')
+local order = {}
+for idx, sec in ipairs(popup.sections or {}) do if sec.title then order[sec.title] = idx end end
+assert(order['APPEARANCE'] and order['WINDOW BORDER'] and order['HUD BORDER']
+    and order['SKINNED COMPONENTS'] and order['RESET']
+    and order['APPEARANCE'] < order['WINDOW BORDER']
+    and order['WINDOW BORDER'] < order['HUD BORDER']
+    and order['HUD BORDER'] < order['SKINNED COMPONENTS']
+    and order['SKINNED COMPONENTS'] < order['RESET'],
+    'Naowh Forever popup section order is not APPEARANCE -> WINDOW BORDER -> HUD BORDER -> SKINNED COMPONENTS -> RESET')
+assert(sections['WINDOW BORDER'] and sections['WINDOW BORDER']['Window Border']
+    and sections['HUD BORDER'] and sections['HUD BORDER']['HUD Border'],
+    'Naowh Forever missing separate Window Border and HUD Border sections')
+for _, text in ipairs({'Use EllesmereUI font', 'Naowh window borders', 'Reset to Defaults'}) do
     assert(texts[text] and not skinTexts[text], 'Naowh control not isolated in its cog: ' .. text)
 end
 assert(popup.title == 'Naowh Forever Settings', 'popup title is wrong: ' .. tostring(popup.title))
@@ -201,17 +226,16 @@ assert(config:Get().borderAlpha == 30, 'slider does not save')
 EUIAdditionalSkinningDB.skins = {NaowhForever = false}
 -- A row without a disabled function is always enabled.
 local function Locked(text) local row = texts[text]; return row.disabled ~= nil and row.disabled() end
-assert(not Locked('Border Source'), 'border style locked with Naowh Forever off')
-assert(not Locked('Enable custom borders') and not Locked('Divider strength'),
+assert(not Locked('Window Border') and not Locked('HUD Border'), 'border style locked with Naowh Forever off')
+assert(not Locked('Use EllesmereUI font') and not Locked('Divider strength'),
     'Naowh settings cannot be prepared while its row is off')
 EUIAdditionalSkinningDB.skins = nil
 
--- 5b. Border Source & Manual border: built from EllesmereUI's own border controls ("blizzardSkin"
--- registry), locked while Border Source is Default or EllesmereUI Windows, kept when switching modes,
--- and drawn when Manual is selected (or inheriting EllesmereUI Windows live changes).
+-- 5b. Window Border & HUD Border overrides: built from EllesmereUI's own border controls ("blizzardSkin"
+-- registry), hidden while not Manual, independent between Window and HUD domains, kept across mode toggles.
 T = dofile('tests/support.lua'); Setup(T)
 OtherNaowhSkinDB = nil
-EUIAdditionalSkinningDB = {naowh = {edgeMode = 'default', edgeSize = 4, edgeR = 0.5}}
+EUIAdditionalSkinningDB = {naowh = {}}
 local E = EllesmereUI
 E.GetBorderTextureDropdown = function() return {solid = 'Solid', pixels = 'Pixels'}, {'solid', 'pixels'} end
 E.BorderPxSliderCfg = function(spec)
@@ -236,36 +260,36 @@ optionState = CaptureOptions()
 A = T.Load()
 T.Fire('ADDON_LOADED', T.ADDON)
 config = A.Naowh.Config
-texts = BuildSkinSettings(optionState, 'Naowh Forever')
+texts, _, _, sections = BuildSkinSettings(optionState, 'Naowh Forever')
+local hudSec, winSec = sections['HUD BORDER'], sections['WINDOW BORDER']
 local MANUAL = {'Border Style', 'Border Size', 'Border Width Offset', 'Border Height Offset', 'Shift X', 'Shift Y',
-    'Border Color', 'Class Color', 'Show Behind'}
+    'Border Color', 'Class Colored', 'Behind Frame'}
 for _, text in ipairs(MANUAL) do
-    assert(texts[text], 'manual option missing: ' .. text)
-    assert(texts[text].disabled() and texts[text].disabledTooltip():find('Switch Border Source to Manual', 1, true),
-        text .. ' editable while Border Source is not Manual')
+    assert(hudSec[text] and hudSec[text].hidden(), 'HUD manual option visible while Default: ' .. text)
+    assert(winSec[text] and winSec[text].hidden(), 'Window manual option visible while Default: ' .. text)
 end
--- Seeded from the old plain edge (4 px, its colour).
-local m = config:Manual()
-assert(m.texture == 'solid' and m.thickness == 'strong' and m.r == 0.5, 'manual border not seeded from the old edge')
--- Switch to Manual: manual controls open; offsets and shifts only for a textured style.
-texts['Border Source'].set('manual')
-assert(config:Get().edgeMode == 'manual' and not texts['Border Style'].disabled(), 'manual controls still locked')
-assert(texts['Shift X'].disabled() and texts['Shift X'].disabledTooltip():find('Textured', 1, true), 'shift open on a solid style')
-texts['Border Style'].set('pixels')
-assert(m.texture == 'pixels' and m.thickness == 'normal' and m.behind == true and m.r == 0.1, 'style pick did not take its defaults')
-assert(not texts['Shift X'].disabled(), 'shift locked on a textured style')
-texts['Border Size'].set(6); texts['Border Width Offset'].set(3); texts['Border Height Offset'].set(-1)
-texts['Shift X'].set(2); texts['Shift Y'].set(0)
-texts['Border Color'].set(0.9, 0.8, 0.7, 0.6); texts['Show Behind'].set(false)
-assert(m.thickness == 'strong' and m.px == '6px' and m.offX == 3 and m.offY == -1 and m.shiftX == 2 and m.shiftY == nil
-    and m.r == 0.9 and m.a == 0.6 and m.behind == false, 'a manual value did not save')
-texts['Class Color'].set(true); assert(m.classColor == true, 'class colour did not save')
-texts['Class Color'].set(false)
--- Default / blizzWin again keeps every manual value; Manual again finds them as left.
-texts['Border Source'].set('default')
-assert(texts['Border Style'].disabled() and m.px == '6px' and m.offX == 3 and m.texture == 'pixels', 'default mode erased the manual border')
-texts['Border Source'].set('manual')
-assert(config:Manual().texture == 'pixels' and config:Manual().r == 0.9, 'manual values lost switching back')
+hudSec['HUD Border'].set('manual')
+assert(A.SkinBorderSetting('NaowhForever', 'hud') == 'manual' and A.SkinBorderSetting('NaowhForever', 'window') == 'default',
+    'switching Naowh HUD Border to Manual altered Window Border')
+assert(not hudSec['Border Style'].hidden() and winSec['Border Style'].hidden(), 'Window manual rows did not stay hidden')
+assert(hudSec['Shift X'].hidden(), 'shift open on a solid style')
+hudSec['Border Style'].set('pixels')
+local hm = A.GetBorderConfig('NaowhForever', 'hud')
+assert(hm.texture == 'pixels' and hm.thickness == 'normal' and hm.behind == true and hm.r == 0.1, 'style pick did not take its defaults')
+assert(not hudSec['Shift X'].hidden(), 'shift locked on a textured style')
+hudSec['Border Size'].set(6); hudSec['Border Width Offset'].set(3); hudSec['Border Height Offset'].set(-1)
+hudSec['Shift X'].set(2); hudSec['Shift Y'].set(0)
+hudSec['Border Color'].set(0.9, 0.8, 0.7, 0.6); hudSec['Behind Frame'].set(false)
+assert(hm.thickness == 'strong' and hm.px == '6px' and hm.offX == 3 and hm.offY == -1 and hm.shiftX == 2 and hm.shiftY == nil
+    and hm.r == 0.9 and hm.a == 0.6 and hm.behind == false, 'a manual value did not save')
+hudSec['Class Colored'].set(true); assert(hm.classColor == true, 'class colour did not save')
+hudSec['Class Colored'].set(false)
+-- Resetting HUD Border clears override; setting Manual again starts cleanly unless kept via Edit.
+hudSec['HUD Border'].set('default')
+assert(A.SkinBorderSetting('NaowhForever', 'hud') == 'default' and hudSec['Border Style'].hidden(),
+    'HUD Border Default did not clear override')
+hudSec['HUD Border'].set('manual')
+assert(A.SkinBorderSetting('NaowhForever', 'hud') == 'manual', 'switching back to Manual failed')
 
 -- The renderer draws the manual border or inherits EllesmereUI Windows; Show Behind keeps the element's level.
 local function Render(db)
@@ -310,7 +334,8 @@ local function Render(db)
     assert(styled[item] == initial, 'window border style applied in combat')
     T.combat = false
     T.Fire('PLAYER_REGEN_ENABLED')
-    if (db.naowh.edgeMode or 'default') ~= 'manual' and db.naowh.edgeMode ~= 'solid' then
+    local hud = db.borders and db.borders.hudSkins and db.borders.hudSkins.NaowhForever
+    if not (hud and hud.mode == 'manual') then
         assert(styled[item].r == 0.7 and styled[item].texture == 'win-tex',
             'EllesmereUI Windows border change did not repaint an existing border')
         EllesmereUIDB.blizzWinBorderThickness = 'thin'
@@ -322,16 +347,16 @@ local function Render(db)
     end
     return initial, level, LoadedA
 end
-local manual = {naowh = {edgeMode = 'manual', manual = {texture = 'pixels', thickness = 'strong', px = '6px', r = 0.9, g = 0.8,
-    b = 0.7, a = 0.6, offX = 3, offY = -1, shiftX = 2, behind = false}}}
+local manual = {borders = {hudSkins = {NaowhForever = {mode = 'manual', texture = 'pixels', thickness = 'strong', px = '6px',
+    r = 0.9, g = 0.8, b = 0.7, a = 0.6, offX = 3, offY = -1, shiftX = 2, behind = false}}}}
 local drawn, level = Render(manual)
 assert(drawn and drawn.texture == 'pixels' and drawn.size == 4 and drawn.px == 6 and drawn.r == 0.9 and drawn.a == 0.6
     and drawn.offX == 3 and drawn.offY == -1 and drawn.shiftX == 2 and drawn.sizeKey == 'strong', 'manual border not drawn as set')
 assert(level == 10, 'border not raised above the element by default')
-manual.naowh.manual.behind = true
+manual.borders.hudSkins.NaowhForever.behind = true
 drawn, level = Render(manual)
 assert(level ~= 10, 'Show Behind still raised the border above the content')
-drawn = Render({naowh = {edgeMode = 'default', manual = manual.naowh.manual}})
+drawn = Render({})
 assert(drawn and drawn.texture == 'win-tex' and drawn.size == 3, 'default mode does not inherit EllesmereUI Windows border')
 
 -- 6. In-game issues A-D (Phase 3), on mirrors of the real frames.
@@ -894,7 +919,7 @@ local function BagCase(db, combat)
     _G.EUI_MainBagFrame, _G.EUI_ReagentBagFrame, _G.EUI_BankFrame = nil, nil, nil
 end
 BagCase(nil, false)
-BagCase({skins = {NaowhForever = false}, euiWindows = false}, true)
+BagCase({skins = {NaowhForever = false}}, true)
 BagCase({euiBags = false}, false)
 BagCase({disabled = true}, false)
 
@@ -927,34 +952,53 @@ assert(EUIAdditionalSkinningDB.euiBags == false and not bags.getValue(), 'Ellesm
 -- border at that size step.
 T = dofile('tests/support.lua'); Setup(T)
 OtherNaowhSkinDB = nil
-EUIAdditionalSkinningDB = {naowh = {manual = {texture = 'pixels', thickness = 'thin', r = 0.5, g = 0.5, b = 0.5}}}
+EUIAdditionalSkinningDB = {}
 A = T.Load()
 T.Fire('ADDON_LOADED', T.ADDON)
 T.Fire('PLAYER_LOGIN')
 local function Chat(command)
     T.chat = {}; SlashCmdList.EASNF(command); return table.concat(T.chat, '\n')
 end
-assert(Chat(''):find('border default (EllesmereUI Windows)', 1, true), 'status does not name the inherited border source')
+assert(Chat(''):find('window border default (EllesmereUI Windows)', 1, true)
+    and Chat(''):find('HUD border default (EllesmereUI Windows)', 1, true),
+    'status does not name the inherited window and HUD border sources')
 local reply = Chat('edge 2')
-local manual = A.Naowh.Config:Manual()
-assert(reply:find('Solid manual border, size normal.', 1, true) and manual.texture == 'solid' and manual.thickness == 'normal'
-    and manual.r == 0.5 and A.Naowh.Config:Get().edgeMode == 'manual', '/easnf edge did not set the manual border: ' .. reply)
-assert(Chat(''):find('border manual (solid, normal)', 1, true), 'status does not name the manual border')
-assert(Chat(''):find('/easnf edge default | windows', 1, true) and not Chat(''):find('nfeui', 1, true), 'help names an old command')
-local winReply = Chat('edge windows')
-assert(winReply:find('EllesmereUI Windows', 1, true) and A.Naowh.Config:Get().edgeMode == 'blizzWin', '/easnf edge windows failed')
+assert(reply:find('Borders set to solid (normal).', 1, true)
+    and A.SkinBorderSetting('NaowhForever', 'window') == 'manual'
+    and A.SkinBorderSetting('NaowhForever', 'hud') == 'manual'
+    and A.GetBorderConfig('NaowhForever', 'hud').texture == 'solid',
+    '/easnf edge did not set the manual border: ' .. reply)
+assert(Chat(''):find('window border manual (solid, normal)', 1, true)
+    and Chat(''):find('HUD border manual (solid, normal)', 1, true),
+    'status does not name the manual borders')
+assert(Chat(''):find('/easnf edge [window|hud] default | windows | off', 1, true) and not Chat(''):find('nfeui', 1, true),
+    'help names an old command')
+local offReply = Chat('edge hud off')
+assert(offReply:find('turned off', 1, true)
+    and A.SkinBorderSetting('NaowhForever', 'hud') == 'off'
+    and A.SkinBorderSetting('NaowhForever', 'window') == 'manual',
+    '/easnf edge hud off leaked or failed')
+local winReply = Chat('edge hud windows')
+assert(winReply:find('EllesmereUI Windows', 1, true)
+    and A.SkinBorderSetting('NaowhForever', 'hud') == 'blizzWin'
+    and A.SkinBorderSetting('NaowhForever', 'window') == 'manual',
+    '/easnf edge hud windows leaked to window border')
 local defReply = Chat('edge default')
-assert(defReply:find('Default border source', 1, true) and A.Naowh.Config:Get().edgeMode == 'default', '/easnf edge default failed')
+assert(defReply:find('inherit their global default', 1, true)
+    and A.SkinBorderSetting('NaowhForever', 'window') == 'default'
+    and A.SkinBorderSetting('NaowhForever', 'hud') == 'default',
+    '/easnf edge default failed')
 
--- The Naowh page's bulk actions touch Naowh's settings only: Enable/Disable All switch its features
--- and keep the manual border; Reset to Defaults resets all of Naowh's settings, the manual border
--- included. None of them changes the EllesmereUI border toggles, Debug Mode or the skin switches.
+-- Reset to Defaults clears Naowh's settings and manual borders without touching EllesmereUI
+-- border toggles, Debug Mode, or other skins' switches.
 T = dofile('tests/support.lua'); Setup(T)
 OtherNaowhSkinDB = nil
-local MANUAL_SET = {texture = 'pixels', thickness = 'heavy', px = '6px', r = 0.2, g = 0.3, b = 0.4, a = 0.5,
-    classColor = false, offX = 2, behind = true}
-EUIAdditionalSkinningDB = {debug = true, euiWindows = false, euiBags = false, skins = {Altoholic = false},
-    naowh = {edgeMode = 'manual', borderAlpha = 40, manual = MANUAL_SET}}
+local function ManualSet()
+    return {mode = 'manual', texture = 'pixels', thickness = 'heavy', px = '6px', r = 0.2, g = 0.3, b = 0.4, a = 0.5,
+        classColor = false, offX = 2, behind = true}
+end
+EUIAdditionalSkinningDB = {debug = true, euiBags = false, skins = {Altoholic = false},
+    naowh = {borderAlpha = 40}, borders = {skins = {NaowhForever = ManualSet()}, hudSkins = {NaowhForever = ManualSet()}}}
 optionState = CaptureOptions()
 local resetConfirm
 EllesmereUI.ShowConfirmPopup = function(_, spec) resetConfirm = spec end
@@ -963,25 +1007,71 @@ T.Fire('ADDON_LOADED', T.ADDON)
 local buttons = BuildSkinSettings(optionState, 'Naowh Forever')
 local function Unrelated()
     local db = EUIAdditionalSkinningDB
-    return db.debug == true and db.euiWindows == false and db.euiBags == false and db.skins.Altoholic == false
+    return db.debug == true and db.euiBags == false and db.skins.Altoholic == false
 end
-local function ManualKept()
-    local m = A.Naowh.Config:Manual()
-    return m.texture == 'pixels' and m.thickness == 'heavy' and m.px == '6px' and m.a == 0.5 and m.offX == 2 and m.behind == true
-end
-buttons['Disable All'].action()
 local cfg = A.Naowh.Config:Get()
-for _, key in ipairs(A.Naowh.Config.FEATURE_KEYS) do assert(cfg[key] == false, 'Disable All left ' .. key .. ' on') end
-assert(ManualKept() and cfg.edgeMode == 'manual' and Unrelated(), 'Disable All changed the manual border or another setting')
-buttons['Enable All'].action()
-for _, key in ipairs(A.Naowh.Config.FEATURE_KEYS) do assert(cfg[key] == true, 'Enable All left ' .. key .. ' off') end
-assert(ManualKept() and cfg.edgeMode == 'manual' and cfg.borderAlpha == 40 and Unrelated(), 'Enable All changed the manual border or another setting')
+assert(not buttons['Enable All'] and not buttons['Disable All'], 'removed bulk buttons still shown')
+assert(A.SkinBorderSetting('NaowhForever', 'window') == 'manual' and A.SkinBorderSetting('NaowhForever', 'hud') == 'manual',
+    'saved Naowh border overrides not read')
 buttons['Reset to Defaults'].action()
 assert(resetConfirm and resetConfirm.onConfirm, 'Reset to Defaults did not ask for confirmation')
 resetConfirm.onConfirm()
-local m = A.Naowh.Config:Manual()
-assert(cfg.edgeMode == 'default' and cfg.borderAlpha == A.Naowh.Config.DEFAULTS.borderAlpha and m.texture == 'solid'
-    and m.px == false and m.offX == nil and m.behind == false, 'Reset to Defaults kept a Naowh setting or the manual border')
+assert(A.SkinBorderSetting('NaowhForever', 'window') == 'default' and A.SkinBorderSetting('NaowhForever', 'hud') == 'default'
+    and cfg.borderAlpha == A.Naowh.Config.DEFAULTS.borderAlpha and A.GetBorderConfig('NaowhForever', 'hud').texture ~= 'pixels',
+    'Reset to Defaults kept a Naowh setting or the manual border')
 assert(Unrelated(), 'Reset to Defaults changed the EllesmereUI borders, Debug Mode or a skin switch')
+
+-- Segmented Parts.Tabs switch outside a Naowh window (e.g., Character Panel Beast / All Stats):
+-- gets ONE shared outer window border and a vertical seam divider below it instead of per-button borders.
+do
+    T = dofile('tests/support.lua'); Setup(T)
+    OtherNaowhSkinDB = nil
+    EUIAdditionalSkinningDB = nil
+    local styledTargets, divTargets = {}, {}
+    EllesmereUI.ApplyBorderStyle = function(target) styledTargets[target] = true end
+    local naowh = Naowh()
+    function naowh.Border(frame)
+        local edge = T.Frame('Frame', frame); edge.shown = true
+        return {_frame = edge, SetColor = function() end}
+    end
+    naowh.Shared.Parts = {
+        Backdrop = function(frame) return setmetatable({frame = frame, gradient = T.Texture(frame)}, {__index = {Paint = function() end}}) end,
+        HudBackdrop = function(frame) return {frame = frame, border = naowh.Border(frame)} end,
+        Tabs = function(parent)
+            local bar = T.Frame('Frame', parent)
+            bar.width, bar.height = 180, 26
+            local b1, b2 = T.Frame('Button', bar), T.Frame('Button', bar)
+            b1.width, b1.height = 90, 26; b2.width, b2.height = 90, 26
+            b1.border = naowh.Border(b1); b2.border = naowh.Border(b2)
+            bar.border = naowh.Border(bar)
+            bar.buttons = {b1, b2}
+            return bar
+        end,
+        PaintTabs = function() end,
+    }
+    NaowhForever = naowh
+    local LoadedA = T.Load()
+    T.Fire('ADDON_LOADED', T.ADDON)
+    T.loaded.NaowhForever = true
+    T.Fire('ADDON_LOADED', 'NaowhForever')
+    DispatchNaowh(T)
+    T.Fire('PLAYER_LOGIN'); T.Flush()
+    local origDiv = LoadedA.ApplyConfiguredDividerV
+    LoadedA.ApplyConfiguredDividerV = function(f, ...) divTargets[f] = true; return origDiv(f, ...) end
+    local charHost = T.Frame('Frame', UIParent)
+    local switchBar = naowh.Shared.Parts.Tabs(charHost)
+    T.Flush()
+    local b1, b2 = switchBar.buttons[1], switchBar.buttons[2]
+    assert(not styledTargets[b1] and not styledTargets[b2] and not styledTargets[switchBar],
+        'segmented switch buttons received individual borders instead of a shared outer hull')
+    assert(b1.border._frame.alpha == 0 and b2.border._frame.alpha == 0 and switchBar.border._frame.alpha == 0,
+        'segmented switch native borders stayed opaque')
+    local hostStyled, sepDivided = 0, 0
+    for _, child in ipairs(switchBar.children) do
+        if styledTargets[child] then hostStyled = hostStyled + 1 end
+        if divTargets[child] then sepDivided = sepDivided + 1 end
+    end
+    assert(hostStyled == 1 and sepDivided == 1, 'expected one outer border host and one vertical divider, got ' .. hostStyled .. ' / ' .. sepDivided)
+end
 
 print('PASS: Naowh load order, factory wrappers, saved settings, unified cog, manual borders, HUD/window cases, EUI borders, commands and scoped bulk actions')

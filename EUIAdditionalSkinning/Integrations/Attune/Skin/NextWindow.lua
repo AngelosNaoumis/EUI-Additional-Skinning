@@ -7,10 +7,36 @@ local Paint, Bind, Box = Theme.Paint, Theme.Bind, Theme.Box
 
 local OWN = {}
 local ours
+local borderWatched = false
 local BAR_H = 20
 local ROW_SIZE = 12
 local TITLE_SIZE = 13
 local HIGHLIGHT = 0.18
+
+local function HudBorderOff()
+    return root.ResolvedBorderMode and root.ResolvedBorderMode("Attune", "hud") == "off"
+end
+
+local function HasHudBorder()
+    return root.HasConfiguredBorder and root.HasConfiguredBorder("Attune", "hud")
+end
+
+local function SyncHudBorder(frame)
+    if not ours then return end
+    if HasHudBorder() and root.ApplyConfiguredBorder then
+        if not ours.borderHost then
+            local host = root.CreateLayerHost and root.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
+            if host.SetAllPoints then host:SetAllPoints(frame) end
+            if host.EnableMouse then host:EnableMouse(false) end
+            if host.SetFrameLevel then host:SetFrameLevel((frame:GetFrameLevel() or 1) + 6) end
+            ours.borderHost = Skin.Mine(host)
+        end
+        if ours.borderHost.Show then ours.borderHost:Show() end
+        root.ApplyConfiguredBorder(ours.borderHost, "Attune", "hud")
+    elseif ours.borderHost and ours.borderHost.Hide then
+        ours.borderHost:Hide()
+    end
+end
 
 local function Text(fs, size, colorKey)
     if type(fs) ~= "table" or not Skin.Once(fs, "next-text") then return end
@@ -50,7 +76,10 @@ local function Build(frame)
     o.back = Skin.Mine(CreateFrame("Frame", nil, frame))
     o.back:SetAllPoints(frame)
     o.back:SetFrameLevel(level)
-    Bind(o.back, function(self, T) Box(self, T, "bg", "border") end)
+    Bind(o.back, function(self, T)
+        local edgeKey = (not HasHudBorder() and not HudBorderOff() and not root.HasConfiguredBorder) and "border" or nil
+        Box(self, T, "bg", edgeKey)
+    end)
 
     o.bar = Skin.Mine(CreateFrame("Frame", nil, frame))
     o.bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
@@ -74,6 +103,19 @@ local function Style()
     local o = Build(p.frame)
     o.back:Show()
     o.bar:SetShown(not p.frame.minimized)
+    SyncHudBorder(p.frame)
+    if not borderWatched and root.OnBorderStyleChanged then
+        borderWatched = true
+        root.OnBorderStyleChanged(function(targetId, _, kind)
+            if (not targetId or targetId == "Attune") and (not kind or kind == "hud") then
+                local parts = A.NextParts()
+                if parts and parts.frame and ours and ns.Modules.IsActive("nextWindow") then
+                    Theme.Refresh(ours.back)
+                    SyncHudBorder(parts.frame)
+                end
+            end
+        end)
+    end
     Text(p.title and p.title.text, TITLE_SIZE, "header")
     Text(p.empty, ROW_SIZE, "textDim")
     Glyph(p.close, "close", "next-close", "danger")
@@ -92,6 +134,7 @@ ns.Modules.Register("nextWindow", {
     Disable = function()
         Skin.Undo(OWN)
         if ours then
+            if ours.borderHost and ours.borderHost.Hide then ours.borderHost:Hide() end
             ours.back:Hide()
             ours.bar:Hide()
         end

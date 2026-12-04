@@ -20,7 +20,7 @@ end
 -- Records each row's configs, as EUI's widget factory would build them.
 local rows, cogs = {}, {}
 local function Record(_, _, _, left, right)
-    local row = {_leftRegion = {}}
+    local row = {_leftRegion = {}, _rightRegion = {}}
     rows[#rows + 1] = {left, right, frame = row}
     return row, 40
 end
@@ -54,15 +54,23 @@ local byText = {}
 for _, row in ipairs(rows) do
     for _, cfg in ipairs(row) do if type(cfg) == 'table' and cfg.text then byText[cfg.text] = cfg end end
 end
-local function CogRows(id)
+local function CogRows(id, sectionTitle)
     local wanted = ns.skinCatalogByID[id].label .. ' Settings'
-    local result, found = {}, nil
+    local result, sections, found = {}, {}, nil
     for _, cog in ipairs(cogs) do if cog.title == wanted then found = cog end end
     assert(found, 'no three-dot settings popup for ' .. id)
     for _, section in ipairs(found.sections or {}) do
-        for _, row in ipairs(section.rows or {}) do if row.label then result[row.label] = row end end
+        local map = {}
+        for _, row in ipairs(section.rows or {}) do
+            if row.label then
+                map[row.label] = row
+                if not sectionTitle then result[row.label] = row end
+            end
+        end
+        if section.title then sections[section.title] = map end
     end
-    return result, found
+    if sectionTitle then return sections[sectionTitle], found, sections end
+    return result, found, sections
 end
 local master, skin = byText['Enable Skinning'], byText['Auctionator']
 assert(master and skin, 'master and Auctionator toggles built')
@@ -82,25 +90,35 @@ assert(EUIAdditionalSkinningDB.debug == nil and not ns.profiling and #popups == 
 -- engine's dark button edge frame are hidden (its alpha left alone).
 -- The dropdown switches live, both ways, without a reload.
 local styleRow = assert(byText['Default button style'], 'no Default button style setting on the Skins page')
-local borderDefaultRow = assert(byText['Default border source'], 'no Default border source setting on the Skins page')
-local hudBorderRow = assert(byText['HUD Borders'], 'no HUD Borders setting on the Skins page')
--- HUD Borders sits under General, on its own row with its cog; Border EllesmereUI bags stays under EllesmereUI.
-local section, hudSection, bagSection = nil, nil, nil
+local borderDefaultRow = assert(byText['Default Window Border'], 'no Default Window Border setting on the Skins page')
+local hudBorderRow = assert(byText['Default HUD Border'], 'no Default HUD Border setting on the Skins page')
+-- Default Window Border (left cog) and Default HUD Border (right cog) sit under General; Border EllesmereUI bags stays under EllesmereUI.
+local section, borderSection, bagSection = nil, nil, nil
 for _, row in ipairs(rows) do
     if row.header then section = row.header end
-    if row[1] == hudBorderRow then
-        hudSection = section
-        assert(row[2] == nil and row.frame._leftRegion.cog and row.frame._leftRegion.cog.title == 'HUD Borders',
-            'HUD Borders not on its own row with its cog')
+    if row[1] == borderDefaultRow then
+        borderSection = section
+        assert(row[2] == hudBorderRow
+            and row.frame._leftRegion.cog and row.frame._leftRegion.cog.title == 'Default Window Border Settings'
+            and row.frame._rightRegion.cog and row.frame._rightRegion.cog.title == 'Default HUD Border Settings',
+            'Default Window/HUD Borders do not have independent cogs under General')
     end
     if row[1] and row[1].text == 'Border EllesmereUI bags' then bagSection = section end
 end
-assert(hudSection == 'GENERAL' and bagSection == 'ELLESMEREUI', 'HUD Borders not under General, or the bag border moved')
-assert(not byText['HUD borders follow Action Bar 1'], 'obsolete HUD borders follow Action Bar 1 setting still shown')
+assert(borderSection == 'GENERAL' and bagSection == 'ELLESMEREUI', 'Default borders not under General, or bag border moved')
+assert(not byText['HUD borders follow Action Bar 1'] and not byText['Default border source'] and not byText['HUD Borders'],
+    'legacy border setting name still shown')
 assert(borderDefaultRow.getValue() == 'blizzWin' and hudBorderRow.getValue() == 'blizzWin',
     'border defaults are not EllesmereUI Windows')
 assert(not borderDefaultRow.values.actionbars and not hudBorderRow.values.actionbars,
     'Action Bar 1 border option was not removed')
+assert(borderDefaultRow.values.off == 'Off' and hudBorderRow.values.off == 'Off',
+    'global Window or HUD border dropdown missing Off option')
+hudBorderRow.setValue('off')
+assert(ns.HudBorderMode() == 'off' and ns.BorderMode() == 'blizzWin', 'Default HUD Border Off modified Default Window Border')
+hudBorderRow.setValue('manual')
+assert(ns.HudBorderMode() == 'manual' and ns.BorderMode() == 'blizzWin', 'Default HUD Border modified Default Window Border')
+hudBorderRow.setValue('blizzWin')
 assert(not byText['Default Button Font Size'] and not byText['Disable Button Text Wrapping'],
     'removed font settings still on the Skins page')
 assert(styleRow.getValue() == 'window', 'Button style not EllesmereUI windows by default')
@@ -163,23 +181,46 @@ for _, entry in ipairs(ns.skinCatalog) do
     assert(mainRow and mainRow[2] == nil and mainRow.frame._leftRegion.cog,
         entry.label .. ' main row contains inline settings or has no cog')
 end
--- One cog per skin, plus HUD Borders' (the mock rows have no right region, so the border default's is not built).
-assert(#cogs == #ns.skinCatalog + 1, 'a skin created no cog or duplicate cogs')
+-- One cog per skin, plus Default Window Border Settings and Default HUD Border Settings.
+assert(#cogs == #ns.skinCatalog + 2, 'a skin or global border created missing or duplicate cogs')
+-- EllesmereUI's hidden search pre-build gets the rows but no cogs (no side effects).
+local cogCount, rowCount = #cogs, #rows
+EllesmereUI.IsSearchPrebuild = function() return true end
+page.buildPage('Skins', {}, -10)
+EllesmereUI.IsSearchPrebuild = nil
+assert(#cogs == cogCount and #rows > rowCount, 'cogs built during the search pre-build')
 -- Per button-bearing frame skin: "Default" until set; a skin's own choice wins over the default,
--- live; "Default" again clears it. Every skin exposes Border Source set to Default initially.
+-- live; "Default" again clears it. Every skin exposes only its applicable Window Border and/or
+-- HUD Border sections (set to Default initially); Whisper Messenger exposes neither.
 for _, entry in ipairs(ns.skinCatalog) do
-    local popup = CogRows(entry.id)
+    local popup, _, sections = CogRows(entry.id)
     local row = popup['Button Style']
     if entry.buttons and not entry.integration then
         assert(row and row.get() == 'default', entry.label .. ' has no popup button style set to Default')
     else assert(not row, entry.label .. ' exposes a meaningless button style') end
-    local borderSource = popup['Border Source']
-    assert(borderSource and borderSource.get() == 'default', entry.label .. ' has no Border Source set to Default')
-    assert(not borderSource.values.actionbars, entry.label .. ' still offers Action Bar 1 border source')
+    local winSec, hudSec = sections['WINDOW BORDER'], sections['HUD BORDER']
+    if entry.noBorders then
+        assert(not winSec and not hudSec and not popup['Border Style'], entry.label .. ' draws no border but offers border settings')
+    else
+        if entry.windowBorder then
+            local wr = winSec and winSec['Window Border']
+            assert(wr and wr.get() == 'default' and wr.values.off == 'Off' and not wr.values.actionbars, entry.label .. ' missing Window Border or Off option')
+        else
+            assert(not winSec, entry.label .. ' exposes Window Border without window elements')
+        end
+        if entry.hudBorder then
+            local hr = hudSec and hudSec['HUD Border']
+            assert(hr and hr.get() == 'default' and hr.values.off == 'Off' and not hr.values.actionbars, entry.label .. ' missing HUD Border or Off option')
+        else
+            assert(not hudSec, entry.label .. ' exposes HUD Border without HUD elements')
+        end
+    end
 end
-local sackPopup = CogRows('BugSack')
-local sackRow = sackPopup['Button Style']
-local sackBorderRow = sackPopup['Border Source']
+assert(ns.skinCatalogByID.WhisperMessenger.noBorders, 'Whisper Messenger lost its noBorders flag')
+local sackPopup = CogRows('BugSack', 'WINDOW BORDER')
+local sackAppearance = CogRows('BugSack', 'APPEARANCE')
+local sackRow = sackAppearance['Button Style']
+local sackBorderRow = sackPopup['Window Border']
 assert(not sackRow.disabled and not sackBorderRow.disabled, 'popup settings are locked while the target is absent')
 local sack = T.Frame('Button', T.Frame('Frame')); ffd[sack] = {bg = T.Texture(sack, 'BACKGROUND')}
 ns.StyledFacade(T.S, 'BugSack').Button(sack)
@@ -194,7 +235,7 @@ assert(not sackInset.shown, 'the default overrode a skin\'s own choice')
 sackRow.set('default'); T.Flush()
 assert(EUIAdditionalSkinningDB.buttonStyles == nil and sackInset.shown, '"Default" did not hand the skin back to the default')
 sackBorderRow.set('manual'); T.Flush()
-assert(ns.SkinBorderSetting('BugSack') == 'manual' and ns.ResolvedBorderMode('BugSack') == 'manual', 'per-skin border override failed')
+assert(ns.SkinBorderSetting('BugSack', 'window') == 'manual' and ns.ResolvedBorderMode('BugSack', 'window') == 'manual', 'per-skin window border override failed')
 -- The manual rows (shared with Naowh Forever) keep this page's labels, show only with Manual
 -- (shifts only for a textured style), fall back to a Thickness dropdown and save per skin.
 for _, label in ipairs({'Border Style', 'Thickness', 'Shift X', 'Shift Y', 'Border Color', 'Class Colored', 'Behind Frame'}) do
@@ -202,7 +243,7 @@ for _, label in ipairs({'Border Style', 'Thickness', 'Shift X', 'Shift Y', 'Bord
         'manual row missing or wrongly shown: ' .. label)
 end
 sackPopup['Thickness'].set('heavy'); sackPopup['Behind Frame'].set(true); sackPopup['Class Colored'].set(true)
-local sackCfg = ns.GetBorderConfig('BugSack')
+local sackCfg = ns.GetBorderConfig('BugSack', 'window')
 assert(sackCfg.thickness == 'heavy' and sackCfg.behind == true and sackCfg.classColor == true, 'a manual value did not save')
 sackPopup['Border Color'].set(0.2, 0.3, 0.4, 0.5)
 assert(sackCfg.r == 0.2 and sackCfg.a == 0.5 and sackCfg.classColor == false, 'colour did not save or kept class colour')
@@ -211,7 +252,13 @@ assert(sackCfg.texture == 'pixels' and sackCfg.px == false and not sackPopup['Sh
 sackPopup['Shift X'].set(3)
 assert(sackCfg.shiftX == 3 and sackPopup['Shift X'].get() == 3, 'shift did not save')
 sackBorderRow.set('default'); T.Flush()
-assert(ns.SkinBorderSetting('BugSack') == 'default' and ns.ResolvedBorderMode('BugSack') == 'blizzWin', 'Border Source Default failed')
+assert(ns.SkinBorderSetting('BugSack', 'window') == 'default' and ns.ResolvedBorderMode('BugSack', 'window') == 'blizzWin', 'Window Border Default failed')
+local attuneWin, _, attuneSections = CogRows('Attune', 'WINDOW BORDER')
+local attuneHud = attuneSections['HUD BORDER']
+attuneWin['Window Border'].set('blizzWin'); attuneHud['HUD Border'].set('manual'); T.Flush()
+assert(ns.SkinBorderSetting('Attune', 'window') == 'blizzWin' and ns.SkinBorderSetting('Attune', 'hud') == 'manual',
+    'dual-domain Attune Window/HUD border settings interfered')
+attuneWin['Window Border'].set('default'); attuneHud['HUD Border'].set('default'); T.Flush()
 EllesmereUI._applyBlizzardConfiguredBorder = nil
 local plain = T.Frame('Button', T.Frame('Frame')); ffd[plain] = {bg = T.Texture(plain, 'BACKGROUND')}
 facade.Button(plain)
@@ -260,8 +307,9 @@ master.setValue(false); T.Flush()
 assert(EUIAdditionalSkinningDB.disabled and not ns.IsEnabled() and skin.disabled() and #popups == 4, 'master off')
 master.setValue(true); T.Flush()
 assert(not EUIAdditionalSkinningDB.disabled and ns.IsEnabled() and not skin.disabled() and #popups == 5, 'master on')
--- Six switch changes, two border-mode changes and one border style pick above (they show or hide rows).
-assert(refreshes == 9, 'page refreshed after each change')
+-- Six switch changes, three Default HUD Border changes, two BugSack and four Attune border-mode
+-- changes and one border style pick above (they show or hide rows).
+assert(refreshes == 16, 'page refreshed after each change')
 
 -- Another skinning addon being loaded locks nothing (no old-addon guard).
 T.loaded.OtherSkins = true

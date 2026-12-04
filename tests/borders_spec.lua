@@ -78,24 +78,97 @@ ns.RefreshConfiguredBorders()
 assert(applied[first] == 4 and #seam.regions == 1 and divider:IsVisible(), 'restoring a style lost its existing layers')
 
 assert(ns.BorderMode() == 'blizzWin' and ns.HudBorderMode() == 'blizzWin'
-    and ns.ResolvedBorderMode('DeadlyBossMods') == 'blizzWin'
-    and ns.ResolvedBorderMode('NaowhForever') == 'blizzWin',
-    'default border mode did not resolve to EllesmereUI Windows')
-EUIAdditionalSkinningDB.borders = {mode = 'actionbars'}
-assert(ns.BorderMode() == 'blizzWin' and ns.ResolvedBorderMode('OneForAll') == 'blizzWin',
-    'legacy actionbars mode did not resolve to EllesmereUI Windows')
-ns.SetSkinBorderMode(nil, 'manual')
-assert(ns.BorderMode() == 'manual' and ns.HudBorderMode() == 'manual'
-    and ns.ResolvedBorderMode('OneForAll') == 'manual',
-    'global manual mode did not propagate to inheriting skins')
-ns.SetSkinBorderMode('OneForAll', 'blizzWin')
-assert(ns.SkinBorderSetting('OneForAll') == 'blizzWin' and ns.ResolvedBorderMode('OneForAll') == 'blizzWin'
-    and ns.ResolvedBorderMode('BugSack') == 'manual',
-    'per-skin override did not isolate from global default')
-ns.ResetSkinBorderConfig('OneForAll')
-assert(ns.SkinBorderSetting('OneForAll') == 'default' and ns.ResolvedBorderMode('OneForAll') == 'manual',
-    'resetting per-skin border did not return to global default inheritance')
-ns.SetSkinBorderMode(nil, 'blizzWin')
+    and ns.ResolvedBorderMode('DeadlyBossMods', 'hud') == 'blizzWin'
+    and ns.ResolvedBorderMode('NaowhForever', 'window') == 'blizzWin'
+    and ns.ResolvedBorderMode('NaowhForever', 'hud') == 'blizzWin',
+    'default window and HUD border modes did not resolve to EllesmereUI Windows')
+EUIAdditionalSkinningDB.borders = {mode = 'unknown'}
+assert(ns.BorderMode() == 'blizzWin' and ns.ResolvedBorderMode('OneForAll', 'window') == 'blizzWin',
+    'an unknown mode did not fall back to EllesmereUI Windows')
+
+-- Global Default Window Border and Default HUD Border operate completely independently.
+ns.SetSkinBorderMode(nil, 'manual', 'window')
+assert(ns.BorderMode() == 'manual' and ns.HudBorderMode() == 'blizzWin',
+    'changing Default Window Border spilled into Default HUD Border')
+assert(ns.ResolvedBorderMode('OneForAll', 'window') == 'manual'
+    and ns.ResolvedBorderMode('OneForAll', 'hud') == 'blizzWin'
+    and ns.ResolvedBorderMode('DeadlyBossMods', 'hud') == 'blizzWin'
+    and ns.ResolvedBorderMode('AnglersFieldGuide', 'window') == 'manual'
+    and ns.ResolvedBorderMode('AnglersFieldGuide', 'hud') == 'blizzWin',
+    'global Window Border changed HUD border resolution')
+
+ns.SetSkinBorderMode('hud', 'manual', 'hud')
+assert(ns.HudBorderMode() == 'manual' and ns.ResolvedBorderMode('DeadlyBossMods') == 'manual'
+    and ns.ResolvedBorderMode('Attune', 'hud') == 'manual',
+    'global Default HUD Border did not apply to HUD elements')
+
+ns.SetSkinBorderMode(nil, 'blizzWin', 'window')
+assert(ns.BorderMode() == 'blizzWin' and ns.HudBorderMode() == 'manual'
+    and ns.ResolvedBorderMode('BugSack', 'window') == 'blizzWin'
+    and ns.ResolvedBorderMode('Attune', 'window') == 'blizzWin'
+    and ns.ResolvedBorderMode('Attune', 'hud') == 'manual',
+    'resetting global Window Border altered global HUD Border')
+
+-- Per-skin overrides work independently per domain and reset cleanly back to Default.
+ns.SetSkinBorderMode('Attune', 'manual', 'window')
+ns.SetSkinBorderMode('Attune', 'blizzWin', 'hud')
+assert(ns.SkinBorderSetting('Attune', 'window') == 'manual'
+    and ns.ResolvedBorderMode('Attune', 'window') == 'manual'
+    and ns.SkinBorderSetting('Attune', 'hud') == 'blizzWin'
+    and ns.ResolvedBorderMode('Attune', 'hud') == 'blizzWin'
+    and ns.ResolvedBorderMode('BugSack', 'window') == 'blizzWin'
+    and ns.ResolvedBorderMode('DeadlyBossMods', 'hud') == 'manual',
+    'per-skin Window vs HUD override leaked across domains or skins')
+
+ns.ResetSkinBorderConfig('Attune', 'hud')
+assert(ns.SkinBorderSetting('Attune', 'hud') == 'default'
+    and ns.ResolvedBorderMode('Attune', 'hud') == 'manual'
+    and ns.SkinBorderSetting('Attune', 'window') == 'manual',
+    'resetting HUD override did not restore HUD default or altered Window override')
+ns.ResetSkinBorderConfig('Attune', 'window')
+ns.ResetSkinBorderConfig('hud', 'hud')
+assert(ns.HudBorderMode() == 'blizzWin' and ns.BorderMode() == 'blizzWin')
+
+-- Off mode disables borders cleanly per domain or per skin without affecting other domains.
+ns.SetConfiguredBorderStyleProvider(nil) -- the fixed test style from the top would override every mode
+ns.SetSkinBorderMode(nil, 'off', 'window')
+assert(ns.BorderMode() == 'off' and ns.ResolvedBorderMode('BugSack', 'window') == 'off'
+    and not ns.HasConfiguredBorder('BugSack', 'window')
+    and ns.ResolvedBorderMode('DeadlyBossMods', 'hud') == 'blizzWin'
+    and ns.HasConfiguredBorder('DeadlyBossMods', 'hud'),
+    'global Window Off mode suppressed HUD borders or drew a Window border')
+ns.SetSkinBorderMode('hud', 'off', 'hud')
+assert(ns.HudBorderMode() == 'off' and not ns.HasConfiguredBorder('DeadlyBossMods', 'hud'),
+    'global HUD Off mode did not turn HUD borders off')
+ns.SetSkinBorderMode('Attune', 'blizzWin', 'hud')
+assert(ns.ResolvedBorderMode('Attune', 'hud') == 'blizzWin' and ns.HasConfiguredBorder('Attune', 'hud'),
+    'per-skin override did not re-enable HUD border over global Off')
+ns.ResetSkinBorderConfig('Attune', 'hud')
+assert(ns.ResolvedBorderMode('Attune', 'hud') == 'off' and not ns.HasConfiguredBorder('Attune', 'hud'),
+    'reset per-skin override kept its cached border instead of the global Off')
+ns.ResetSkinBorderConfig('hud', 'hud')
+ns.SetSkinBorderMode(nil, 'blizzWin', 'window')
+
+-- Domain-scoped refresh only touches matching frames and notifies listeners with kind.
+ns.SetConfiguredBorderStyleProvider(function(_, kind)
+    return {size = kind == 'hud' and 2 or 1, texture = 'solid', r = 0, g = 0, b = 0, a = 1}
+end)
+local winFrame, hudFrame = T.Frame('Frame'), T.Frame('Frame')
+assert(ns.ApplyConfiguredBorder(winFrame, 'Attune', 'window')
+    and ns.ApplyConfiguredBorder(hudFrame, 'Attune', 'hud'))
+local wCount, hCount = applied[winFrame], applied[hudFrame]
+local events = {}
+ns.OnBorderStyleChanged(function(id, onlyMode, kind) events[#events + 1] = {id = id, mode = onlyMode, kind = kind} end)
+ns.SetConfiguredBorderStyleProvider(function(_, kind)
+    return {size = kind == 'hud' and 4 or 3, texture = 'solid', r = 0.2, g = 0.3, b = 0.4, a = 1}
+end)
+ns.RefreshConfiguredBorders(nil, nil, 'hud')
+assert(applied[winFrame] == wCount and applied[hudFrame] == hCount + 1,
+    'HUD refresh rebuilt a Window border')
+assert(#events == 1 and events[1].kind == 'hud', 'HUD refresh did not emit kind = hud')
+ns.RefreshConfiguredBorders(nil, nil, 'window')
+assert(applied[winFrame] == wCount + 1 and applied[hudFrame] == hCount + 1,
+    'Window refresh rebuilt a HUD border')
 
 ns.Naowh = nil
 local third = T.Frame('Frame')

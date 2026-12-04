@@ -1,10 +1,13 @@
 local ADDON, ns = ...
 
+local Palette = ns.Palette
+
+-- Ace check box: fill (darker than the panel), then edge (lighter); no tables, as this runs every pass.
 local function AceCheckColors(S)
-    local pr, pg, pb = ns.PanelColor(S, 0.06, 0.06, 0.06)
-    -- Fill (darker than the panel), then edge (lighter); no tables, as this runs every pass.
-    return math.max(0.01, pr * 0.32), math.max(0.01, pg * 0.32), math.max(0.01, pb * 0.32),
-        math.min(1, pr + 0.18), math.min(1, pg + 0.18), math.min(1, pb + 0.18)
+    local pr, pg, pb = Palette.Panel(S)
+    local fr, fg, fb = Palette.ShadeOf("inset", pr, pg, pb)
+    local er, eg, eb = Palette.ShadeOf("track", pr, pg, pb)
+    return fr, fg, fb, er, eg, eb
 end
 
 -- Register building-block helpers on H for each skin instance.
@@ -50,11 +53,8 @@ function ns.AddSkinHelpers(H, S, module)
         if not (ns.PlainNumber(r) and ns.PlainNumber(g) and ns.PlainNumber(b) and (a == nil or ns.PlainNumber(a))) then
             return
         end
-        if r * 0.299 + g * 0.587 + b * 0.114 >= 0.3 then return end
-        local high, low = math.max(r, g, b), math.min(r, g, b)
-        if high - low < 0.2 or high <= 0 then text:SetTextColor(1, 1, 1, a); return end
-        r, g, b = r / high, g / high, b / high
-        text:SetTextColor(r + (1 - r) * 0.4, g + (1 - g) * 0.4, b + (1 - b) * 0.4, a)
+        local nr, ng, nb = Palette.ReadableText(r, g, b)
+        if nr then text:SetTextColor(nr, ng, nb, a) end
     end
 
     function H.Strip(f)
@@ -251,11 +251,16 @@ function ns.AddSkinHelpers(H, S, module)
     local BACKDROP_EDGES = {"TopEdge", "BottomEdge", "LeftEdge", "RightEdge", "TopLeftCorner",
         "TopRightCorner", "BottomLeftCorner", "BottomRightCorner"}
 
-    function H.FloatingPanel(frame)
+    function H.FloatingPanel(frame, kind)
         if not H.Allowed(frame) then return end
-        if ns.HasConfiguredBorder and ns.HasConfiguredBorder(skinId) then
+        local domain = kind or "window"
+        local off = ns.ResolvedBorderMode and ns.ResolvedBorderMode(skinId, domain) == "off"
+        if off then
             S.Panel(frame, {noBorder = true})
-            ns.ApplyConfiguredBorder(frame, skinId)
+            if ns.ApplyConfiguredBorder then ns.ApplyConfiguredBorder(frame, skinId, domain) end
+        elseif ns.HasConfiguredBorder and ns.HasConfiguredBorder(skinId, domain) then
+            S.Panel(frame, {noBorder = true})
+            ns.ApplyConfiguredBorder(frame, skinId, domain)
         else
             S.Panel(frame)
         end

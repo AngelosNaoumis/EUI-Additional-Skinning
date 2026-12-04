@@ -4,28 +4,32 @@ ns.TITLE = "Additional Skinning"
 
 -- Target addons this addon can skin. Keeping it declarative makes the list, the
 -- EUI options page and the status output agree on names, targets and defaults.
+-- buttons: has a Button Style choice; noBorders: draws no border, so no Border Source choice;
+-- integration: settings come from its own page; features: on/off components.
+-- `windowBorder` and `hudBorder` declare which independent global/per-skin border domains a
+-- skin exposes (`WhisperMessenger` uses `noBorders` because it only skins the chat icon).
 ns.skinCatalog = {
-    {id = "AnglersFieldGuide", label = "Angler's Field Guide", targets = {"AnglersFieldGuide"}, buttons = true},
-    {id = "Attune", label = "Attune", targets = {"Attune"}, buttons = true},
-    {id = "Auctionator", label = "Auctionator", targets = {"Auctionator"}, buttons = true},
-    {id = "BugSack", label = "BugSack", targets = {"BugSack"}, buttons = true},
-    {id = "ForeverDungeonJournal", label = "Forever Dungeon Journal", targets = {"ForeverDungeonJournal"}, buttons = true},
-    {id = "NaowhForever", label = "Naowh Forever", targets = {"NaowhForever"}, integration = true},
-    {id = "OneForAll", label = "OneForAll", targets = {"OneForAll"}, buttons = true},
-    {id = "WhatsTraining", label = "What's Training?", targets = {"WhatsTraining"}, buttons = true},
-    {id = "GearQuestForever", label = "GearQuest Forever", targets = {"GearQuestForever"}, buttons = true},
-    {id = "HuntersFieldGuide", label = "Hunter's Field Guide", targets = {"HuntersFieldGuide"}, buttons = true},
-    {id = "BattlegroundEnemiesFixed", label = "BattlegroundEnemiesFixed", targets = {"BattlegroundEnemiesFixed"}, features = {
+    {id = "AnglersFieldGuide", label = "Angler's Field Guide", targets = {"AnglersFieldGuide"}, buttons = true, windowBorder = true, hudBorder = true},
+    {id = "Attune", label = "Attune", targets = {"Attune"}, buttons = true, windowBorder = true, hudBorder = true},
+    {id = "Auctionator", label = "Auctionator", targets = {"Auctionator"}, buttons = true, windowBorder = true},
+    {id = "BugSack", label = "BugSack", targets = {"BugSack"}, buttons = true, windowBorder = true},
+    {id = "ForeverDungeonJournal", label = "Forever Dungeon Journal", targets = {"ForeverDungeonJournal"}, buttons = true, windowBorder = true, hudBorder = true},
+    {id = "NaowhForever", label = "Naowh Forever", targets = {"NaowhForever"}, integration = true, windowBorder = true, hudBorder = true},
+    {id = "OneForAll", label = "OneForAll", targets = {"OneForAll"}, buttons = true, windowBorder = true, hudBorder = true},
+    {id = "WhatsTraining", label = "What's Training?", targets = {"WhatsTraining"}, buttons = true, windowBorder = true},
+    {id = "GearQuestForever", label = "GearQuest Forever", targets = {"GearQuestForever"}, buttons = true, windowBorder = true, hudBorder = true},
+    {id = "HuntersFieldGuide", label = "Hunter's Field Guide", targets = {"HuntersFieldGuide"}, buttons = true, windowBorder = true, hudBorder = true},
+    {id = "BattlegroundEnemiesFixed", label = "BattlegroundEnemiesFixed", targets = {"BattlegroundEnemiesFixed"}, hudBorder = true, features = {
         {key = "frames", label = "Unit-frame borders", tooltip = "Outer borders on BattlegroundEnemies enemy unit frames."},
         {key = "dividers", label = "Health/Power dividers", tooltip = "Divider line between health and power bars."},
         {key = "auras", label = "Buff/debuff borders", tooltip = "Borders on crowd-control, class/spec and DR icons."},
         {key = "icons", label = "Additional icon borders", tooltip = "Borders on trinkets, combat state and objective icons."},
     }},
-    {id = "DeadlyBossMods", label = "Deadly Boss Mods", targets = {"DBM-StatusBarTimers", "DBM-Core"}, features = {
+    {id = "DeadlyBossMods", label = "Deadly Boss Mods", targets = {"DBM-StatusBarTimers", "DBM-Core"}, hudBorder = true, features = {
         {key = "bars", label = "Unified timer border", tooltip = "Draw the configured border around each DBM timer bar and its visible icons."},
         {key = "icons", label = "Icon/bar dividers", tooltip = "Draw matching dividers between visible DBM timer icons and the status bar."},
     }},
-    {id = "WhisperMessenger", label = "Whisper Messenger", targets = {"WhisperMessenger"}},
+    {id = "WhisperMessenger", label = "Whisper Messenger", targets = {"WhisperMessenger"}, noBorders = true},
 }
 
 ns.skinCatalogByID = {}

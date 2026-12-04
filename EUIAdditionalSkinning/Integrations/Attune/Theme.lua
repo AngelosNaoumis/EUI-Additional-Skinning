@@ -8,7 +8,8 @@ local unpack = unpack or table.unpack
 local Theme = {}
 ns.Theme = Theme
 
-local FALLBACK_ACCENT = { 0.047, 0.824, 0.616 }
+local Palette = root.Palette
+local FALLBACK_ACCENT = Palette.DEFAULT_ACCENT
 
 local function Hex(hex, alpha)
     return {
@@ -19,16 +20,13 @@ local function Hex(hex, alpha)
     }
 end
 
-local function Clamp01(v)
-    return v < 0 and 0 or (v > 1 and 1 or v)
-end
-
+-- Attune's tokens from the shared panel shades.
 local function DerivePanelColors(tokens, pr, pg, pb)
     tokens.bg[1], tokens.bg[2], tokens.bg[3] = pr, pg, pb
-    tokens.bgAlt[1], tokens.bgAlt[2], tokens.bgAlt[3] = Clamp01(pr + 0.025), Clamp01(pg + 0.025), Clamp01(pb + 0.025)
-    tokens.control[1], tokens.control[2], tokens.control[3] = Clamp01(pr + 0.035), Clamp01(pg + 0.035), Clamp01(pb + 0.035)
-    tokens.inputBg[1], tokens.inputBg[2], tokens.inputBg[3] = math.max(0.01, pr * 0.45), math.max(0.01, pg * 0.45), math.max(0.01, pb * 0.45)
-    tokens.canvasBg[1], tokens.canvasBg[2], tokens.canvasBg[3] = math.max(0.01, pr * 0.78), math.max(0.01, pg * 0.78), math.max(0.01, pb * 0.78)
+    tokens.bgAlt[1], tokens.bgAlt[2], tokens.bgAlt[3] = Palette.ShadeOf("raised", pr, pg, pb)
+    tokens.control[1], tokens.control[2], tokens.control[3] = Palette.ShadeOf("control", pr, pg, pb)
+    tokens.inputBg[1], tokens.inputBg[2], tokens.inputBg[3] = Palette.ShadeOf("inset", pr, pg, pb)
+    tokens.canvasBg[1], tokens.canvasBg[2], tokens.canvasBg[3] = Palette.ShadeOf("canvas", pr, pg, pb)
     tokens.sheet[1], tokens.sheet[2], tokens.sheet[3] = pr, pg, pb
     tokens.popup[1], tokens.popup[2], tokens.popup[3] = tokens.bgAlt[1], tokens.bgAlt[2], tokens.bgAlt[3]
 end
@@ -56,28 +54,11 @@ Opaque(T)
 T.baseAccent = { T.accent[1], T.accent[2], T.accent[3] }
 T.baseOnAccent = { T.onAccent[1], T.onAccent[2], T.onAccent[3], T.onAccent[4] or 1 }
 
-local function Lum(c)
-    local function ch(v) return v <= 0.03928 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4 end
-    return 0.2126 * ch(c[1]) + 0.7152 * ch(c[2]) + 0.0722 * ch(c[3])
-end
-
-local function Ratio(a, b)
-    local la, lb = Lum(a), Lum(b)
-    if la < lb then la, lb = lb, la end
-    return (la + 0.05) / (lb + 0.05)
-end
-Theme.ContrastRatio = Ratio
 
 local function AccentText(tokens)
     local a = tokens.accent
-    local target = tokens.mode == "light" and 0 or 1
-    local c = { a[1], a[2], a[3], 1 }
-    for step = 0, 20 do
-        local t = step * 0.05
-        c[1], c[2], c[3] = a[1] + (target - a[1]) * t, a[2] + (target - a[2]) * t, a[3] + (target - a[3]) * t
-        if Ratio(c, tokens.bg) >= 4.5 and Ratio(c, tokens.bgAlt) >= 4.5 then break end
-    end
-    return c
+    local r, g, b = Palette.AccentText(a[1], a[2], a[3], tokens.bg, tokens.bgAlt, tokens.mode == "light")
+    return { r, g, b, 1 }
 end
 
 local function Derive(tokens)
@@ -95,15 +76,9 @@ local function Derive(tokens)
     end
 end
 
-local function OnAccentFor(r, g, b)
-    local fill, dark, white = { r, g, b }, { 0.05, 0.05, 0.06 }, { 1, 1, 1 }
-    if Ratio(dark, fill) >= Ratio(white, fill) then return 0.05, 0.05, 0.06 end
-    return 1, 1, 1
-end
-
 local function SetAccent(tokens, r, g, b)
     tokens.accent[1], tokens.accent[2], tokens.accent[3], tokens.accent[4] = r, g, b, 1
-    tokens.onAccent[1], tokens.onAccent[2], tokens.onAccent[3] = OnAccentFor(r, g, b)
+    tokens.onAccent[1], tokens.onAccent[2], tokens.onAccent[3] = Palette.TextOn(r, g, b)
     tokens.onAccent[4] = 1
     Derive(tokens)
 end
@@ -257,20 +232,9 @@ end
 
 local function ReadEUI()
     local S = ns.S
-    local er, eg, eb = FALLBACK_ACCENT[1], FALLBACK_ACCENT[2], FALLBACK_ACCENT[3]
-    if S and type(S.GetAccentColor) == "function" then
-        local ok, r, g, b = pcall(S.GetAccentColor)
-        if ok and type(r) == "number" and type(g) == "number" and type(b) == "number" then
-            er, eg, eb = r, g, b
-        end
-    end
-    local pr, pg, pb
-    if S and type(S.GetPanelColor) == "function" then
-        local ok, r, g, b = pcall(S.GetPanelColor)
-        if ok and type(r) == "number" and type(g) == "number" and type(b) == "number" then
-            pr, pg, pb = r, g, b
-        end
-    end
+    local er, eg, eb = Palette.Accent(S)
+    -- No fallback: without EllesmereUI's panel colour Attune keeps its own default shades.
+    local pr, pg, pb = root.PanelColor(S)
     return er, eg, eb, pr, pg, pb
 end
 

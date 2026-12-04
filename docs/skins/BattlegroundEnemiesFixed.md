@@ -2,10 +2,10 @@
 
 `Skins/BattlegroundEnemiesFixed.lua` · tests: `battlegroundenemiesfixed_spec`
 
-The local BattlegroundEnemiesFixed 12.1.5.8 repository was used read-only. Its bundled license is
-GPL-2.0; no source was copied into this project. The repository's requested adjacent WoW UI source
-library was not present locally, so the integration points below were verified against the actual
-checked-out BGE implementation and this project's frame/API tests.
+Reference: the GitHub version, https://github.com/rbgdevx/battleground-enemies-fixed (GPL-2.0; its
+AGENTS.md does not restrict AI use). Its frame names, hooks and behaviour can be used, and so can its
+code, since this addon is GPL-2.0 too: keep BGE's copyright notice with any copied code and credit
+it in README. Confirm frames in game with `/eas dump <Frame>`. No BGE code is in this project yet.
 
 The skin uses BGE's enemy-frame lifecycle. Existing buttons come from `BGEEnemies.PlayerList`;
 new and recycled buttons are handled by one post-hook on `SetupButtonForNewPlayer`. No global frame

@@ -10,7 +10,7 @@ local LAUNCHERS = {"WhatsTraining", "WhatsTrainingMinimap"}
 -- Square icon buttons (SquareIconButtonTemplate) and tiny X buttons: only the icon, no box; a soft accent wash on hover.
 local ICON_ART = {"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}
 local ICON_HOVER_ALPHA = 0.15
-local CLOSE_TEXTURE = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png"
+local CLOSE_TEXTURE = ns.EUI.Icon("eui-close")
 
 local function FadeButtonArt(H, button)
     for _, region in ipairs(H.Regions(button)) do

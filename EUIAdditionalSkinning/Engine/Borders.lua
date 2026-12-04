@@ -12,15 +12,16 @@ local STYLE_FIELDS = {"size", "px", "texture", "r", "g", "b", "a", "offX", "offY
 local STEP_OF = { none = 0, thin = 1, normal = 2, heavy = 3, strong = 4 }
 ns.BORDER_STEP_OF = STEP_OF
 ns.BORDER_LABEL_OF_STEP = { [0] = "none", "thin", "normal", "heavy", "strong" }
-local HUD_SKINS = {
-    BattlegroundEnemiesFixed = true,
-    DeadlyBossMods = true,
-    AnglersFieldGuide = true,
-    HuntersFieldGuide = true,
-}
-
 local styleCache = {}
 local windowBorderWatched = false
+
+local function DefaultKind(id, kind)
+    if kind == "window" or kind == "hud" then return kind end
+    if id == "hud" then return "hud" end
+    local entry = id and ns.skinCatalogByID and ns.skinCatalogByID[id] or nil
+    if entry and entry.hudBorder and not entry.windowBorder then return "hud" end
+    return "window"
+end
 
 local function Plain(value)
     return not (issecretvalue and issecretvalue(value))
@@ -38,42 +39,21 @@ local function Clamp(value, minimum, maximum)
     return math.max(minimum, math.min(maximum, value))
 end
 
--- EllesmereUIBlizzardSkin's window engine table (WSkin), or nil.
-local function WSkin()
-    local E = _G.EllesmereUI
-    local package = E and E._ModuleNS and E._ModuleNS.EllesmereUIBlizzardSkin
-    local engine = package and package.WSkin
-    if type(engine) == "table" then return engine end
-end
-
--- Identify native window edges without allocating frame data for unrelated owners.
-function ns.GetNativeWindowEngine()
-    local engine = WSkin()
-    if engine and type(engine.RegisterWindowBorder) == "function" and type(engine.FFD) == "table" then
-        return engine
-    end
-end
+local EUI = ns.EUI
 
 -- Change only the host's decorative button edge. The native fill and hover stay visible.
 function ns.SetNativeButtonBorderAlpha(button, alpha)
-    local engine = ns.GetNativeWindowEngine()
-    local edge = engine and type(engine.ButtonBorder) == "function" and engine.ButtonBorder(button)
+    local edge = EUI.ButtonEdge(button)
     local current = Owner(edge) and edge:GetAlpha()
     if type(current) == "number" and Plain(current) and current ~= alpha then edge:SetAlpha(alpha) end
 end
 
--- The window engine's data for one button (bg, hover, btnBorder). Needs only GetFFD or FFD,
--- not the whole window-border API.
-function ns.NativeButtonData(button)
-    local engine = WSkin()
-    if not engine then return end
-    if type(engine.GetFFD) == "function" then return engine.GetFFD(button) end
-    if type(engine.FFD) == "table" then return engine.FFD[button] end
-end
+-- The window engine's data for one button (bg, hover, btnBorder).
+ns.NativeButtonData = EUI.FrameData
 
--- Toggle native EUI button background, hover, and borders without callers reaching into WSkin internals.
+-- Toggle native EUI button background, hover, and borders.
 function ns.SetNativeButtonPartsShown(button, show)
-    local data = ns.NativeButtonData(button)
+    local data = EUI.FrameData(button)
     if not data then return end
     if data.hover then data.hover:SetAlpha(show and 1 or 0) end
     if data.bg then data.bg:SetAlpha(show and 1 or 0) end
@@ -81,18 +61,15 @@ function ns.SetNativeButtonPartsShown(button, show)
         if show and data.btnBorder.Show then data.btnBorder:Show()
         elseif not show and data.btnBorder.Hide then data.btnBorder:Hide() end
     end
-    local E = _G.EllesmereUI
-    local pp = E and (E.PanelPP or E.PP)
-    if show and pp and pp.ShowBorder then pp.ShowBorder(button)
-    elseif not show and pp and pp.HideBorder then pp.HideBorder(button) end
+    EUI.SetPixelBorderShown(button, show)
 end
 
+-- The frame holding the native window border drawn for frame, or nil.
 function ns.NativeWindowBorder(frame)
-    local engine = ns.GetNativeWindowEngine()
-    local registry = engine and engine.FFD
-    local shell = registry and registry[frame]
+    if not EUI.HasWindowBorders() then return nil end
+    local shell = EUI.KnownFrameData(frame)
     local host = shell and shell.atlasBorderFrame
-    local data = host and registry[host]
+    local data = host and EUI.KnownFrameData(host)
     if data and data.windowBorderBody == frame then return host end
 end
 
@@ -197,8 +174,12 @@ local DEFAULT_BORDER_CFG = {
     behind = false,
 }
 
+local function ValidOverride(mode)
+    return mode == "manual" or mode == "blizzWin" or mode == "off"
+end
+
 local function ValidGlobalMode(mode)
-    return mode == "manual" and "manual" or "blizzWin"
+    return ValidOverride(mode) and mode or "blizzWin"
 end
 
 local function CopyBorderFields(src, mode)
@@ -221,154 +202,144 @@ local function CopyBorderFields(src, mode)
     }
 end
 
-local function LegacyNaowhManual()
-    local sv = _G.EUIAdditionalSkinningDB
-    local naowh = type(sv) == "table" and type(sv.naowh) == "table" and sv.naowh or nil
-    if not naowh then return nil end
-    local edgeMode = naowh.edgeMode
-    local manualMode = edgeMode == "solid" or edgeMode == "manual"
-    if type(naowh.manual) == "table" then
-        local cfg = CopyBorderFields(naowh.manual, manualMode and "manual" or "default")
-        if edgeMode == "blizzWin" then cfg.mode = "blizzWin" end
-        return cfg
-    elseif manualMode then
-        return {
-            mode = "manual",
-            texture = SOLID,
-            thickness = "thin",
-            px = false,
-            r = Clamp(tonumber(naowh.edgeR) or 0, 0, 1),
-            g = Clamp(tonumber(naowh.edgeG) or 0, 0, 1),
-            b = Clamp(tonumber(naowh.edgeB) or 0, 0, 1),
-            a = 1,
-            classColor = false,
-            behind = false,
-        }
-    elseif edgeMode == "blizzWin" then
-        return CopyBorderFields(DEFAULT_BORDER_CFG, "blizzWin")
-    end
-    return nil
-end
-
 local function EnsureGlobalBorders(db)
     if type(db.borders) ~= "table" then
         db.borders = CopyBorderFields(DEFAULT_BORDER_CFG, "blizzWin")
-    elseif db.borders.mode ~= "manual" and db.borders.mode ~= "blizzWin" then
+    elseif not ValidOverride(db.borders.mode) then
         db.borders.mode = "blizzWin"
     end
     return db.borders
 end
 
--- Configured global Default Border Source ("blizzWin" or "manual").
+local function SkinTable(borders, domain, create)
+    if type(borders) ~= "table" then return nil end
+    local key = domain == "hud" and "hudSkins" or "skins"
+    if create and type(borders[key]) ~= "table" then borders[key] = {} end
+    return type(borders[key]) == "table" and borders[key] or nil
+end
+
+local function ReadSkinOverride(borders, id, domain)
+    local tbl = SkinTable(borders, domain, false)
+    local cfg = tbl and tbl[id] or nil
+    if type(cfg) == "table" and ValidOverride(cfg.mode) then return cfg end
+    return nil
+end
+
+-- Configured global Default Window Border ("blizzWin", "manual", or "off").
 function ns.BorderMode()
     local sv = _G.EUIAdditionalSkinningDB
     local borders = type(sv) == "table" and type(sv.borders) == "table" and sv.borders or nil
     return ValidGlobalMode(borders and borders.mode)
 end
 
--- Effective HUD border mode ("blizzWin" or "manual"), inheriting Default Border Source when unset.
+-- Configured global Default HUD Border ("blizzWin", "manual", or "off"), independent from Default Window Border.
 function ns.HudBorderMode()
     local sv = _G.EUIAdditionalSkinningDB
     local borders = type(sv) == "table" and type(sv.borders) == "table" and sv.borders or nil
-    local hudMode = borders and borders.hudMode
-    if hudMode == "manual" or hudMode == "blizzWin" then return hudMode end
-    return ns.BorderMode()
+    return ValidGlobalMode(borders and borders.hudMode)
 end
 
--- Configured per-skin border setting ("default", "blizzWin", or "manual").
-function ns.SkinBorderSetting(id)
-    if not id then return ns.BorderMode() end
+-- Configured per-skin border setting ("default", "blizzWin", "manual", or "off") for a domain ("window" or "hud").
+function ns.SkinBorderSetting(id, kind)
+    local domain = DefaultKind(id, kind)
+    if not id then return domain == "hud" and ns.HudBorderMode() or ns.BorderMode() end
+    if id == "hud" then return ns.HudBorderMode() end
     local sv = _G.EUIAdditionalSkinningDB
     local borders = type(sv) == "table" and type(sv.borders) == "table" and sv.borders or nil
-    local skin = borders and type(borders.skins) == "table" and borders.skins[id] or nil
-    local mode = type(skin) == "table" and skin.mode or nil
-    if mode == "manual" or mode == "blizzWin" then return mode end
-    if id == "NaowhForever" then
-        local legacy = LegacyNaowhManual()
-        if legacy and (legacy.mode == "manual" or legacy.mode == "blizzWin") then return legacy.mode end
-    end
+    local skin = ReadSkinOverride(borders, id, domain)
+    if skin then return skin.mode end
     return "default"
 end
 
--- Effective border mode ("blizzWin" or "manual") resolved through skin -> HUD -> global Default Border Source.
-function ns.ResolvedBorderMode(id)
-    if id == "hud" then return ns.HudBorderMode() end
-    if id then
-        local setting = ns.SkinBorderSetting(id)
-        if setting == "manual" or setting == "blizzWin" then return setting end
-        if HUD_SKINS[id] then return ns.HudBorderMode() end
+-- Effective border mode ("blizzWin", "manual", or "off") resolved through per-domain override -> global domain default.
+function ns.ResolvedBorderMode(id, kind)
+    local domain = DefaultKind(id, kind)
+    if id == "hud" or not id then
+        return domain == "hud" and ns.HudBorderMode() or ns.BorderMode()
     end
-    return ns.BorderMode()
+    local setting = ns.SkinBorderSetting(id, domain)
+    if ValidOverride(setting) then return setting end
+    return domain == "hud" and ns.HudBorderMode() or ns.BorderMode()
 end
 
--- Return the read-only border configuration for nil (global), "hud", or a skin id without mutating SavedVariables.
-function ns.GetBorderConfig(id)
+-- Return the read-only border configuration for nil (global window), "hud" (global HUD), or (id, kind).
+function ns.GetBorderConfig(id, kind)
+    local domain = DefaultKind(id, kind)
     local sv = _G.EUIAdditionalSkinningDB
     local borders = type(sv) == "table" and type(sv.borders) == "table" and sv.borders or nil
     local globalCfg = borders or DEFAULT_BORDER_CFG
-    if id == nil then
-        if globalCfg.mode == "manual" or globalCfg.mode == "blizzWin" then return globalCfg end
+    if id == nil and domain ~= "hud" then
+        if ValidOverride(globalCfg.mode) then return globalCfg end
         return CopyBorderFields(globalCfg, "blizzWin")
     end
-    if id == "hud" then
-        local hudMode = borders and borders.hudMode
+    if id == "hud" or (id == nil and domain == "hud") then
+        local hudMode = ValidGlobalMode(borders and borders.hudMode)
         if hudMode == "manual" and borders and type(borders.hud) == "table" then return borders.hud end
-        if hudMode == "manual" or hudMode == "blizzWin" then
-            return CopyBorderFields(borders and borders.hud or globalCfg, hudMode)
-        end
-        return ns.GetBorderConfig()
+        return CopyBorderFields((borders and borders.hud) or DEFAULT_BORDER_CFG, hudMode)
     end
-    local skin = borders and type(borders.skins) == "table" and borders.skins[id] or nil
-    if type(skin) == "table" and (skin.mode == "manual" or skin.mode == "blizzWin") then
-        return skin
-    end
-    if id == "NaowhForever" then
-        local legacy = LegacyNaowhManual()
-        if legacy and (legacy.mode == "manual" or legacy.mode == "blizzWin") then return legacy end
-    end
-    if HUD_SKINS[id] then return ns.GetBorderConfig("hud") end
-    return ns.GetBorderConfig()
+    local skin = ReadSkinOverride(borders, id, domain)
+    if skin then return skin end
+    return domain == "hud" and ns.GetBorderConfig("hud") or ns.GetBorderConfig()
 end
 
--- Return a writable border config table inside EUIAdditionalSkinningDB.borders for nil (global), "hud", or a skin id.
-function ns.EditBorderConfig(id)
+-- Return a writable border config table inside EUIAdditionalSkinningDB.borders for nil/"hud" or (id, kind).
+function ns.EditBorderConfig(id, kind)
+    local domain = DefaultKind(id, kind)
     local db = EnsureGlobalBorders(ns.DB())
-    if id == nil then return db end
-    if id == "hud" then
+    if id == nil and domain ~= "hud" then return db end
+    if id == "hud" or (id == nil and domain == "hud") then
         if type(db.hud) ~= "table" then
-            db.hud = CopyBorderFields(db, db.hudMode == "manual" and "manual" or "blizzWin")
+            db.hud = CopyBorderFields(DEFAULT_BORDER_CFG, ValidGlobalMode(db.hudMode))
         end
-        db.hud.mode = (db.hudMode == "manual" or db.hudMode == "blizzWin") and db.hudMode or ns.BorderMode()
+        db.hud.mode = ValidGlobalMode(db.hudMode)
         return db.hud
     end
-    if type(db.skins) ~= "table" then db.skins = {} end
-    if type(db.skins[id]) ~= "table" then
-        local seed = (id == "NaowhForever" and LegacyNaowhManual()) or ns.GetBorderConfig(id)
-        local mode = (seed and (seed.mode == "manual" or seed.mode == "blizzWin") and seed.mode)
-        if id ~= "NaowhForever" and ns.SkinBorderSetting(id) == "default" then mode = "default" end
-        db.skins[id] = CopyBorderFields(seed, mode or "default")
+    local tbl = SkinTable(db, domain, true)
+    if type(tbl[id]) ~= "table" then
+        -- A new override starts from the inherited style and keeps inheriting until a mode is set.
+        tbl[id] = CopyBorderFields(ns.GetBorderConfig(id, domain), "default")
     end
-    return db.skins[id]
+    return tbl[id]
 end
 
--- Clear a per-skin border override so the skin inherits the global Default Border Source again.
-function ns.ResetSkinBorderConfig(id)
+-- Clear a border override so the domain/skin inherits its global default again (or resets global defaults).
+function ns.ResetSkinBorderConfig(id, kind)
+    styleCache = {}
     local db = _G.EUIAdditionalSkinningDB
     if type(db) ~= "table" or type(db.borders) ~= "table" then return end
-    if id == "hud" then
-        db.borders.hudMode = nil
-        db.borders.hud = nil
-    elseif id and type(db.borders.skins) == "table" then
-        db.borders.skins[id] = nil
-        if next(db.borders.skins) == nil then db.borders.skins = nil end
+    local borders = db.borders
+    if id == "hud" or (id == nil and kind == "hud") then
+        borders.hudMode = nil
+        borders.hud = nil
+        return
+    end
+    if id == nil then
+        local preservedHudMode, preservedHud = borders.hudMode, borders.hud
+        local preservedSkins, preservedHudSkins = borders.skins, borders.hudSkins
+        for k in pairs(borders) do borders[k] = nil end
+        local reset = CopyBorderFields(DEFAULT_BORDER_CFG, "blizzWin")
+        for k, v in pairs(reset) do borders[k] = v end
+        borders.hudMode, borders.hud = preservedHudMode, preservedHud
+        borders.skins, borders.hudSkins = preservedSkins, preservedHudSkins
+        return
+    end
+    local domains = (kind == "window" or kind == "hud") and {kind} or {"window", "hud"}
+    for _, domain in ipairs(domains) do
+        local key = domain == "hud" and "hudSkins" or "skins"
+        if type(borders[key]) == "table" then
+            borders[key][id] = nil
+            if next(borders[key]) == nil then borders[key] = nil end
+        end
     end
 end
 
-function ns.SetSkinBorderMode(id, mode)
-    if id == "hud" then
+function ns.SetSkinBorderMode(id, mode, kind)
+    styleCache = {}
+    local domain = DefaultKind(id, kind)
+    if id == "hud" or (not id and domain == "hud") then
         local db = EnsureGlobalBorders(ns.DB())
-        db.hudMode = (mode == "manual" or mode == "blizzWin") and mode or nil
-        if type(db.hud) == "table" and db.hudMode then db.hud.mode = db.hudMode end
+        db.hudMode = ValidGlobalMode(mode)
+        if type(db.hud) == "table" then db.hud.mode = db.hudMode end
         return
     end
     if not id then
@@ -376,11 +347,11 @@ function ns.SetSkinBorderMode(id, mode)
         db.mode = ValidGlobalMode(mode)
         return
     end
-    if mode ~= "manual" and mode ~= "blizzWin" then
-        ns.ResetSkinBorderConfig(id)
+    if not ValidOverride(mode) then
+        ns.ResetSkinBorderConfig(id, domain)
         return
     end
-    local cfg = ns.EditBorderConfig(id)
+    local cfg = ns.EditBorderConfig(id, domain)
     cfg.mode = mode
 end
 
@@ -390,9 +361,7 @@ end
 
 local function WatchWindowBorderChanges()
     if windowBorderWatched then return end
-    local engine = ns.GetNativeWindowEngine and ns.GetNativeWindowEngine()
-    if not (engine and type(engine.RefreshBorders) == "function") then return end
-    windowBorderWatched = true
+    if not EUI.HasWindowBorders() then return end
     local queued = false
     local function Run()
         if not queued or (InCombatLockdown and InCombatLockdown()) then return end
@@ -400,26 +369,25 @@ local function WatchWindowBorderChanges()
         ns.InvalidateBorderStyle()
         if ns.RefreshConfiguredBorders then ns.RefreshConfiguredBorders(nil, "blizzWin") end
     end
-    hooksecurefunc(engine, "RefreshBorders", function()
+    windowBorderWatched = EUI.WatchWindowBorders(function()
         if queued then return end
         queued = true
         if C_Timer and C_Timer.After then C_Timer.After(0, Run) else Run() end
     end)
+    if not windowBorderWatched then return end
     ns.OnEvent("PLAYER_REGEN_ENABLED", Run)
 end
 
 local function ResolveBlizzWindowBorderStyle()
-    local E = _G.EllesmereUI
-    local db = _G.EllesmereUIDB or {}
-    local tex = db.blizzWinBorderTexture or SOLID
-    local thickness = db.blizzWinBorderThickness or "thin"
+    local E, Setting = EUI.Host(), EUI.Setting
+    local tex = Setting("blizzWinBorderTexture") or SOLID
+    local thickness = Setting("blizzWinBorderThickness") or "thin"
     local step = STEP_OF[thickness] or (E and E.BORDER_STEP_OF_LABEL and E.BORDER_STEP_OF_LABEL[thickness]) or 1
     local px
-    if db.blizzWinBorderThicknessPx and E and E.BorderPx then
-        local ok, value = pcall(E.BorderPx, db.blizzWinBorderThicknessPx, step, tex)
-        if ok then px = value end
+    if Setting("blizzWinBorderThicknessPx") then
+        px = EUI.Call("BorderPx", Setting("blizzWinBorderThicknessPx"), step, tex)
     end
-    local colorMode = db.blizzWinBorderColorMode or "custom"
+    local colorMode = Setting("blizzWinBorderColorMode") or "custom"
     local color
     if colorMode == "accent" then
         color = (E and E.ELLESMERE_GREEN) or {r = 0.27, g = 0.86, b = 0.49}
@@ -427,23 +395,23 @@ local function ResolveBlizzWindowBorderStyle()
         local _, class = UnitClass("player")
         color = RAID_CLASS_COLORS[class]
     else
-        color = db.blizzWinBorderColor
+        color = Setting("blizzWinBorderColor")
     end
     color = type(color) == "table" and color or {r = 1, g = 1, b = 1}
     if tex == "pixels-textured" and (colorMode ~= "custom"
         or (color.r or 1) ~= 1 or (color.g or 1) ~= 1 or (color.b or 1) ~= 1) then
         tex = "pixels"
     end
-    local alpha = db.blizzWinBorderOpacity
+    local alpha = Setting("blizzWinBorderOpacity")
     if alpha == nil then
         alpha = (colorMode == "custom") and ((E and E.RESKIN and E.RESKIN.BRD_ALPHA) or 0.18) or 0.5
     end
     return {
         size = step, px = px, texture = tex,
         r = color.r or 1, g = color.g or 1, b = color.b or 1, a = alpha,
-        offX = db.blizzWinBorderOffsetX, offY = db.blizzWinBorderOffsetY,
-        shiftX = db.blizzWinBorderShiftX, shiftY = db.blizzWinBorderShiftY,
-        sizeKey = thickness, behind = db.blizzWinBorderBehind == true,
+        offX = Setting("blizzWinBorderOffsetX"), offY = Setting("blizzWinBorderOffsetY"),
+        shiftX = Setting("blizzWinBorderShiftX"), shiftY = Setting("blizzWinBorderShiftY"),
+        sizeKey = thickness, behind = Setting("blizzWinBorderBehind") == true,
         addonKey = "blizzardSkin",
     }
 end
@@ -451,15 +419,10 @@ ns.GetWindowBorderStyle = ResolveBlizzWindowBorderStyle
 
 -- A manual border config (see Core/Settings.lua) as the style EllesmereUI draws.
 local function ResolveManualBorderStyle(cfg)
-    local E = _G.EllesmereUI
     local thickness = cfg.thickness or "thin"
     local step = STEP_OF[thickness] or 1
     local texture = cfg.texture or SOLID
-    local px
-    if cfg.px and E and E.BorderPx then
-        local ok, value = pcall(E.BorderPx, cfg.px, step, texture)
-        if ok then px = value end
-    end
+    local px = cfg.px and EUI.Call("BorderPx", cfg.px, step, texture) or nil
     local r, g, b = cfg.r or 0, cfg.g or 0, cfg.b or 0
     if cfg.classColor and UnitClass and RAID_CLASS_COLORS then
         local _, class = UnitClass("player")
@@ -474,13 +437,16 @@ local function ResolveManualBorderStyle(cfg)
 end
 ns.ResolveManualBorderStyle = ResolveManualBorderStyle
 
-local function ResolveBorderStyle(id)
-    local key = id or "__default"
+local function ResolveBorderStyle(id, kind)
+    local domain = DefaultKind(id, kind)
+    local key = (id or "__default") .. ":" .. domain
     if styleCache[key] then return styleCache[key] end
-    local mode = ns.ResolvedBorderMode(id)
+    local mode = ns.ResolvedBorderMode(id, domain)
     local style
-    if mode == "manual" then
-        style = ResolveManualBorderStyle(ns.GetBorderConfig(id))
+    if mode == "off" then
+        style = {size = 0, texture = SOLID, r = 0, g = 0, b = 0, a = 0, sizeKey = "none", behind = false}
+    elseif mode == "manual" then
+        style = ResolveManualBorderStyle(ns.GetBorderConfig(id, domain))
     else
         style = ResolveBlizzWindowBorderStyle()
     end
@@ -513,14 +479,14 @@ function ns.SetConfiguredBorderStyleProvider(resolve)
     end
 end
 
-function ns.GetConfiguredBorderStyle(id)
-    local style = provider and provider(id) or ResolveBorderStyle(id)
+function ns.GetConfiguredBorderStyle(id, kind)
+    local style = provider and provider(id, kind) or ResolveBorderStyle(id, kind)
     if type(style) == "table" and type(style.size) == "number" and style.size > 0 then return style end
 end
 
 -- Whether a configured border style is set (ns.ApplyConfiguredBorder can draw one).
-function ns.HasConfiguredBorder(id)
-    return ns.GetConfiguredBorderStyle(id) ~= nil
+function ns.HasConfiguredBorder(id, kind)
+    return ns.GetConfiguredBorderStyle(id, kind) ~= nil
 end
 
 local function Layer(frame)
@@ -533,16 +499,7 @@ local function Layer(frame)
 end
 
 -- The host can render with a pixel border or a backdrop child. Both belong to the edge.
-function ns.GetConfiguredBorderHosts(frame)
-    local E = _G.EllesmereUI
-    local pp, bd
-    if E and E.PP and E.PP.GetBorders then
-        local ok, result = pcall(E.PP.GetBorders, frame)
-        if ok then pp = result end
-    end
-    if E and E._bdBorderData then bd = E._bdBorderData[frame] end
-    return pp, bd
-end
+ns.GetConfiguredBorderHosts = EUI.BorderHosts
 
 local function OwnChildren(frame)
     local pp, bd = ns.GetConfiguredBorderHosts(frame)
@@ -552,25 +509,22 @@ end
 
 -- Render the resolved configured style and record the decorative children as owned.
 function ns.DrawConfiguredBorder(frame, style)
-    local E = _G.EllesmereUI
+    local E = EUI.Host()
     if not E then return false end
     local ok, problem
     if E.ApplyBorderStyle then
         ok, problem = pcall(E.ApplyBorderStyle, frame, style.size, style.r, style.g, style.b, style.a,
             style.texture, style.offX, style.offY, style.shiftX, style.shiftY,
             style.addonKey or "blizzardSkin", style.sizeKey, nil, style.px)
-    elseif E.PP and E.PP.CreateBorder then
-        ok, problem = pcall(E.PP.CreateBorder, frame, style.r, style.g, style.b, style.a, style.size, "OVERLAY", 7)
+    else
+        ok, problem = EUI.CreatePixelBorder(frame, style.r, style.g, style.b, style.a, style.size)
     end
     if ok then OwnChildren(frame) end
     return ok, problem
 end
 
 local function Recolor(frame, color)
-    local E = _G.EllesmereUI
-    if color and E and E.SetBorderStyleColor then
-        pcall(E.SetBorderStyleColor, frame, color.r, color.g, color.b, color.a or 1)
-    end
+    if color then EUI.Call("SetBorderStyleColor", frame, color.r, color.g, color.b, color.a or 1) end
 end
 
 local function Matches(stamp, style)
@@ -582,13 +536,23 @@ local function Matches(stamp, style)
 end
 
 -- Apply one edge in place. The host renderer may show its owner, so restore hidden owners.
-function ns.ApplyConfiguredBorder(frame, id)
+function ns.ApplyConfiguredBorder(frame, id, kind)
     if not Owner(frame) then return false end
     WatchWindowBorderChanges()
-    local style = ns.GetConfiguredBorderStyle(id)
-    if not style then return false end
     local data = Layer(frame)
+    local domain = DefaultKind(id or data.skinId, kind or data.kind)
     if id ~= nil then data.skinId = id end
+    data.kind = domain
+    local style = ns.GetConfiguredBorderStyle(id or data.skinId, domain)
+    if not style then
+        if data.style then
+            local host = EUI.Host()
+            if host and host.HideBorderStyle then pcall(host.HideBorderStyle, frame) end
+            data.style = nil
+        end
+        data.hadBorder = true
+        return false
+    end
     if Matches(data.style, style) then return true end
 
     local shown = frame.IsShown and frame:IsShown()
@@ -637,8 +601,7 @@ function ns.SetConfiguredBorderColor(frame, r, g, b, a)
 end
 
 local function FlatDivider(texture, owner, style, vertical, near, tint)
-    local E = _G.EllesmereUI
-    local thickness = (E.PP and E.PP.mult or 1) * math.max(1, style.size)
+    local thickness = EUI.PixelScale() * math.max(1, style.size)
     local c = tint or style
     texture:SetColorTexture(c.r or 1, c.g or 1, c.b or 1, c.a ~= nil and c.a or style.a or 1)
     texture:ClearAllPoints()
@@ -653,20 +616,21 @@ local function FlatDivider(texture, owner, style, vertical, near, tint)
     end
 end
 
-local function DrawDivider(frame, axis, near, refresh, id)
+local function DrawDivider(frame, axis, near, refresh, id, kind)
     if not Owner(frame) or type(frame.CreateTexture) ~= "function" then return false end
     WatchWindowBorderChanges()
     local record = Layer(frame)
     if id ~= nil then record.skinId = id end
+    record.kind = DefaultKind(record.skinId or id, kind or record.kind)
     local divider = record[axis]
     if not refresh and divider and divider.near == near then return true end
-    local style = ns.GetConfiguredBorderStyle(record.skinId)
+    local style = ns.GetConfiguredBorderStyle(record.skinId, record.kind)
     if not style then return false end
     if not divider then
         divider = {texture = frame:CreateTexture(nil, "ARTWORK", nil, 7)}
         record[axis] = divider
     end
-    local E, texture = _G.EllesmereUI, divider.texture
+    local E, texture = EUI.Host() or {}, divider.texture
     local vertical = axis == "vertical"
     local native
     if vertical and style.texture ~= SOLID and E.GetBorderCompanion and E.PlaceBorderDividerV then
@@ -688,36 +652,41 @@ local function DrawDivider(frame, axis, near, refresh, id)
 end
 
 -- Refresh already-owned borders and seams when their host style is edited. onlyMode limits it
--- to borders that resolve to that border source (an EllesmereUI Windows change skips Manual ones).
-function ns.RefreshConfiguredBorders(targetId, onlyMode)
+-- to borders that resolve to that border source; targetKind isolates window vs hud updates.
+function ns.RefreshConfiguredBorders(targetId, onlyMode, targetKind)
     if InCombatLockdown and InCombatLockdown() then return end
     styleCache = {}
-    local hide = _G.EllesmereUI and _G.EllesmereUI.HideBorderStyle
+    local host = EUI.Host()
+    local hide = host and host.HideBorderStyle
+    local kindFilter = targetKind or (targetId == "hud" and "hud") or nil
     for frame, record in pairs(layers) do
-        if Owner(frame) and (not targetId or record.skinId == targetId or (not record.skinId and HUD_SKINS[targetId]))
-            and (not onlyMode or ns.ResolvedBorderMode(record.skinId) == onlyMode) then
-            local style = ns.GetConfiguredBorderStyle(record.skinId)
+        local recKind = record.kind or DefaultKind(record.skinId)
+        local matchesTarget = not targetId or (targetId == "hud" and recKind == "hud") or (record.skinId == targetId)
+        local matchesKind = not kindFilter or recKind == kindFilter
+        if Owner(frame) and matchesTarget and matchesKind
+            and (not onlyMode or ns.ResolvedBorderMode(record.skinId, recKind) == onlyMode) then
+            local style = ns.GetConfiguredBorderStyle(record.skinId, recKind)
             if record.style then
                 if style then
-                    ns.ApplyConfiguredBorder(frame, record.skinId)
+                    ns.ApplyConfiguredBorder(frame, record.skinId, recKind)
                 elseif hide then
                     hide(frame)
                     record.style = nil
                     record.hadBorder = true
                 end
             elseif record.hadBorder and style then
-                ns.ApplyConfiguredBorder(frame, record.skinId)
+                ns.ApplyConfiguredBorder(frame, record.skinId, recKind)
             end
             for _, axis in ipairs(DIVIDER_AXES) do
                 local divider = record[axis]
                 if divider then
-                    if style then DrawDivider(frame, axis, divider.near, true, record.skinId)
+                    if style then DrawDivider(frame, axis, divider.near, true, record.skinId, recKind)
                     else divider.texture:Hide() end
                 end
             end
         end
     end
-    for _, fn in ipairs(ns.borderListeners or {}) do pcall(fn, targetId, onlyMode) end
+    for _, fn in ipairs(ns.borderListeners or {}) do pcall(fn, targetId, onlyMode, kindFilter) end
 end
 
 function ns.OnBorderStyleChanged(fn)
@@ -726,10 +695,10 @@ function ns.OnBorderStyleChanged(fn)
     ns.borderListeners[#ns.borderListeners + 1] = fn
 end
 
-function ns.ApplyConfiguredDividerV(frame, iconOnRight, id)
-    return DrawDivider(frame, "vertical", iconOnRight and true or false, false, id)
+function ns.ApplyConfiguredDividerV(frame, iconOnRight, id, kind)
+    return DrawDivider(frame, "vertical", iconOnRight and true or false, false, id, kind)
 end
 
-function ns.ApplyConfiguredDividerH(frame, atTop, id)
-    return DrawDivider(frame, "horizontal", atTop and true or false, false, id)
+function ns.ApplyConfiguredDividerH(frame, atTop, id, kind)
+    return DrawDivider(frame, "horizontal", atTop and true or false, false, id, kind)
 end

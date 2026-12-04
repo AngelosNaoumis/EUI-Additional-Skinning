@@ -143,4 +143,7 @@ assert(bg.color[4] == 0.2, 'opacity setting not applied')
 ns.SetSkinSetting('GearQuestForever', 'trackerBackground', 0, 60)
 setting.apply(0)
 assert(bg.shown == false, 'background shown at 0 %')
+local trackerHost
+for _, child in ipairs(tracker.children or {}) do if ns.OwnFrames[child] then trackerHost = child end end
+assert(trackerHost, 'tracker HUD border host missing or not tracked')
 print('gearquestforever_hud_spec: ok')

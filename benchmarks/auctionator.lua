@@ -109,6 +109,7 @@ for _, key in ipairs({'Shell', 'Panel', 'Inset', 'SetTabSelection', 'EditBox', '
 end
 function S.Tab(f) if not f.tabbed then f.tabbed = true; f:CreateTexture(nil, 'BACKGROUND') end end
 function S.GetAccentColor() return 0.1, 0.8, 0.6 end
+for _, f in ipairs({'/Engine/EUI.lua', '/Engine/Palette.lua'}) do if io.open(BENCH_ROOT .. f) then assert(loadfile(BENCH_ROOT .. f))('EUIAdditionalSkinning', ns) end end
 assert(loadfile(BENCH_ROOT .. '/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
 if io.open(BENCH_ROOT .. '/Engine/Helpers.lua') then assert(loadfile(BENCH_ROOT .. '/Engine/Helpers.lua'))('EUIAdditionalSkinning', ns) end
 if io.open(BENCH_ROOT .. '/Engine/Skin.lua') then assert(loadfile(BENCH_ROOT .. '/Engine/Skin.lua'))('EUIAdditionalSkinning', ns) end

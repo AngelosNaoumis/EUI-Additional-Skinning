@@ -148,7 +148,8 @@ end
 function S.EditBox(f, opts) f.input = (f.input or 0) + 1; f.soft = f.soft or (opts and opts.noBorder) end
 function S.Button(f) f.button = true end
 function S.ItemButton(f) f.nativeItemButton = true end
-function ns.GetNativeWindowEngine() return {FFD = hostData} end
+assert(loadfile('EUIAdditionalSkinning/Engine/EUI.lua'))('EUIAdditionalSkinning', ns)
+function ns.EUI.KnownFrameData(f) return hostData[f] end
 function S.SortHeaderBar(list)
     list.nativeHeaderCalls = (list.nativeHeaderCalls or 0) + 1
     local data = hostData[list]
@@ -170,6 +171,7 @@ function S.White(fs) fs.color = {1, 1, 1} end
 function S.GetAccentColor() return 0.1, 0.8, 0.6 end
 function S.Dropdown(f) f.dropdown = true end
 for _, key in ipairs({'Font', 'FadeNineSlice', 'CloseButton', 'Checkbox', 'StateButtonLabel', 'PageButton'}) do S[key] = function() end end
+assert(loadfile('EUIAdditionalSkinning/Engine/Palette.lua'))('EUIAdditionalSkinning', ns)
 assert(loadfile('EUIAdditionalSkinning/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
 assert(loadfile('EUIAdditionalSkinning/Engine/Helpers.lua'))('EUIAdditionalSkinning', ns)
 assert(loadfile('EUIAdditionalSkinning/Engine/Skin.lua'))('EUIAdditionalSkinning', ns)

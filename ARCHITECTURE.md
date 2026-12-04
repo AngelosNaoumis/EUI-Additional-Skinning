@@ -8,7 +8,9 @@ FontObjects `Engine/Menus.lua` creates on first use. Nothing else.
 
 | Layer | Files | Owns |
 | --- | --- | --- |
-| Registry | `Core/Catalog.lua`, `Core/Core.lua` | Catalog, facade handoff, pending installers, shared event delivery and `/eas` |
+| Registry & Media | `Core/Catalog.lua`, `Core/Core.lua`, `Core/Media.lua` | Catalog, facade handoff, SharedMedia font registration, pending installers, shared events and `/eas` |
+| EllesmereUI gateway | `Engine/EUI.lua` | `ns.EUI`: the only file that reads EllesmereUI (public calls, settings, guarded internals, tested versions) |
+| Palette | `Engine/Palette.lua` | `ns.Palette`: live panel and accent, the shared shades every skin uses, brightness, contrast and text readability rules |
 | Shared helpers | `Engine/Widgets.lua`, `Engine/Helpers.lua` | `H` (scan, hooks, fades, fonts, shells, building blocks), soft-skin proxy, button styles |
 | Skin sessions | `Engine/Skin.lua` | Unified refresh queue, combat barrier, auto-controls & panel painting (`ns.Skin`) |
 | Borders & Menus | `Engine/Borders.lua`, `Engine/Menus.lua` | Unified border inheritance (`db.borders` + per-skin overrides) and popup/dropdown menu skinning |
@@ -16,7 +18,7 @@ FontObjects `Engine/Menus.lua` creates on first use. Nothing else.
 | Integrations | `Integrations/Attune/*`, `Integrations/GearQuest/*`, `Integrations/NaowhForever/*.lua` | Attune, GearQuest Forever kits & Naowh Forever theme/border bridges |
 | Options and tools | `Core/Options.lua`, `Engine/Dev.lua` | The EUI options section; `/eas dump`, `/eas probe`, `/eas perf` (only in Debug Mode, `db.debug`) |
 
-Load order is the TOC's: catalog, core, helpers, shapes, menus, dev tools, the Naowh
+Load order is the TOC's: catalog, the EllesmereUI gateway and palette, core, helpers, shapes, menus, dev tools, the Naowh
 integration, options, then the skins. A skin file only *defines* its factory.
 
 ## Lifecycle of a skin
@@ -57,7 +59,8 @@ use the shared dispatcher, and Naowh's player-specific unit event stays filtered
 
 Not a frame skin. Naowh Forever builds almost every frame from shared factories on its namespace
 (`_G.NaowhForever`: `THEME`, `Border`, `Button`, `Color`, `UIFontPath`, `ApplyThemeColors`,
-`Shared.ItemBar.NewButton`, `Shared.Parts.HudBackdrop`), and its modules read them from the
+`Shared.ItemBar.NewButton`, `Shared.Parts.HudBackdrop`, `Shared.Parts.Panel`, `Shared.Parts.Tabs`;
+`Parts.SetTabs` and `Parts.PaintTabs` are post-hooked), and its modules read them from the
 namespace at call time. `Runtime.lua` repaints `THEME` in place, post-hooks `ApplyThemeColors` and
 the backdrop class's `Paint`, and wraps the other factories (they must return their result) before
 the modules load.
@@ -71,7 +74,8 @@ the modules load.
   controls and uses the native edge when the window-border switch is enabled. Legacy top-level
   frames with Naowh's black outline or shared backdrop can still get an
   EllesmereUI shell at 160x100 or larger. Frames built by
-  `Parts.HudBackdrop` (alerts, restock, trackers, waypoint cards) are HUD elements and never do,
+  `Parts.HudBackdrop` (alerts, restock, trackers, waypoint cards) or by `Parts.Panel` with a title
+  (trackers, Bags Are Full, zone info) are HUD elements and never do,
   whatever their size: their background follows Naowh's own background mode.
 - **Borders and clipping:** EllesmereUI draws a border on child frames at the frame's edge. A frame
   that clips its children (`SetClipsChildren`, e.g. the waypoint's Quest Objectives card) gets its
@@ -81,9 +85,8 @@ the modules load.
   bag/bank frames and adds the configured outer edge from `Engine/Borders.lua` independently of the Naowh skin.
 - **Gate:** `NS.Live()` checks the addon master and Naowh row. The granted facade's
   `IsEnabled()` also gates the third-party skin. EllesmereUI Bags uses its own gate.
-- **Borders:** `Engine/Borders.lua` provides unified global, HUD, and per-skin border configuration
-  (`EUIAdditionalSkinningDB.borders`) following **EllesmereUI Windows** by default (or **Manual** settings per skin or globally), decoupled from Naowh Forever and Action Bar 1.
-  Naowh Forever reads its own `naowh` saved settings (defaulting to **Default border source**) and calls shared clip/level helpers in `Engine/Borders.lua`.
+- **Borders:** `Engine/Borders.lua` provides independent Window (`mode`) and HUD (`hudMode`/`hud`) global defaults plus per-domain per-skin overrides (`skins[id]` for windows, `hudSkins[id]` for HUD elements) inside `EUIAdditionalSkinningDB.borders`, following **EllesmereUI Windows** by default (or independent **Manual** settings), decoupled from Action Bar 1.
+  Naowh Forever routes window backdrops/shells through its `"window"` domain and HUD trackers, bars, and item buttons through its `"hud"` domain, calling shared clip/level helpers in `Engine/Borders.lua`.
 - **Live colors:** the facade's `OnLooksChanged` refreshes Naowh's palette bindings and
   custom touches in the skin adapters. Naowh foregrounds and fills that have been recolored by
   their source addon retain that assignment. Native shells and bar fills repaint in the host.
@@ -99,28 +102,28 @@ styling until after combat when a target window inherits protection.
 
 ## Settings
 
-`EUIAdditionalSkinningDB`: `disabled`, `skins[id]`, `borders` (global `mode` = `"blizzWin"`/`"manual"`, `hudMode`/`hud`, and per-skin `skins[id]` overrides),
-`naowh` (the Naowh keys and legacy `manual` border table, validated by `Integrations/NaowhForever/Config.lua`), `euiBags`,
+`EUIAdditionalSkinningDB`: `disabled`, `skins[id]`, `borders` (global Window `mode` = `"blizzWin"`/`"manual"`/`"off"`, independent global HUD `hudMode`/`hud`, per-skin Window overrides `skins[id]`, and per-skin HUD overrides `hudSkins[id]`),
+`naowh` (the Naowh appearance/component keys, validated by `Integrations/NaowhForever/Config.lua`), `euiBags`,
 `debug` (Debug Mode), `buttonStyle` (`"gamemenu"`; unset = EllesmereUI windows), `buttonStyles[id]`
 (per skin; unset = the default), `skinSettings[id]` (declarative values) and `dumps` (dev tools).
-Font-size, wrapping and auto-resize keys from earlier versions are no longer read. Existing `buttonStyles`, `skinFeatures` and `naowh` keys remain in their
-original locations for SavedVariables compatibility.
+There are no migrations: a saved value is read as it is, a missing one gets its default, and keys
+earlier versions used are neither read nor removed.
 
 `Core/Settings.lua` owns the declarative registry and compact saved values, plus the manual border rows
 (`ns.ManualBorderRows`) that the Skins page cogs and Naowh Forever's popup share, each with its own labels
 and lock style. `Engine/Borders.lua` resolves a manual config into a drawn style (`ns.ResolveManualBorderStyle`)
 for both. `Core/Options.lua` renders toggles,
-the **Default border source** and **HUD Borders** cogs, plus EllesmereUI's native `BuildInlineCog` on every catalog row; the lazy shared cog popup
-is populated from button metadata, optional features and `ns.RegisterSkinSettings`. Disabled or
-absent targets remain configurable. Naowh registers all of its former page sections into the same
-popup, including copied/manual borders, and no longer creates a second options page.
+the **Default Window Border** and **Default HUD Border** cogs, plus EllesmereUI's native `BuildInlineCog` on every catalog row; the lazy shared cog popup
+is populated from button metadata, catalog `windowBorder`/`hudBorder` flags, optional features and `ns.RegisterSkinSettings`. Disabled or
+absent targets remain configurable. Naowh registers its appearance, component, and strength controls into the same
+popup alongside the unified **Window Border** and **HUD Border** sections.
 
 
 ## Button style
 
 Core wraps the facade EllesmereUI hands each skin (`ns.StyledFacade`, `Engine/Widgets.lua`): after
 `S.Button` styles a button, the Game Menu style (opt-in; the default is the window style) adds an inset 2px inside it with the
-Popup Menu button colour (`EllesmereUIDB.popupMenuButtonBackgroundColor`) and EllesmereUI's
+Popup Menu button colour (EllesmereUI's `popupMenuButtonBackgroundColor` setting) and EllesmereUI's
 configured `popupMenuButton` border, and hides the window fill, border and the window engine's
 dark button edge frame (`btnBorder`, hidden, its alpha untouched); the window style shows them
 again. Field Guide buttons hide their own 1px black lines in the Game Menu style too. The style is the skin's own (`buttonStyles[id]`, the facade knows its skin) or the
@@ -154,8 +157,8 @@ shown or one of ours needs restoring.
 
 - Required: `EllesmereUI` (public skin API, plugin API, widgets, popups, border style).
 - Optional, loaded first when present: `EllesmereUIBlizzardSkin` (dispatches the skin facade; without
-  it no frame skin activates, the separate EllesmereUI Bags overlay can still work), `EllesmereUIActionBars` (border style),
-  `EllesmereUIBags` (optional bag and bank outer edges).
+  it no frame skin activates, the separate EllesmereUI Bags overlay and SharedMedia fonts can still work), `EllesmereUIActionBars` (border style),
+  `EllesmereUIBags` (optional bag and bank outer edges), and `SharedMedia_SyntaxErrorUI` (`Core/Media.lua` skips registering its owned `|cFF8C1616SEUI|r |cFFFFFF00Outfit Semibold|r` font when loaded; `LibSharedMedia-3.0` receives the remaining bundled `.ttf` fonts from `Media/Fonts/`).
 - Never: the target addons or NaowhForever.
 
 ## Extension points

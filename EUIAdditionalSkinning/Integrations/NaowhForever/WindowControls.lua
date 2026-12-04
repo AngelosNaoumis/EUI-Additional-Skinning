@@ -129,10 +129,10 @@ function NS.CreateWindowControls(GetSkin)
     end
 
     local function ReloadAccent(button, skin)
-        local engine = A.GetNativeWindowEngine and A.GetNativeWindowEngine()
-        if engine and type(engine.ButtonBorderColor) == "function" and skin.GetAccentColor then
-            local r, g, b = skin.GetAccentColor()
-            engine.ButtonBorderColor(button, r, g, b, 1)
+        local r, g, b
+        if skin.GetAccentColor then r, g, b = skin.GetAccentColor() end
+        if r and A.EUI.HasWindowBorders() and A.EUI.ButtonBorderColor(button, r, g, b, 1) then
+            return
         elseif button._border and button._border._frame then
             button._border._frame:SetAlpha(1)
         end

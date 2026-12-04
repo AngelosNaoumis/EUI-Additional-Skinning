@@ -57,7 +57,7 @@ function ns.SetSkinSetting(id, key, value, default)
     db.skinSettings[id][key] = value
 end
 
--- Reset just this skin's preferences, including its legacy style and component tables.
+-- Reset just this skin's preferences: switch, button style, features, settings and borders.
 function ns.ResetSkinSettings(id)
     if not ValidKey(id) then return end
     local db = ns.DB()
@@ -85,7 +85,7 @@ local THICKNESS_ORDER = {"none", "thin", "normal", "heavy", "strong"}
 
 -- The style's own shifts for the config's size, shown while no override is set.
 local function ShiftDefaults(cfg)
-    local E = _G.EllesmereUI
+    local E = ns.EUI.Host()
     if not (E and E.GetBorderDefaults) then return 0, 0 end
     local ok, _, _, sx, sy = pcall(E.GetBorderDefaults, "blizzardSkin", cfg.texture or "solid", cfg.thickness or "thin")
     if not ok then return 0, 0 end
@@ -95,7 +95,7 @@ end
 -- A style pick resets what EllesmereUI's action bar page resets (offsets, shifts, exact size)
 -- and takes the style's default size, colour and Show Behind.
 local function PickBorderStyle(cfg, texture)
-    local E = _G.EllesmereUI
+    local E = ns.EUI.Host()
     cfg.texture = texture
     cfg.offX, cfg.offY, cfg.shiftX, cfg.shiftY, cfg.px = nil, nil, nil, nil, false
     if E and E.GetBorderDefaultSize then
@@ -119,7 +119,7 @@ end
 -- thickness, shiftX, shiftY, color, classColor, behind), thicknessFallback adds a
 -- Thickness dropdown when EllesmereUI's size slider is missing.
 function ns.ManualBorderRows(spec)
-    local E = _G.EllesmereUI
+    local E = ns.EUI.Host()
     local Cfg, Edit, Changed = spec.get, spec.edit or spec.get, spec.changed
     local text, tooltip = spec.text or {}, spec.tooltip or {}
     local rows = {}

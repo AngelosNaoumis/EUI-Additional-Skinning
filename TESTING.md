@@ -45,14 +45,18 @@ python -c "import lupa.lua51 as l; r = l.LuaRuntime(); r.execute(\"table.unpack 
 | `tests/skin_spec.lua` | Framework | `ns.Skin`: roots and modes, passes, combat, visibility, events, gates, `ace` |
 | `tests/helpers_spec.lua` | Helpers | Every `Engine/Helpers.lua` building block |
 | `tests/widgets_spec.lua` | Scanner | `H.Scan` scroll scoping, discovery, exclusions, fades |
-| `tests/settings_spec.lua` | Settings | Declarative registration, defaults, validation, per-skin isolation, legacy compatibility and reset |
+| `tests/settings_spec.lua` | Settings | Declarative registration, defaults, validation, per-skin isolation, no migrations and reset |
+| `tests/eui_spec.lua` | EllesmereUI gateway | `ns.EUI`: public calls, settings, guarded internals, the `/eas` untested-version and missing-internal report |
+| `tests/palette_spec.lua` | Palette | `ns.Palette`: live panel and accent with fallbacks, shades, brightness, contrast, text readability rules |
+| `tests/test_lint.py` | Lint | `[eui]` reports every direct EllesmereUI reach outside `Engine/EUI.lua` and none of the gateway calls |
 | `tests/deadlybossmods_spec.lua` | Skin spec | Unified both/left/right/no-icon geometry, dividers, pooled reuse, style transitions, native-edge suppression, disabled and protected paths |
 | `tests/battlegroundenemiesfixed_spec.lua` | Skin spec | Native role/raid/castbars, immediate combat-safe icon/highlight updates, operation-level protected deferral, recycling and idempotence |
 | `tests/borders_spec.lua` | Shared borders | Target-addon independence, one-owner lifecycle, in-place style updates, internal-frame ownership, isolated colour overrides and normal-colour restoration |
 | `tests/core_spec.lua` | Core | TOC order, lazy activation, EUI toggles for enabled targets, GUID enable state, no old-addon guard or import, combat-end pass only after a deferral, `/eas` and `/easnf` only (no legacy commands, one handler each), Debug Mode help |
 | `tests/loader_spec.lua` | Loader | Factories per enabled, loaded target; combat; EUI toggle; failure isolation |
+| `tests/media_spec.lua` | SharedMedia | Bundled `.ttf` registration into `LibSharedMedia-3.0` and skipping `SharedMedia_SyntaxErrorUI`'s font when loaded |
 | `tests/menus_spec.lua` | Menus | Bound popup and dropdown menus, no top accent allocation, restoration, combat |
-| `tests/naowh_spec.lua` | Naowh Forever | Load order, factory wrapping, saved settings, unified cog settings, copy/manual border, EllesmereUI borders, `/easnf`, bulk actions and player-only GCD event |
+| `tests/naowh_spec.lua` | Naowh Forever | Load order, factory wrapping, saved settings, unified cog settings, independent Window/HUD borders, segmented `Parts.Tabs` switch, `/easnf`, `Reset to Defaults` and player-only GCD event |
 | `tests/options_spec.lua` | Options | Compact rows, native cogs, style/component settings, isolation, reload lifecycle and `/eas options` |
 | `tests/dev_spec.lua` | Dev tools | Debug Mode gate (off: no work), `/eas dump`, `probe` (secret-safe) and `perf` |
 | `tests/limits_spec.lua` | Headroom | Every skin handler at or under 50 upvalues |
@@ -231,7 +235,7 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.7.1 on Forever.
 | Auctionator, Attune, BugSack, GearQuest Forever, Angler's Field Guide, Hunter's Field Guide, What's Training? | The shared skin session invokes host primitives and schedules visible custom touches on `OnLooksChanged`. Compatibility art keeps the target's geometry and color meanings. |
 | Forever Dungeon Journal | Host panel and accent colors drive both the Journal palette and existing custom canvases. |
 | OneForAll | Native shell plus a live repaint for semantic accents, panel fills, and selections. Item quality and built-in art stay with OneForAll. |
-| BattlegroundEnemiesFixed and DBM timers | Shared EllesmereUI border and divider renderer (`Default border source` + per-skin Manual overrides). Existing custom edges replay when **EllesmereUI Windows** or per-skin border settings change. |
+| BattlegroundEnemiesFixed and DBM timers | Shared EllesmereUI border and divider renderer (**Default HUD Border** + per-skin HUD overrides). Existing custom edges replay when **EllesmereUI Windows** or HUD border settings change. |
 | Naowh windows, settings, Market and Professions | Host shell and control primitives plus live bindings for Naowh palette text and fills. The neutral image tint and black header/footer are intentional Naowh treatments. |
 
 - [ ] With all relevant windows open, change the EllesmereUI accent, then change Window Skin
@@ -240,11 +244,10 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.7.1 on Forever.
 - [ ] Disable Naowh Forever in EllesmereUI's third-party skin list and reload. Open Naowh before
   and after enabling the skin again. Check its first-open windows and HUD, plus the independent bag
   overlay with Naowh disabled.
-- [ ] Change EllesmereUI's Window Skin Border Style or Color with **Default border source** set to
+- [ ] Change EllesmereUI's Window Skin Border Style or Color with **Default Window Border** and **Default HUD Border** set to
   **EllesmereUI Windows**. Check Naowh item/HUD borders, a DBM timer, BGE, EllesmereUI Bags, and GearQuest.
-- [ ] Switch **Default border source** (or one skin's **Border Source**) to **Manual** with a custom style.
-  Check an existing window and a newly opened one after a theme change. Confirm the manual border and
-  addon-specific quality colors persist.
+- [ ] Switch **Default Window Border**, **Default HUD Border**, or one skin's **Window Border** / **HUD Border** to **Manual** with a custom style.
+  Verify changing HUD borders never alters open windows and changing Window borders never alters open HUD elements.
 
 ## Other tests
 

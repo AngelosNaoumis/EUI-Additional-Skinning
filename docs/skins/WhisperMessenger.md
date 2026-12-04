@@ -37,6 +37,8 @@ BeautifulSkins Extras chat button as the reference. **Not yet checked in game.**
 - **Unread count:** `CHAT_MSG_WHISPER` and `CHAT_MSG_BN_WHISPER` while Whisper Messenger's window
   is closed, or the number on Whisper Messenger's own badge, whichever is higher. Whisper text is
   never read (it can be secret in instances).
+- **No border:** the button draws no border, so its settings offer neither Window Border nor HUD Border
+  (`noBorders` in the catalog).
 - **No art files:** the glyph is Whisper Messenger's own file, so nothing is added to this package.
 - **Left out from the reference:** the glow pulse (needs an art file), Shift-drag free move (needs
   an update handler while dragging), and the chat corner choice.
@@ -52,7 +54,8 @@ A whisper repaints the badge once.
 - EllesmereUI Chat's stock styles (Blizzard, Classic, WoW Forever) dress their own icons; ours keeps
   the EllesmereUI look there.
 - With EllesmereUI's "Free Move Icons" the button still follows the last icon in the chain.
-- `_chatCFD` and `_ECHAT_DB` are EllesmereUI internals: if they change, the button falls back to
+- `_chatCFD` and `_ECHAT_DB` are EllesmereUI internals, read only through `ns.EUI.ChatFrameData` and
+  `ns.EUI.ChatSettings` (`Engine/EUI.lua`): if they change, the button falls back to
   the chat corner.
 
 ## History

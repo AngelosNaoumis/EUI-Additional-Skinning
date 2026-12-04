@@ -18,7 +18,7 @@ local brokers = {
     WhatsTrainingMinimap = {OnClick = function() opened.minimap = (opened.minimap or 0) + 1 end},
 }
 LibStub = function(name)
-    assert(name == 'LibDataBroker-1.1')
+    if name ~= 'LibDataBroker-1.1' then return nil end -- LibSharedMedia (Core/Media.lua): not installed here
     return {GetDataObjectByName = function(_, object) return brokers[object] end}
 end
 

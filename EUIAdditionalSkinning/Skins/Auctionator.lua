@@ -36,9 +36,8 @@ ns.Skin("Auctionator", {
         local function ContentMode() return Modern() and "controls" or "content" end
         -- Follow EUI's auction house style: stock under "off" or the Blizzard/Classic look.
         local function Stock()
-            local EUI = _G.EllesmereUI
-            if not (_G.AuctionHouseFrame and EUI and EUI.GetBlizzWindowStyle) then return false end
-            local style = EUI.GetBlizzWindowStyle("auctionhouse")
+            if not _G.AuctionHouseFrame then return false end
+            local style = ns.EUI.Call("GetBlizzWindowStyle", "auctionhouse")
             return style == "off" or style == "blizzard"
         end
         local function Remember(f, mode)
@@ -104,8 +103,7 @@ ns.Skin("Auctionator", {
         end
 
         local function NativeHeaderArt(frame, key)
-            local engine = ns.GetNativeWindowEngine and ns.GetNativeWindowEngine()
-            local data = engine and engine.FFD[frame]
+            local data = ns.EUI.KnownFrameData(frame)
             return data and data[key]
         end
 
@@ -149,7 +147,7 @@ ns.Skin("Auctionator", {
             end
             if not headers[container] then
                 local strip = container:CreateTexture(nil, "BACKGROUND", nil, 1)
-                local pr, pg, pb = ns.PanelColor(S, 0.06, 0.06, 0.07)
+                local pr, pg, pb = ns.Palette.Panel(S)
                 strip:SetColorTexture(pr * 0.4, pg * 0.4, pb * 0.4, 0.5)
                 strip:SetAllPoints(container)
                 headers[container] = strip
@@ -540,9 +538,7 @@ ns.Skin("Auctionator", {
                 if suppressedZone then RestoreZone() end
                 return
             end
-            local engine = ns.GetNativeWindowEngine and ns.GetNativeWindowEngine()
-            local frames = engine and engine.FFD
-            local data = frames and frames[host]
+            local data = ns.EUI.KnownFrameData(host)
             -- The public facade has no handle for the native auction-house dividers.
             local zone = data and data.zoneHost
             if suppressedZone and suppressedZone ~= zone then RestoreZone() end
@@ -553,12 +549,12 @@ ns.Skin("Auctionator", {
                     zone:SetAlpha(0)
                 end
             end
-            if not (frames and S.SetTabSelection) then return end
+            if not S.SetTabSelection then return end
             -- EUI leaves the previous tab lit when LibAHTab clears the native display mode.
             -- EUI resumes its normal selection as soon as a native display mode is set.
             for _, name in ipairs(NATIVE_TABS) do
                 local tab = _G[name]
-                local state = tab and frames[tab]
+                local state = tab and ns.EUI.KnownFrameData(tab)
                 if state and state.underline and state.selOverride ~= false and H.Allowed(tab) then
                     S.SetTabSelection(tab, false)
                 end

@@ -3,14 +3,17 @@
 ## Notes: EllesmereUI skins for supported addons including BattlegroundEnemiesFixed, DBM timers, GearQuest Forever and Naowh Forever.
 ## Author: AngelosNaoumis
 ## IconTexture: Interface\AddOns\EUIAdditionalSkinning\Media\Icon
-## X-License: MIT
+## X-License: GPL-2.0
 ## Version: 2.4.0
 ## Dependencies: EllesmereUI
-## OptionalDeps: EllesmereUIBlizzardSkin, EllesmereUIActionBars, EllesmereUIBags
+## OptionalDeps: EllesmereUIBlizzardSkin, EllesmereUIActionBars, EllesmereUIBags, SharedMedia_SyntaxErrorUI
 ## SavedVariables: EUIAdditionalSkinningDB
 
 Core\Catalog.lua
+Engine\EUI.lua
+Engine\Palette.lua
 Core\Core.lua
+Core\Media.lua
 Core\Settings.lua
 Engine\Borders.lua
 Engine\Widgets.lua

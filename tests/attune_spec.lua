@@ -206,6 +206,9 @@ assert(gs.head and gs.head.clip:IsShown(), 'chain header not shown')
 local wash
 for _, region in ipairs(nextRow.regions) do if region.layer == 'HIGHLIGHT' and P.Skin.IsMine(region) then wash = region end end
 assert(wash and nextRow.regions[2].alpha == 0, 'Next window row wash missing, or the native highlight still shown')
+local nextHudHost
+for _, child in ipairs(nextFrame.children) do if ns.OwnFrames[child] then nextHudHost = child end end
+assert(nextHudHost, 'Attune Next window did not receive an owned HUD border host')
 
 -- Live EUI accent change repaints without error.
 T.accent = {0.9, 0.2, 0.3}

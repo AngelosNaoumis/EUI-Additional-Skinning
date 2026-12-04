@@ -116,7 +116,7 @@ function ns.DefineFieldGuide(id, target)
                         local frame = _G[name]
                         if H.Allowed(frame) then
                             popups[frame] = true
-                            H.FloatingPanel(frame)
+                            H.FloatingPanel(frame, "hud")
                             C.AddRoot(frame)
                         end
                     end

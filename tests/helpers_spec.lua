@@ -84,7 +84,7 @@ boxFrame.obj = checkWidget
 local refreshed = 0
 assert(H.Ace(boxFrame, function() refreshed = refreshed + 1 end), 'Ace checkbox')
 -- Fill and edges follow EUI's panel colour (0.07 in the fake facade).
-assert(math.abs(checkWidget.checkbg.color[1] - 0.07 * 0.32) < 1e-6 and checkWidget.check.vertex[1] == T.accent[1] and checkWidget.text.font == 'eui')
+assert(math.abs(checkWidget.checkbg.color[1] - 0.07 * ns.Palette.SHADES.inset.scale) < 1e-6 and checkWidget.check.vertex[1] == T.accent[1] and checkWidget.text.font == 'eui')
 local edges = #boxFrame.regions
 H.Ace(boxFrame); assert(#boxFrame.regions == edges and edges == 7, 'checkbox edges added once')
 checkWidget.disabled = true; H.Ace(boxFrame); assert(checkWidget.check.vertex[1] == 0.5, 'disabled check is grey')

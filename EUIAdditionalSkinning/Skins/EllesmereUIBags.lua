@@ -20,19 +20,15 @@ local function Enabled()
 end
 
 local function SetStockBorderShown(frame, show)
-    local E = _G.EllesmereUI
-    local pp = E and (E.PanelPP or E.PP)
-    if not (pp and pp.GetBorders and pp.GetBorders(frame)) then return end
-    if show and pp.ShowBorder then pp.ShowBorder(frame)
-    elseif not show and pp.HideBorder then pp.HideBorder(frame) end
+    ns.EUI.SetPixelBorderShown(frame, show, true)
 end
 
 ApplyHost = function(frame)
     pending[frame] = nil
-    local engine = ns.GetNativeWindowEngine and ns.GetNativeWindowEngine()
-    local nativeBorder = engine and type(engine.AtlasBorder) == "function"
+    local nativeBorder = ns.EUI.HasWindowBorders() and ns.EUI.CanDrawAtlasBorder()
     local nativeHost = nativeBorder and ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
-    if not (Enabled() and (nativeBorder or ns.HasConfiguredBorder(BAGS))) then
+    local mode = ns.ResolvedBorderMode and ns.ResolvedBorderMode(BAGS, "window") or "blizzWin"
+    if mode == "off" or not (Enabled() and (nativeBorder or ns.HasConfiguredBorder(BAGS, "window"))) then
         if hosts[frame] then hosts[frame]:Hide() end
         if nativeHost and nativeHost.Hide then nativeHost:Hide() end
         SetStockBorderShown(frame, true)
@@ -46,10 +42,10 @@ ApplyHost = function(frame)
     end
 
     SetStockBorderShown(frame, false)
-    local manual = ns.ResolvedBorderMode and ns.ResolvedBorderMode(BAGS) == "manual"
+    local manual = mode == "manual"
     if nativeBorder and not manual then
         if hosts[frame] then hosts[frame]:Hide() end
-        pcall(engine.AtlasBorder, frame)
+        ns.EUI.AtlasBorder(frame)
         local borderHost = ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
         if borderHost then
             ns.OwnFrames[borderHost] = true
@@ -70,14 +66,15 @@ ApplyHost = function(frame)
     local level = math.min(ns.HighestFrameLevel(frame, CHILD_DEPTH) + 1, LEVEL_CAP)
     host:SetFrameLevel(level)
     host:Show()
-    ns.ApplyConfiguredBorder(host, BAGS)
+    ns.ApplyConfiguredBorder(host, BAGS, "window")
 end
 
 local function FlushBags()
     if not (Enabled() and ns.AddOnLoaded(BAGS)) then return end
     if not styleSubscribed then
         styleSubscribed = true
-        ns.OnBorderStyleChanged(function()
+        ns.OnBorderStyleChanged(function(targetId, _, kind)
+            if (targetId and targetId ~= BAGS) or (kind and kind ~= "window") then return end
             for frame in pairs(hosts) do ApplyHost(frame) end
         end)
     end

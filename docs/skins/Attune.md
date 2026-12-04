@@ -14,7 +14,7 @@ Ported from `BeautifulSkins_Attune` (MIT, Copyright (c) 2026 HeartOfD2; full not
 - **Search (`Integrations/Attune/Search/Index.lua`, `Integrations/Attune/Search/SearchUI.lua`):** search strip above the list, result overlay with filter chips (`All`, `Attunements`, `Quests`, `NPCs`, `Items`, `Zones`), `Only open` toggle, accent match highlighting (accent/umlaut folding), status dots, keyboard navigation, jump with vertical scroll, pulse and edge arrow, and chain card marking/dimming.
 - **Details & rewards (`Integrations/Attune/Skin/Detail.lua`):** `AttuneQuestDetail` panel (sheet, map box, +/- buttons, quality-tinted reward frames), `AttuneQuestRewardFrame`, and `AttuneGiverTip`.
 - **Results (`Integrations/Attune/Skin/Results.lua`):** `attunelocal_resultHolder` with zebra stripes, thin scrollbars, and themed AceGUI controls/labels.
-- **Attune: Next (`Integrations/Attune/Skin/NextWindow.lua`):** flat background/border, title bar, close/minimize glyphs, and accent row highlight.
+- **Attune: Next (`Integrations/Attune/Skin/NextWindow.lua`):** flat background, configured HUD border (`"Attune", "hud"` with 1px flat fallback), title bar, close/minimize glyphs, and accent row highlight.
 
 ## Settings (three-dot menu on the Attune row)
 

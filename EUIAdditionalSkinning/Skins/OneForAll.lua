@@ -76,18 +76,34 @@ end, function(S, module)
     local A, UI = _G.OneForAll, _G.OneForAll.UI
     local H = ns.CreateSkinHelper(S, module)
     local unpack = unpack or table.unpack
-    local nodes, fonts, colours, kept, flattened, windows = {}, {}, {}, {}, {}, {}
+    local nodes, fonts, colours, kept, flattened, windows, hudFrames = {}, {}, {}, {}, {}, {}, {}
     local pending, deferred, busy, depth = {}, {}, false, 0
-    local windowNames, trusted = {}, {}
+    local windowNames, hudNames, trusted = {}, {}, {}
     local excludedNames = {OneForAllMinimapCollectorBar=true, OneForAllMinimapCollector=true,
-        OneForAllBuffReminder=true, OneForAllLootFeed=true, OneForAllChatHideButton=true,
-        OneForAllDungeonMapKey=true}
-    for _, suffix in ipairs({"Frame", "Confirm", "BugReport", "Discord", "CraftList", "ProfilePopup", "QuestChain", "WeightEditor", "TrainerSpells", "TalentCode", "Welcome", "WhatsNew", "PreviewFrame", "QuestSharePopup", "CopyChat", "BagsFull", "NearbyAlert",
-        "GuildGames", "GuildGamesTurn", "GuildGamesInvite", "TrackerSettings", "TSMSearch", "TextBox",
+        OneForAllLootFeed=true, OneForAllChatHideButton=true, OneForAllDungeonMapKey=true}
+    for _, suffix in ipairs({"Frame", "Confirm", "BugReport", "Discord", "CraftList", "ProfilePopup",
+        "QuestChain", "WeightEditor", "TrainerSpells", "TalentCode", "Welcome", "WhatsNew",
+        "NewsShot", "PreviewFrame", "QuestSharePopup", "CopyChat", "LibraryInfoPopup", "GuildGames",
+        "GuildGamesTurn", "GuildGamesInvite", "TrackerSettings", "TSMSearch", "TextBox",
         "SkillUpGuide", "LowRank", "WorldMapMenu"}) do
         windowNames["OneForAll"..suffix] = true
     end
+    for _, suffix in ipairs({"BagsFull", "NearbyAlert", "RunTracker", "FlightTimer", "InfoBar", "MiniDungeonMap"}) do
+        hudNames["OneForAll"..suffix] = true
+    end
     local Walk, Flush, Queue, Window
+    local function IsBuffHolder(f)
+        local name = f and f.GetName and f:GetName()
+        return name == "OneForAllBuffReminder"
+    end
+    local function IsBuffCard(f)
+        return f and IsBuffHolder(f.GetParent and f:GetParent())
+    end
+    local function IsHud(f)
+        if hudFrames[f] then return true end
+        local name = f and f.GetName and f:GetName()
+        return name and hudNames[name] and true or false
+    end
     -- A secure Craft button implicitly protects its containing window. That
     -- ancestry is still ours; only explicitly secure controls are excluded.
     H.Allowed = function(f)
@@ -136,7 +152,8 @@ end, function(S, module)
             if not ns.ValidFrame(p, true) or p == UIParent then return false end
             local name = p.GetName and p:GetName()
             if excludedNames[name] then return false end
-            if p == UI.mainWindow or windows[p] or trusted[p] or windowNames[name] then return true end
+            if p == UI.mainWindow or windows[p] or trusted[p] or windowNames[name]
+                or hudNames[name] or hudFrames[p] or name == "OneForAllBuffReminder" then return true end
             p = p.GetParent and p:GetParent()
         end
         return false
@@ -651,22 +668,25 @@ end, function(S, module)
                 p = p.GetParent and p:GetParent()
             end
             if not covered then
-                if f.GetName and windowNames[f:GetName()] then Window(f) end
+                local name = f.GetName and f:GetName()
+                if name and (windowNames[name] or hudNames[name]) then Window(f) end
                 Walk(f)
             end
         end
         Layout()
     end
-    Window = function(f)
-        if not H.Allowed(f) or not Owned(f) or windows[f] then return end
+    Window = function(f, isHud)
+        if not H.Allowed(f) or not Owned(f) or windows[f] or IsBuffHolder(f) then return end
         windows[f] = true
+        local hud = isHud or IsHud(f)
+        if hud then hudFrames[f] = true end
         local keep, before = {}, {}
         for _, t in ipairs(H.Regions(f)) do
             before[t] = true
             WindowArt(f, t)
             if kept[t] then keep[t] = kept[t] end
         end
-        S.Shell(f, {noTopBar = true})
+        S.Shell(f, {noTopBar = true, borderKind = hud and "hud" or nil})
         if f.SetBackdrop then f:SetBackdrop(nil) end
         if f.NineSlice then S.FadeNineSlice(f.NineSlice) end
         if f.Inset then S.Inset(f.Inset) end
@@ -747,7 +767,13 @@ end, function(S, module)
     Wrap(UI, "Column", function(v) if H.Texture(v[1]) then v[1]:SetColorTexture(1, 1, 1, .55); Colour(v[1], "line") end end)
     Wrap(UI, "Card", function(v, owner, anchor) Card(v[1], anchor or owner); Queue(owner) end)
     Wrap(UI, "CardRow", function(v, owner) Card(v[1], owner, true); Queue(owner) end)
+    local SkinBuffReminder
     Wrap(UI, "RoundRect", function(v, owner, anchor, layer, sub, c, inset, r, g, b, a, tex)
+        if IsBuffCard(owner) then
+            for _, t in ipairs(v[1] and v[1].pieces or {}) do H.Fade(t) end
+            if SkinBuffReminder then H.Queue(module, SkinBuffReminder) end
+            return
+        end
         if owner._ofaToggle then
             -- These regions belong to the switch, not its empty pill anchor.
             for _, t in ipairs(v[1].pieces or {}) do H.Fade(t) end
@@ -876,12 +902,155 @@ end, function(S, module)
     for _, name in ipairs({"EnsurePanel", "OpenDropDown"}) do
         Wrap(UI, name, function(v) if H.Allowed(v[1]) then Queue(v[1]) end end)
     end
-    -- Known lazy secondary windows; inspect once on construction via FramedPanel
+    -- Known lazy secondary windows and HUD panels; inspect once on construction
     -- and once here for controls that existed before this skin was enabled.
+    local hudBorderHosts = setmetatable({}, {__mode = "k"})
+    local function AttachHudBorder(f, sibling)
+        if not (Ready() and f and f.GetObjectType and ns.ApplyConfiguredBorder) then return end
+        local host = hudBorderHosts[f]
+        if not host then
+            host = ns.CreateLayerHost and ns.CreateLayerHost(sibling and UIParent or f, 6)
+                or CreateFrame("Frame", nil, sibling and UIParent or f)
+            if host.SetAllPoints then host:SetAllPoints(f) end
+            if host.EnableMouse then host:EnableMouse(false) end
+            if sibling and host.SetFrameStrata and f.GetFrameStrata then
+                host:SetFrameStrata(f:GetFrameStrata() or "DIALOG")
+            end
+            if sibling then
+                H.Script(f, "OnShow", function() if Ready() then host:Show() end end)
+                H.Script(f, "OnHide", function() host:Hide() end)
+                if f.IsShown and not f:IsShown() then host:Hide() end
+            end
+            ns.OwnFrames[host] = true
+            hudBorderHosts[f] = host
+        end
+        if ns.HasConfiguredBorder and ns.HasConfiguredBorder("OneForAll", "hud") then
+            if sibling and f.IsShown then host:SetShown(f:IsShown() and true or false) elseif host.Show then host:Show() end
+            ns.ApplyConfiguredBorder(host, "OneForAll", "hud")
+        elseif host.Hide then
+            host:Hide()
+        end
+    end
+
+    local function SkinRunTracker()
+        if not Ready() then return end
+        local rt = _G.OneForAllRunTracker
+        if H.Allowed(rt) then
+            hudFrames[rt] = true; trusted[rt] = true; Window(rt, true); Queue(rt)
+        end
+        local lr = A.LootRolls and type(A.LootRolls._panel) == "function" and A.LootRolls._panel()
+        if H.Allowed(lr) then
+            hudFrames[lr] = true; trusted[lr] = true; Window(lr, true); Queue(lr)
+        end
+        local marks = _G.OneForAllTrackerMarks
+        if marks and marks.GetObjectType then
+            if H.Allowed(marks) then
+                hudFrames[marks] = true; trusted[marks] = true; Window(marks, true); Queue(marks)
+            elseif not (marks.IsForbidden and marks:IsForbidden()) then
+                AttachHudBorder(marks, true)
+            end
+        end
+    end
+
+    local function SkinInfoBar()
+        if not Ready() then return end
+        local band = _G.OneForAllInfoBar
+        if not H.Allowed(band) then return end
+        hudFrames[band] = true; trusted[band] = true
+        if not State(band).infoBar then
+            State(band).infoBar = true
+            S.Panel(band, {noBorder = true})
+            for _, group in ipairs(band.parts or {}) do
+                for _, t in ipairs(group) do if H.Texture(t) then H.Fade(t) end end
+            end
+        end
+        AttachHudBorder(band)
+        Walk(band)
+    end
+
+    SkinBuffReminder = function()
+        if not Ready() then return end
+        local holder = _G.OneForAllBuffReminder
+        if not H.Allowed(holder) then return end
+        if not State(holder).buffHooked then
+            State(holder).buffHooked = true
+            H.Script(holder, "OnShow", SkinBuffReminder)
+        end
+        local pr, pg, pb = S.GetPanelColor()
+        local ar, ag, ab = S.GetAccentColor()
+        for _, card in ipairs(H.Children(holder)) do
+            if H.Allowed(card) and card.back and card.icon then
+                if not State(card).buffCard then
+                    State(card).buffCard = true
+                    S.SquareIcon(card.icon)
+                    H.Script(card, "OnShow", function() H.Queue(module, SkinBuffReminder) end)
+                    for _, sub in ipairs(H.Children(card)) do
+                        if H.Allowed(sub) and sub ~= card.zz and sub ~= card.iconBox then
+                            for _, tex in ipairs(H.Regions(sub)) do
+                                if H.Texture(tex) then H.Fade(tex) end
+                            end
+                        end
+                    end
+                    for _, fsKey in ipairs({"title", "sub", "time", "charges"}) do
+                        if card[fsKey] then Font(card[fsKey], fsKey == "sub") end
+                    end
+                    if card.zz then
+                        for _, fs in ipairs(H.Regions(card.zz)) do
+                            if fs:GetObjectType() == "FontString" then Font(fs, true) end
+                        end
+                    end
+                end
+                if H.Texture(card.back) then card.back:SetColorTexture(pr, pg, pb, 0.85) end
+                if H.Texture(card.bar) then card.bar:SetColorTexture(ar, ag, ab, 0.95) end
+                AttachHudBorder(card)
+            end
+        end
+    end
+
+    local function SkinHudNamed()
+        for name in pairs(hudNames) do
+            if name ~= "OneForAllInfoBar" then
+                local f = _G[name]
+                if H.Allowed(f) then hudFrames[f] = true; Window(f, true) end
+            end
+        end
+        SkinRunTracker()
+        SkinInfoBar()
+        SkinBuffReminder()
+    end
+
+    if type(A.RunTracker) == "table" then
+        for _, fn in ipairs({"Show", "Layout", "Paint", "Test"}) do H.Hook(A.RunTracker, fn, SkinRunTracker) end
+    end
+    if type(A.InfoBar) == "table" then
+        for _, fn in ipairs({"Apply", "SetLook", "SetScale", "ResetPosition"}) do H.Hook(A.InfoBar, fn, SkinInfoBar) end
+    end
+    if type(A.ShowMiniDungeonMap) == "function" then
+        H.Hook(A, "ShowMiniDungeonMap", SkinHudNamed)
+    end
+    if type(A.QoL) == "table" then
+        for _, fn in ipairs({"CheckBuffs", "BuffLayout", "BuffTest", "SnoozeBuff", "BuffCast"}) do
+            H.Hook(A.QoL, fn, SkinBuffReminder)
+        end
+    end
+    if ns.OnBorderStyleChanged then
+        ns.OnBorderStyleChanged(function(targetId, _, kind)
+            if not Ready() then return end
+            if (targetId and targetId ~= "OneForAll") or (kind and kind ~= "hud") then return end
+            for owner, host in pairs(hudBorderHosts) do
+                if host then
+                    local sibling = host.GetParent and host:GetParent() == UIParent
+                    AttachHudBorder(owner, sibling)
+                end
+            end
+        end)
+    end
+
     for name in pairs(windowNames) do
         local f = _G[name]
         if H.Allowed(f) then Window(f) end
     end
+    SkinHudNamed()
     local function ResumeFactories()
         if not busy then return end
         busy = false
@@ -905,12 +1074,14 @@ end, function(S, module)
             if d.paintCheck then d.paintCheck() end
             if d.opacity then d.opacity() end
         end
+        SkinBuffReminder()
         Layout()
     end) end
     module.refresh = function()
         if not Ready() then return end
         Window(UI.mainWindow)
         for name in pairs(windowNames) do if H.Allowed(_G[name]) then Window(_G[name]) end end
+        SkinHudNamed()
         for f in pairs(windows) do Walk(f); if State(f).opacity then State(f).opacity() end end
         for t, alpha in pairs(kept) do if t:GetAlpha() ~= alpha then t:SetAlpha(alpha) end end
         for _, paint in pairs(faded) do paint() end

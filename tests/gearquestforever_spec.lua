@@ -107,7 +107,7 @@ assert(win.CloseButton.skin.CloseButton, 'X not an EUI close button')
 assert(not button.skin.Button and button.Left.alpha == 0 and button.Middle.alpha == 0, 'template art left or EUI button used')
 local fill, lines = nil, 0
 for _, region in ipairs(button.regions) do
-    if region.layer == 'BACKGROUND' and region.color and math.abs(region.color[1] - 0.115) < 0.001 then fill = region end
+    if region.layer == 'BACKGROUND' and region.color and math.abs(region.color[1] - (0.07 + ns.Palette.SHADES.control.lift)) < 0.001 then fill = region end
     if region.layer == 'BORDER' and region.color and region.color[1] == 0 and region.color[4] == 1 then lines = lines + 1 end
 end
 assert(fill and fill.all == button and lines == 4, 'button not a flat fill with four black lines')
@@ -119,10 +119,10 @@ assert(edit.skin.EditBox, 'edit box not EUI')
 assert(thumb.color and thumb.color[1] == T.accent[1] and barArt.alpha == 0, 'scroll bar not EUI')
 
 -- Parchment, fills and edges stay ours after GearQuest repaints them.
-assert(math.abs(detail.gqParchment.color[1] - 0.0385) < 0.001, 'parchment not a dark fill')
+assert(math.abs(detail.gqParchment.color[1] - 0.07 * ns.Palette.SHADES.inset.scale) < 0.001, 'parchment not a dark fill')
 detail.gqParchment:SetTexture('Interface/GearQuest/Parchment')
-assert(math.abs(detail.gqParchment.color[1] - 0.0385) < 0.001, 'parchment came back')
-assert(math.abs(detail.gqFill.color[1] - 0.0385) < 0.001, 'fill not our grey')
+assert(math.abs(detail.gqParchment.color[1] - 0.07 * ns.Palette.SHADES.inset.scale) < 0.001, 'parchment came back')
+assert(math.abs(detail.gqFill.color[1] - 0.07 * ns.Palette.SHADES.inset.scale) < 0.001, 'fill not our grey')
 detail.gqFill:SetColorTexture(1, 1, 1, 1)
 assert(detail.gqFill.color[1] == T.accent[1] and detail.gqFill.color[4] == 0.25, 'a light fill is not a faint accent')
 assert(detail.gqEdgeTop.color[1] == 0 and detail.gqEdgeTop.color[4] == 1, 'gold edge not a black line')
@@ -137,7 +137,7 @@ assert(lore.textColor[1] == 0.92, 'a new dark colour was not lifted')
 
 -- Backdrops: flat, mapped fill, black edge; an edge-only backdrop gets no visible fill.
 assert(menu.backdrop and menu.backdrop.edgeSize == 1, 'menu backdrop not flat')
-assert(math.abs(menu.backdropColor[1] - 0.0385) < 0.001 and menu.backdropColor[4] == 0.9, 'menu fill not mapped')
+assert(math.abs(menu.backdropColor[1] - 0.07 * ns.Palette.SHADES.inset.scale) < 0.001 and menu.backdropColor[4] == 0.9, 'menu fill not mapped')
 assert(menu.backdropBorder[1] == 0, 'menu edge not black')
 menu:SetBackdropColor(1, 1, 1, 1)
 assert(menu.backdropColor[1] == T.accent[1] and menu.backdropColor[4] == 0.25, 'new light fill not a faint accent')

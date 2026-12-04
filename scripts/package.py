@@ -29,13 +29,14 @@ skins = {p.relative_to(addon).as_posix() for p in (addon / 'Skins').glob('*.lua'
 assert skins == {p for p in loaded if p.startswith('Skins/')}, 'Every skin file must be listed in the TOC'
 subprocess.run([sys.executable, 'tests/run.py'], cwd=root, check=True)
 
-# The player payload: the TOC, the files it loads, the art the code loads by path, and the licence.
-media = sorted(p.relative_to(addon).as_posix() for p in (addon / 'Media').rglob('*.tga'))
+# The player payload: the TOC, the files it loads, the art/fonts the code loads by path, and the licence.
+media = sorted(p.relative_to(addon).as_posix() for p in (addon / 'Media').rglob('*') if p.suffix in ('.tga', '.ttf'))
 code = ''.join((addon / p).read_text() for p in loaded)
 for path in media:
-    # Code loads art by its quoted name; the TOC names its icon by path.
+    # Code loads art by its quoted name (or fonts by filename); the TOC names its icon by path.
+    stem = path.split('/')[-1].rsplit('.', 1)[0]
     in_toc = 'Media\\' + path[len('Media/'):-4].replace('/', '\\') in toc
-    assert f'"{path.split("/")[-1][:-4]}"' in code or in_toc, f'Unused art: {path}'
+    assert f'"{stem}"' in code or f'"{path.split("/")[-1]}"' in code or in_toc, f'Unused media: {path}'
 files = [f'{NAME}.toc', *loaded, *media, 'LICENSE']
 assert (addon / 'LICENSE').read_bytes() == (root / 'LICENSE').read_bytes(), 'EUIAdditionalSkinning/LICENSE differs from LICENSE'
 present = {p.relative_to(addon).as_posix() for p in addon.rglob('*') if p.is_file()}

@@ -9,11 +9,7 @@ local applying = false
 local menuFonts, fontSerial = {}, 0
 local modernInitializers = setmetatable({}, {__mode = "k"})
 
-local function NativeMenuSkinned()
-    local EUI = _G.EllesmereUI
-    return EUI and EUI._applyBlizzardConfiguredBorder ~= nil
-        and (not EllesmereUIDB or EllesmereUIDB.reskinPopupsMenus ~= false)
-end
+local NativeMenuSkinned = ns.EUI.PopupMenusSkinned
 
 local dialogRecords = setmetatable({}, {__mode = "k"})
 function ns.StyleTextureDialog(S, module, frame, active)
@@ -265,7 +261,7 @@ local function Chevron(r, button, native, owner, color)
     local arrow = r.arrows[native]
     if not arrow then
         arrow = button:CreateTexture(nil, "OVERLAY")
-        arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.png")
+        arrow:SetTexture(ns.EUI.Icon("eui-arrow-right"))
         arrow:SetSize(10, 10); arrow:SetPoint("CENTER", native, "CENTER")
         r.arrows[native] = arrow
         r.arrowColors = r.arrowColors or {}

@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- SharedMedia fonts (`Core/Media.lua`, `Media/Fonts/`):
+  - Bundled four fonts and registered them with `LibSharedMedia-3.0`: EAS Gilroy Medium, EAS Gilroy
+    SemiBold, EAS Quicksand SemiBold and SEUI Outfit Semibold. They register only while the addon
+    is switched on.
+  - When `SharedMedia_SyntaxErrorUI` is loaded as an addon (`OptionalDeps` + `ns.AddOnLoaded`), fonts owned by `SharedMedia_SyntaxErrorUI` (`Outfit Semibold`) are skipped while the rest still register.
+- Window & HUD Border Split:
+  - Split global borders into independent **Default Window Border** and **Default HUD Border** settings (`EllesmereUI Windows`, `Manual`, and `Off`) across `Engine/Borders.lua` and `Core/Options.lua`.
+  - Added catalog-driven per-skin **Window Border** and **HUD Border** sections (`Default` / `EllesmereUI Windows` / `Manual` / `Off` + independent resets), showing only applicable domains per skin (including Naowh Forever) and none on borderless Whisper Messenger.
+  - Integrated HUD borders onto `Attune_NextFrame`, `ForeverDungeonJournalRunTracker` (+ Loot/Group rows), `GearQuestTracker`, `AnglerGuideToast`, `FieldGuideToast`, `FieldGuideTargetPanel`, `OneForAllRunTracker` (+ LootRolls & Marks), `OneForAllInfoBar`, `OneForAllBuffReminder` cards, `OneForAllFlightTimer`, `OneForAllMiniDungeonMap`, plus reclassified `OneForAllBagsFull`, `OneForAllNearbyAlert`, `OneForAllNewsShot` (window), and Naowh `Parts.Panel` HUDs (`DestroyCheapestPopup`, trackers, zone info), protected item/trinket buttons, and Naowh `Parts.Tabs` Character/Inspect segmented switches (`Beast | All Stats`) with a single outer border and vertical seam divider; fixed `HighestFrameLevel` lookup in `CastBarHull` / `TopBarGroups`.
+  - Naowh Forever settings popup: removed the redundant **Enable custom borders** (`useEdges`) toggle / `/easnf borders` command and **Enable All** / **Disable All** bulk buttons; moved **Divider strength** and **Button-border strength** under **APPEARANCE** and guarded `BorderLineColor()` against `size <= 0` so dividers stay visible when **HUD Border** is **Off**.
+- Whisper Messenger: its settings no longer offer border options; the button draws no border.
+- Saved settings: no more migrations from earlier versions. Settings saved in the current shape
+  are read as they are; anything else starts from its default. Border choices saved before the
+  Window/HUD split (Naowh Forever's old border source and manual border, Deadly Boss Mods' and
+  BattlegroundEnemiesFixed's border source) go back to Default.
+- Licence: the addon is now GPL-2.0 (it was MIT). Code from earlier releases keeps its MIT
+  notice at the end of `LICENSE`.
+- Colours: every skin uses the same shades of the EllesmereUI panel (raised, control, track,
+  inset, canvas, line). Attune, GearQuest Forever, Forever Dungeon Journal, Ace check boxes and
+  scroll tracks shift slightly to match each other.
+- Internal: one gateway to EllesmereUI (`Engine/EUI.lua`, `ns.EUI`). Every EllesmereUI call,
+  setting and internal goes through it; internals are guarded and listed, and `/eas` says when
+  EllesmereUI is an untested version or an internal is missing. Lint [eui] keeps it that way.
+- Internal: one palette (`Engine/Palette.lua`, `ns.Palette`) for EllesmereUI's panel and accent,
+  the shades derived from them, one brightness measure, the contrast test and the text
+  readability rules; Attune, GearQuest Forever, Forever Dungeon Journal, the helpers and the
+  button labels use it. Button-label contrast now measures brightness the same way as the
+  rest, which may shift a few strongly coloured labels slightly.
+- Options: EllesmereUI's hidden search pre-build no longer creates the settings cogs.
+
 ## 2.4.0 - 2026-12-04
 
 - The addon has its own icon in the AddOns list (`Media/Icon.tga`), and the same logo and a

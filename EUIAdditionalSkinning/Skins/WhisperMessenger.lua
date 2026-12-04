@@ -51,20 +51,9 @@ end, function(S, module)
 
     local function Live() return ns.IsEnabled(module) end
 
-    -- EllesmereUI Chat internals, read only and guarded: ChatFrame1's sidebar data and the profile.
-    local function ChatData()
-        local eui = _G.EllesmereUI
-        local get = eui and eui._chatCFD
-        local cf = _G.ChatFrame1
-        if type(get) ~= "function" or not cf then return nil end
-        local ok, data = pcall(get, cf)
-        return ok and type(data) == "table" and type(data.sidebar) == "table" and data or nil
-    end
-    local function ChatSettings()
-        local db = _G._ECHAT_DB
-        local profile = type(db) == "table" and type(db.profile) == "table" and db.profile
-        return profile and type(profile.chat) == "table" and profile.chat or nil
-    end
+    -- EllesmereUI Chat internals, through the gateway: ChatFrame1's sidebar data and the profile.
+    local function ChatData() return ns.EUI.ChatFrameData(_G.ChatFrame1) end
+    local ChatSettings = ns.EUI.ChatSettings
 
     local function SidebarColor()
         local cfg = ChatSettings()

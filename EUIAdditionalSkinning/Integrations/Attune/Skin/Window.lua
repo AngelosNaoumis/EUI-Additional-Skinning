@@ -372,7 +372,13 @@ end
 local function Apply()
     local parts = A.WindowParts()
     if not parts then return end
-    if not W then W = Build(parts) elseif W.borderHost and W.borderHost.Show then W.borderHost:Show() end
+    if not W then
+        W = Build(parts)
+    else
+        local S = ns.S
+        if S and type(S.Shell) == "function" then pcall(S.Shell, parts.host, {noTopBar = true})
+        elseif W.borderHost and W.borderHost.Show then W.borderHost:Show() end
+    end
     Conceal(parts)
     StyleStatus(parts)
     StyleSurveyMenu()

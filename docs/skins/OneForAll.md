@@ -4,12 +4,12 @@
 
 ## Scope
 
-OneForAll's main frame and its eight lazy sections, profile/confirm/bug-report/discord/craft-list/quest-chain/weight-editor/trainer/talent-code/welcome/what's-new/preview/quest-share windows, the Guild Games window and its turn/invite popups, tracker settings, TSM search, text box, Skill Up guide, Low Rank and World Map menu popups: shells, rarity borders, flat controls, pooled rows.
+OneForAll's main frame and its eight lazy sections, profile/confirm/bug-report/discord/craft-list/quest-chain/weight-editor/trainer/talent-code/welcome/what's-new/news-shot/preview/quest-share/library-info windows, the Guild Games window and its turn/invite popups, tracker settings, TSM search, text box, Skill Up guide, Low Rank and World Map menu popups: shells (`"window"` border domain), rarity borders, flat controls, pooled rows.
 The "OFA" Auction House tab and its page get EUI's tab, buttons, inputs and scroll bar; the buy
 question loses its Blizzard dialog border.
+HUD elements follow the configured `"hud"` border domain: `OneForAllBagsFull`, `OneForAllNearbyAlert`, `OneForAllRunTracker` (plus `LootRolls` and `OneForAllTrackerMarks`), `OneForAllInfoBar`, `OneForAllBuffReminder` cards, `OneForAllFlightTimer`, and `OneForAllMiniDungeonMap`.
 
-Not skinned on purpose (HUD elements, no window): minimap collector, buff reminder, loot feed, chat
-hide button, dungeon map key, run tracker and its marks, info bar, flight timer, mini dungeon map.
+Not skinned on purpose: minimap collector (`OneForAllMinimapCollector` / `OneForAllMinimapCollectorBar`), loot feed (`OneForAllLootFeed`), chat hide button (`OneForAllChatHideButton`), dungeon map key (`OneForAllDungeonMapKey`), and `SecureActionButtonTemplate` overlays (`OneForAllTrackerTarget*`, `OneForAllBuffReminderCast*`, `OneForAllInfoBarUse*`).
 
 Tab construction was inspected in the installed OneForAll 6.7.1 source. In-game visuals remain unchecked.
 
@@ -20,6 +20,7 @@ Tab construction was inspected in the installed OneForAll 6.7.1 source. In-game 
 | Namespace | `OneForAll.UI` (its widget constructors are post-hooked) |
 | Windows | `OneForAllFrame` and the `OneForAll*` secondary windows (named list in the skin), inspected once on construction |
 | Auction House | `OneForAll.AHTab` (`UI/AHTab.lua`): page = the `AuctionHouseFrame` child with `nav` and `listFrame`; tab = `OneForAllAHTab`, or LibAHTab's `OneForAll` button when Auctionator/TSM load the library. `OnShown`, `OnHidden`, `Show`, `Ask` post-hooked; one pass a frame after `AUCTION_HOUSE_SHOW` |
+| HUDs & Alerts | `OneForAllBagsFull`, `OneForAllNearbyAlert`, `OneForAllFlightTimer`, `OneForAllMiniDungeonMap`, `OneForAllRunTracker` (+ `A.LootRolls._panel()`, `OneForAllTrackerMarks`), `OneForAllInfoBar` (`A.InfoBar`), `OneForAllBuffReminder` cards (`A.QoL` hooks + card `OnShow`); live `"hud"` updates via `ns.OnBorderStyleChanged` |
 
 ## Decisions
 
@@ -47,4 +48,4 @@ Tab construction was inspected in the installed OneForAll 6.7.1 source. In-game 
 ## History
 
 - 2.0.0: added.
-- Unreleased: more named popups; the Auction House tab and page.
+- Unreleased: more named popups; the Auction House tab and page; independent `"hud"` border styling across OneForAll's HUD elements (`RunTracker`, `LootRolls`, `TrackerMarks`, `InfoBar`, `BuffReminder` cards, `FlightTimer`, `MiniDungeonMap`, `BagsFull`, `NearbyAlert`).

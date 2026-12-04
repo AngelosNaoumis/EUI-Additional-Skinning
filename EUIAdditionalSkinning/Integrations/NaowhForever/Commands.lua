@@ -7,7 +7,6 @@ local TOGGLES = {
     colors = {"useColors", "EllesmereUI colors"},
     shell = {"useShell", "EllesmereUI-style window backgrounds"},
     slots = {"itemPlates", "Dark item slots"},
-    borders = {"useEdges", "Custom borders"},
 }
 local STRENGTH = {
     border = {"borderAlpha", "Divider"},
@@ -26,44 +25,78 @@ local function OnOff(value)
     return value and "on" or "off"
 end
 
+local function ModeLabel(kind)
+    local setting = A.SkinBorderSetting and A.SkinBorderSetting("NaowhForever", kind) or "default"
+    if setting == "default" then
+        local resolved = A.ResolvedBorderMode and A.ResolvedBorderMode("NaowhForever", kind) or "blizzWin"
+        local text = resolved == "manual" and "manual" or resolved == "off" and "off" or "EllesmereUI Windows"
+        return "default (" .. text .. ")"
+    end
+    if setting == "off" then return "off" end
+    if setting == "manual" then
+        local cfg = A.GetBorderConfig("NaowhForever", kind)
+        return ("manual (%s, %s)"):format(cfg.texture or "solid", cfg.thickness or "thin")
+    end
+    return "EllesmereUI Windows"
+end
+
 local function Status()
     local db = Config:Get()
-    local choice = "EllesmereUI Windows"
-    if db.edgeMode == "default" then
-        choice = "default (" .. (A.BorderMode and A.BorderMode() == "manual" and "manual" or "EllesmereUI Windows") .. ")"
-    elseif db.edgeMode == "manual" or db.edgeMode == "solid" then
-        local manual = Config:Manual()
-        choice = ("manual (%s, %s)"):format(manual.texture, manual.thickness)
-    end
-    Print(("EllesmereUI font %s, window shell %s, item slots %s, border %s, dividers %d%%, button border %d%%.")
-        :format(OnOff(db.useFont), OnOff(db.useShell), OnOff(db.itemPlates), choice, db.borderAlpha, db.buttonBorderAlpha))
-    Print("/easnf font | colors | shell | slots | borders - turn each part on or off")
-    Print("/easnf edge default | windows | <0-4> - inherit default, use EllesmereUI Windows, or set a solid edge (0 = off)")
+    Print(("EllesmereUI font %s, window shell %s, item slots %s, window border %s, HUD border %s, dividers %d%%, button border %d%%.")
+        :format(OnOff(db.useFont), OnOff(db.useShell), OnOff(db.itemPlates), ModeLabel("window"), ModeLabel("hud"), db.borderAlpha, db.buttonBorderAlpha))
+    Print("/easnf font | colors | shell | slots - turn each part on or off")
+    Print("/easnf edge [window|hud] default | windows | off | <0-4> - set border mode or a solid edge (0 = off)")
     Print("/easnf border <0-100> - divider and inner line strength")
     Print("/easnf button <0-100> - button border strength")
     Print("/easnf reset - back to the defaults")
     Print("/easnf debug - show whether the skin is active")
 end
 
+local function ApplyEdgeDomain(domain, mode, size)
+    if mode == "default" or mode == "blizzWin" or mode == "off" then
+        if A.SetSkinBorderMode then A.SetSkinBorderMode("NaowhForever", mode, domain) end
+        return
+    end
+    if A.SetSkinBorderMode then A.SetSkinBorderMode("NaowhForever", "manual", domain) end
+    local cfg = A.EditBorderConfig and A.EditBorderConfig("NaowhForever", domain)
+    if cfg then
+        cfg.texture = "solid"
+        cfg.thickness = Config.LABEL_OF_STEP[size] or "thin"
+        cfg.px = false
+        cfg.offX, cfg.offY, cfg.shiftX, cfg.shiftY = nil, nil, nil, nil
+    end
+end
+
+local function RefreshNaowhBorders(domain)
+    if A.InvalidateBorderStyle then A.InvalidateBorderStyle() end
+    if A.RefreshConfiguredBorders then A.RefreshConfiguredBorders("NaowhForever", nil, domain) end
+end
+
 local function Edge(argument)
-    local db = Config:Get()
-    if argument == "default" or argument == "windows" then
-        db.edgeMode = argument == "windows" and "blizzWin" or "default"
-        Reload(argument == "windows" and "Edges use EllesmereUI Windows." or "Edges inherit Default border source.")
+    local domain, target = argument:match("^(window)%s+(.-)%s*$")
+    if not domain then domain, target = argument:match("^(hud)%s+(.-)%s*$") end
+    if domain then argument = target end
+    local domains = domain and {domain} or {"window", "hud"}
+    local label = domain == "window" and "Window borders" or domain == "hud" and "HUD borders" or "Borders"
+    if argument == "default" or argument == "windows" or argument == "off" then
+        local mode = argument == "windows" and "blizzWin" or argument
+        for _, d in ipairs(domains) do ApplyEdgeDomain(d, mode) end
+        RefreshNaowhBorders(domain)
+        Print(label .. (argument == "windows" and " use EllesmereUI Windows."
+            or argument == "off" and " turned off." or " inherit their global default."))
         return
     end
     local size = tonumber(argument)
     if not size or size < 0 or size > Config.EDGE_MAX then
-        Print("/easnf edge default | windows - inherit Default or use EllesmereUI Windows")
-        Print("/easnf edge <0-" .. Config.EDGE_MAX .. "> - a solid manual border (0 = off)")
+        Print("/easnf edge [window|hud] default | windows | off - set border mode")
+        Print("/easnf edge [window|hud] <0-" .. Config.EDGE_MAX .. "> - a solid manual border (0 = off)")
         return
     end
     size = math.floor(size + 0.5)
-    local manual = Config:Manual()
-    db.edgeMode, db.edgeSize = "manual", size
-    manual.texture, manual.thickness, manual.px = "solid", Config.LABEL_OF_STEP[size] or "thin", false
-    manual.offX, manual.offY, manual.shiftX, manual.shiftY = nil, nil, nil, nil
-    Reload(size == 0 and "Edges off." or ("Solid manual border, size %s."):format(manual.thickness))
+    local thickness = Config.LABEL_OF_STEP[size] or "thin"
+    for _, d in ipairs(domains) do ApplyEdgeDomain(d, "manual", size) end
+    RefreshNaowhBorders(domain)
+    Print(size == 0 and (label .. " set to none.") or ("%s set to solid (%s)."):format(label, thickness))
 end
 
 function NS.RegisterCommands(debugReport)

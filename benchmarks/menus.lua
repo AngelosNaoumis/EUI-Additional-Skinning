@@ -34,6 +34,7 @@ local ns = {IsEnabled = function() return true end}
 -- What Core provides before these files load (no events fire in this workload).
 ns.OnEvent = function() end
 ns.OwnFrames = {}
+for _, f in ipairs({'/Engine/EUI.lua', '/Engine/Palette.lua'}) do if io.open(root .. f) then assert(loadfile(root .. f))('EUIAdditionalSkinning', ns) end end
 assert(loadfile(root .. '/Engine/Menus.lua'))('EUIAdditionalSkinning', ns)
 local function Workload()
     reads = 0

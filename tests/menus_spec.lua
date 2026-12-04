@@ -85,6 +85,7 @@ local S = {GetFont = function() return 'eui-font', '' end, GetAccentColor = func
     OnLooksChanged = function(fn) looks[#looks + 1] = fn end}
 function S.Shell(f, options) f.shell = true; assert(options.noTopBar) end
 local module = {enabled = true}
+assert(loadfile('EUIAdditionalSkinning/Engine/EUI.lua'))('EUIAdditionalSkinning', ns)
 assert(loadfile('EUIAdditionalSkinning/Engine/Menus.lua'))('EUIAdditionalSkinning', ns)
 local owner, unrelated = frame(), frame()
 DropDownList1 = frame('Frame', 'DropDownList1')

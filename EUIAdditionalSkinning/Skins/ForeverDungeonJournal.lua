@@ -55,9 +55,34 @@ local function RunTracker(S, module, journal)
         Ring(f)
     end
 
+    local function ApplyHudPanel(frame)
+        local off = ns.ResolvedBorderMode and ns.ResolvedBorderMode("ForeverDungeonJournal", "hud") == "off"
+        if off then
+            S.Panel(frame, {noBorder = true})
+            local host = styled[frame]
+            if type(host) == "table" and host.Hide then host:Hide() end
+            return type(host) == "table" and host or true
+        elseif ns.HasConfiguredBorder and ns.HasConfiguredBorder("ForeverDungeonJournal", "hud") then
+            S.Panel(frame, {noBorder = true})
+            local host = styled[frame]
+            if type(host) ~= "table" then
+                host = ns.CreateLayerHost and ns.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
+                if host.SetAllPoints then host:SetAllPoints(frame) end
+                ns.OwnFrames[host] = true
+            end
+            if host.Show then host:Show() end
+            ns.ApplyConfiguredBorder(host, "ForeverDungeonJournal", "hud")
+            return host
+        else
+            S.Panel(frame)
+            return true
+        end
+    end
+
     local function Decorate(t)
         deco = {}
-        S.Panel(t)
+        local host = ApplyHudPanel(t)
+        if type(host) == "table" then deco.borderHost = host end
         if t.SetBackdropColor then
             t:SetBackdropColor(0, 0, 0, 0)
             t:SetBackdropBorderColor(0, 0, 0, 0)
@@ -184,14 +209,25 @@ local function RunTracker(S, module, journal)
         for _, key in ipairs({"groupRow", "lootRow"}) do
             local row = t[key]
             if not styled[row] and H.Allowed(row) then
-                styled[row] = true
-                S.Panel(row)
+                styled[row] = ApplyHudPanel(row)
                 if row.SetBackdropColor then
                     row:SetBackdropColor(0, 0, 0, 0)
                     row:SetBackdropBorderColor(0, 0, 0, 0)
                 end
             end
         end
+    end
+    if ns.OnBorderStyleChanged then
+        ns.OnBorderStyleChanged(function(targetId, _, kind)
+            if not ns.IsEnabled(module) then return end
+            if (targetId and targetId ~= "ForeverDungeonJournal") or (kind and kind ~= "hud") then return end
+            local t = _G.ForeverDungeonJournalRunTracker
+            if not H.Allowed(t) then return end
+            if deco then ApplyHudPanel(t) end
+            for _, key in ipairs({"groupRow", "lootRow"}) do
+                if styled[t[key]] and H.Allowed(t[key]) then ApplyHudPanel(t[key]) end
+            end
+        end)
     end
     H.Hook(journal, "UpdateRunTracker", Paint)
     H.Hook(journal, "TrackerLootToggle", Paint)
@@ -259,16 +295,12 @@ end, function(S, module)
     local function Busy()
         return InCombatLockdown and InCombatLockdown()
     end
-    local panelR, panelG, panelB, panelA = 0.06, 0.06, 0.06, 0.96
+    local panelR, panelG, panelB = ns.Palette.Panel(nil)
+    local panelA = 0.96
     local borderR, borderG, borderB = 0.04, 0.04, 0.04
-    local function DerivedColor(offset, minVal)
-        local r = math.max(minVal or 0, math.min(1, panelR + offset))
-        local g = math.max(minVal or 0, math.min(1, panelG + offset))
-        local b = math.max(minVal or 0, math.min(1, panelB + offset))
-        return r, g, b
-    end
+    local function Shade(name) return ns.Palette.ShadeOf(name, panelR, panelG, panelB) end
     local function Gradient(t, first, last)
-        local r, g, b = 0.15 + panelR * 0.85, 0.15 + panelG * 0.85, 0.15 + panelB * 0.85
+        local r, g, b = Shade("track")
         t:SetColorTexture(1, 1, 1, 1)
         if t.SetGradient and CreateColor then
             t:SetGradient("HORIZONTAL", CreateColor(r, g, b, first), CreateColor(r, g, b, last))
@@ -301,7 +333,7 @@ end, function(S, module)
         local icon = arrows[button]
         if not icon then
             icon = button:CreateTexture(nil, "OVERLAY")
-            icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png")
+            icon:SetTexture(ns.EUI.Icon("eui-arrow-down3"))
             icon:SetSize(10, 7); icon:SetPoint("CENTER")
             if icon.SetRotation then icon:SetRotation(direction == "up" and math.pi or 0) end
             arrows[button] = icon
@@ -338,7 +370,7 @@ end, function(S, module)
         if not H.Allowed(button) then return end
         if not button.euiCaret and button.CreateTexture then
             local caret = button:CreateTexture(nil, "OVERLAY")
-            caret:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png")
+            caret:SetTexture(ns.EUI.Icon("eui-arrow-down3"))
             caret:SetSize(10, 7); caret:SetPoint("RIGHT", button, "RIGHT", -8, 0)
             button.euiCaret = caret
         end
@@ -362,7 +394,7 @@ end, function(S, module)
             H.Fade(nativeArrow)
             if not f.fdjSkinArrow and f.CreateTexture then
                 local t = f:CreateTexture(nil, "OVERLAY")
-                t:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png")
+                t:SetTexture(ns.EUI.Icon("eui-arrow-down3"))
                 t:SetPoint("RIGHT", f, "RIGHT", -7, 0); t:SetSize(10, 7)
                 f.fdjSkinArrow = t
             end
@@ -460,19 +492,22 @@ end, function(S, module)
 
     local function Palette()
         fontGeneration = fontGeneration + 1
-        local r, g, b = S.GetAccentColor()
-        local pr, pg, pb, pa = ns.PanelColor(S)
-        if pr then panelR, panelG, panelB, panelA = pr, pg, pb, pa or 0.96 end
-        borderR, borderG, borderB = DerivedColor(-0.015, 0.02)
+        local r, g, b = ns.Palette.Accent(S)
+        local pa
+        panelR, panelG, panelB, pa = ns.Palette.Panel(S)
+        panelA = pa or 0.96
+        borderR, borderG, borderB = Shade("line")
         for _, canvas in pairs(canvases) do PaintCanvas(canvas) end
         for _, theme in pairs(journal.THEMES or {}) do
-            theme.frame = {panelR * 0.5, panelG * 0.5, panelB * 0.5, panelA}
+            local ir, ig, ib = Shade("inset")
+            local rr, rg, rb = Shade("raised")
+            theme.frame = {ir, ig, ib, panelA}
             theme.content = {panelR, panelG, panelB, panelA}
             theme.header = {panelR, panelG, panelB, panelA}
-            theme.left = {panelR * 0.5, panelG * 0.5, panelB * 0.5, panelA}
+            theme.left = {ir, ig, ib, panelA}
             theme.right = {panelR, panelG, panelB, panelA}
-            theme.row = {panelR + 0.02, panelG + 0.02, panelB + 0.02, 0.92}
-            theme.lootRow = {panelR + 0.02, panelG + 0.02, panelB + 0.02, 0.92}
+            theme.row = {rr, rg, rb, 0.92}
+            theme.lootRow = {rr, rg, rb, 0.92}
             theme.rowSelected = {r * 0.25, g * 0.25, b * 0.25, 0.95}
             theme.border = {borderR, borderG, borderB, 1}
             theme.title = {r, g, b}
@@ -680,7 +715,7 @@ end, function(S, module)
             H.Font(f.title, 0.93, 0.93, 0.95)
             if f.topShade then f.topShade:SetColorTexture(0, 0, 0, 0.26) end
             if f.innerGlow then
-                local gr, gg, gb = DerivedColor(0.14)
+                local gr, gg, gb = Shade("track")
                 f.innerGlow:SetColorTexture(gr, gg, gb, 0.35)
             end
             for _, text in ipairs(H.Regions(f)) do H.Font(text) end
@@ -803,7 +838,7 @@ end, function(S, module)
             H.Font(f.dungeonTitle, r, g, b)
             if f.homePanel then
                 for _, t in ipairs(H.Regions(f.homePanel)) do
-                    if t.GetHeight and t:GetHeight() == 1 and t.SetColorTexture then t:SetColorTexture(0.15 + panelR * 0.85, 0.15 + panelG * 0.85, 0.15 + panelB * 0.85, 0.35) end
+                    if t.GetHeight and t:GetHeight() == 1 and t.SetColorTexture then local hr, hg, hb = Shade("track"); t:SetColorTexture(hr, hg, hb, 0.35) end
                 end
             end
             if f.languageMenu then Panel(f.languageMenu); H.Scan(f.languageMenu, refresh, Visit) end

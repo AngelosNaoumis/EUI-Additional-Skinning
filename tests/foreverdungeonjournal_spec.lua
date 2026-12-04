@@ -79,6 +79,9 @@ assert(journal.lfgButton.icon.skin.SquareIcon == true, 'dungeon header icon kept
 ForeverDungeonJournal_NS.UpdateRunTracker()
 assert(updates == 1, 'UpdateRunTracker replaced')
 assert(tracker.skin.Panel and tracker.backdropColor[4] == 0, 'tracker kept its brown backdrop')
+local trackerHudHost
+for _, child in ipairs(tracker.children) do if ns2.OwnFrames[child] then trackerHudHost = child end end
+assert(trackerHudHost, 'FDJ RunTracker did not receive a configured HUD border host')
 assert(tracker.close.skin.CloseButton and tracker.reset.skin.Button, 'tracker header buttons not styled')
 assert(tracker.timeLabel:GetText() == 'TIME' and tracker.xpLabel:GetText() == 'MOB XP', 'stat labels not capitalised')
 local boss = tracker.portraits[1]

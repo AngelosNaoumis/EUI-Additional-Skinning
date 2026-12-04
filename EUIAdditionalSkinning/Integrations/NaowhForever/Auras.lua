@@ -23,7 +23,7 @@ local function HideGround(button)
 end
 
 function Auras:Initialize(naowh, db, isSkinned, isAccessible, createBorder)
-    if not (db.useEdges and db.auraBorders) then return end
+    if not db.auraBorders then return end
     self.isSkinned = isSkinned
     self.isAccessible = isAccessible
     self.createBorder = createBorder

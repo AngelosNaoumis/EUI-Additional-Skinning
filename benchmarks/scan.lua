@@ -38,6 +38,7 @@ local function frame(kind)
     function f.bg:SetAlpha(v) self.alpha = v; counters.alpha = (counters.alpha or 0) + 1 end
     return f
 end
+for _, f in ipairs({'/Engine/EUI.lua', '/Engine/Palette.lua'}) do if io.open(BENCH_ROOT .. f) then assert(loadfile(BENCH_ROOT .. f))('EUIAdditionalSkinning', ns) end end
 assert(loadfile(BENCH_ROOT .. '/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
 local S = {Font = function() end}
 local module = {}

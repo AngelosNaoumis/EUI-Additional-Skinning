@@ -69,6 +69,8 @@ local function Attach(S, module)
     local H, timers = ns.CreateSkinHelper(S, module), _G.DBT
     local frames = setmetatable({}, {__mode = "k"})
     local observed = setmetatable({}, {__mode = "k"})
+    -- Bumped when the border style changes, so each hull is drawn again once (not on every ApplyStyle).
+    local styleGeneration = 0
 
     local function VisibleIcon(frame)
         if H.Allowed(frame) and Read(frame, "IsShown") then return frame end
@@ -103,9 +105,14 @@ local function Attach(S, module)
         end
         state.hull:SetFrameLevel(math.max(state.hull:GetFrameLevel() or 1, math.min(seamLevel + 1, MAX_LEVEL)))
         PlaceHull(state, left or bar, right or bar, tallest)
+        if state.drawn ~= styleGeneration then
+            state.drawn = ns.ApplyConfiguredBorder(state.hull, ID, "hud") and styleGeneration or false
+        end
         if not state.drawn then
-            state.drawn = ns.ApplyConfiguredBorder(state.hull, ID)
-            if not state.drawn then state.hull:Hide(); return end
+            state.hull:Hide()
+            PlaceSeam(state, "leftSeam", nil, seamLevel)
+            PlaceSeam(state, "rightSeam", nil, seamLevel)
+            return
         end
         state.hull:Show()
         local seams = ns.SkinFeature(ID, "icons")
@@ -140,6 +147,14 @@ local function Attach(S, module)
     H.Hook(timers, "CreateBar", function(_, _, id)
         if not (issecretvalue and issecretvalue(id)) then Watch(timers:GetBar(id)) end
     end)
+    if ns.OnBorderStyleChanged then
+        ns.OnBorderStyleChanged(function(targetId, _, kind)
+            if not ns.IsEnabled(module) then return end
+            if (targetId and targetId ~= ID) or (kind and kind ~= "hud") then return end
+            styleGeneration = styleGeneration + 1
+            module.refresh()
+        end)
+    end
     module.refresh()
 end
 

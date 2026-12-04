@@ -6,7 +6,7 @@ ns.SlashCommands = ns.SlashCommands or {}
 
 local modulesByID, pendingInstalls, combatLoads = {}, {}, {}
 local characterKey, targetState = nil, {}
-local initializedDB, combatInstalls
+local combatInstalls
 
 function ns.Print(message)
     DEFAULT_CHAT_FRAME:AddMessage("|cff0cd29fEUI Additional Skinning:|r " .. message)
@@ -50,39 +50,9 @@ local function Report(entry, problem)
     geterrorhandler()(ADDON .. " / " .. entry.label .. ": " .. tostring(problem))
 end
 
-local function RemovePreference(db, field, id)
-    local values = db[field]
-    if type(values) ~= "table" then return end
-    values[id] = nil
-    if next(values) == nil then db[field] = nil end
-end
-
-local function UpgradeRetiredPreferences(db)
-    for _, field in ipairs({"skins", "buttonStyles", "skinFeatures", "skinSettings"}) do
-        RemovePreference(db, field, "LayerSwap")
-    end
-    local bge = type(db.skinFeatures) == "table" and db.skinFeatures.BattlegroundEnemiesFixed
-    if type(bge) == "table" then
-        bge.castbars = nil
-        if next(bge) == nil then RemovePreference(db, "skinFeatures", "BattlegroundEnemiesFixed") end
-    end
-    local naowh = type(db.skinSettings) == "table" and db.skinSettings.NaowhForever
-    if type(naowh) == "table" then
-        naowh.buttonFontSize = nil
-        naowh.autoResizeButtonText = nil
-        naowh.minimumAutoFontSize = nil
-        if next(naowh) == nil then RemovePreference(db, "skinSettings", "NaowhForever") end
-    end
-end
-
 function ns.DB()
     if type(EUIAdditionalSkinningDB) ~= "table" then EUIAdditionalSkinningDB = {} end
-    local db = EUIAdditionalSkinningDB
-    if db ~= initializedDB then
-        initializedDB = db
-        UpgradeRetiredPreferences(db)
-    end
-    return db
+    return EUIAdditionalSkinningDB
 end
 
 -- Returns whether a target folder has finished loading in this session.
@@ -216,7 +186,7 @@ local function ConnectFacade(entry, facade)
 end
 
 local function ConnectEligibleTargets()
-    local host = _G.EllesmereUI
+    local host = ns.EUI.Host()
     if not (host and host.RegisterSkin) then return end
     for _, entry in ipairs(ns.skinCatalog) do
         if not entry.registered and ns.TargetEnabled(entry) then
@@ -260,7 +230,7 @@ end
 
 local function LoadTargets(event)
     ns.DB()
-    if event == "PLAYER_LOGIN" and not (_G.EllesmereUI and _G.EllesmereUI.RegisterSkin) then
+    if event == "PLAYER_LOGIN" and not (ns.EUI.Host() and ns.EUI.Host().RegisterSkin) then
         ns.Print("Skin API unavailable. Update EllesmereUI.")
     end
     ConnectEligibleTargets()
@@ -304,6 +274,11 @@ local function ShowStatus()
     ns.Print("v" .. ns.VERSION .. " | /eas options, on, off, refresh, euibags; /easnf for Naowh Forever")
     if ns.DebugMode() then ns.Print("Debug Mode: /eas dump <frame|mouse|clear>, probe <frame|mouse>, perf [off|reset]") end
     if not ns.IsEnabled() then ns.Print("Skinning disabled. Enable it and run /reload.") end
+    local missing = ns.EUI.MissingInternals()
+    if #missing > 0 or (ns.EUI.Host() and not ns.EUI.IsTestedVersion()) then
+        ns.Print("EllesmereUI " .. (ns.EUI.Version() or "?") .. " is untested"
+            .. (#missing > 0 and ("; missing: " .. table.concat(missing, ", ")) or "") .. ".")
+    end
     for _, entry in ipairs(ns.skinCatalog) do ns.Print(entry.label .. ": " .. ns.Status(entry)) end
 end
 

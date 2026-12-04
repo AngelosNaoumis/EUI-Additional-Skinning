@@ -2,7 +2,7 @@ local ADDON, ns = ...
 local MODULE_KEY = "Skins"
 
 local function RefreshOptions()
-    local EUI = _G.EllesmereUI
+    local EUI = ns.EUI.Host()
     if not (EUI and EUI.RefreshPage) then return end
     local key = EUI.GetPluginModuleKey and EUI.GetPluginModuleKey(ADDON, MODULE_KEY)
     if key and EUI.GetActiveModule and EUI:GetActiveModule() ~= key then
@@ -16,7 +16,7 @@ local function MasterOff() return ns.DB().disabled and true or false end
 
 local generation = 0
 local function QueueReload(message)
-    local EUI = _G.EllesmereUI
+    local EUI = ns.EUI.Host()
     generation = generation + 1
     local mine = generation
     C_Timer.After(0.4, function()
@@ -127,24 +127,26 @@ local function CogRow(entry, setting)
     return row
 end
 
-local BORDER_MODES = {blizzWin = "EllesmereUI Windows", manual = "Manual"}
-local SKIN_BORDER_MODES = {default = "Default", blizzWin = "EllesmereUI Windows", manual = "Manual"}
+local BORDER_MODES = {blizzWin = "EllesmereUI Windows", manual = "Manual", off = "Off"}
+local BORDER_MODE_ORDER = {"blizzWin", "manual", "off"}
+local SKIN_BORDER_MODES = {default = "Default", blizzWin = "EllesmereUI Windows", manual = "Manual", off = "Off"}
+local SKIN_BORDER_ORDER = {"default", "blizzWin", "manual", "off"}
 
-local function BorderChanged(targetId)
+local function BorderChanged(targetId, kind)
     if ns.InvalidateBorderStyle then ns.InvalidateBorderStyle() end
-    if ns.RefreshConfiguredBorders then ns.RefreshConfiguredBorders(targetId) end
+    if ns.RefreshConfiguredBorders then ns.RefreshConfiguredBorders(targetId, nil, kind) end
 end
 
 -- The manual border rows (Core/Settings.lua) in this page's row format, hidden unless the
 -- border source is Manual; offsets and shifts also need a textured style.
-local function ManualBorderRows(targetId, isManual)
-    local function Cfg() return ns.GetBorderConfig(targetId) end
+local function ManualBorderRows(targetId, isManual, kind)
+    local function Cfg() return ns.GetBorderConfig(targetId, kind) end
     local function Hidden() return not isManual() end
     local function SolidHidden() return Hidden() or (Cfg().texture or "solid") == "solid" end
-    local function Changed() BorderChanged(targetId) end
+    local function Changed() BorderChanged(targetId, kind) end
     return ns.ManualBorderRows({
         get = Cfg,
-        edit = function() return ns.EditBorderConfig(targetId) end,
+        edit = function() return ns.EditBorderConfig(targetId, kind) end,
         changed = Changed,
         picked = function() Changed(); RefreshOptions() end,
         thicknessFallback = true,
@@ -155,6 +157,21 @@ local function ManualBorderRows(targetId, isManual)
             row.hidden = textured and SolidHidden or Hidden
         end,
     })
+end
+
+local function BorderSection(entry, kind, title, label, tooltip)
+    local isManual = function() return ns.SkinBorderSetting(entry.id, kind) == "manual" end
+    local rows = {{
+        type = "dropdown", label = label, tooltip = tooltip,
+        values = SKIN_BORDER_MODES, order = SKIN_BORDER_ORDER,
+        get = function() return ns.SkinBorderSetting(entry.id, kind) end,
+        set = function(value)
+            ns.SetSkinBorderMode(entry.id, value, kind)
+            BorderChanged(entry.id, kind); RefreshOptions()
+        end,
+    }}
+    for _, row in ipairs(ManualBorderRows(entry.id, isManual, kind)) do rows[#rows + 1] = row end
+    return {title = title, rows = rows}
 end
 
 local function PopupSections(entry)
@@ -170,22 +187,38 @@ local function PopupSections(entry)
             set = function(value) SetButtonStyle(entry, value) end,
         }
     end
-    if not entry.integration then
-        local isManual = function() return ns.SkinBorderSetting(entry.id) == "manual" end
-        appearance[#appearance + 1] = {
-            type = "dropdown", label = "Border Source",
-            tooltip = "Default follows the Default border source on the main Skins page. Choose EllesmereUI Windows or Manual to override just this skin.",
-            values = SKIN_BORDER_MODES, order = {"default", "blizzWin", "manual"},
-            get = function() return ns.SkinBorderSetting(entry.id) end,
-            set = function(value)
-                ns.SetSkinBorderMode(entry.id, value)
-                BorderChanged(entry.id); RefreshOptions()
-            end,
-        }
-        for _, row in ipairs(ManualBorderRows(entry.id, isManual)) do appearance[#appearance + 1] = row end
+    local registered = ns.skinSettings and ns.skinSettings[entry.id]
+    local registeredSections = {}
+    if registered then
+        for _, section in ipairs(registered.sections) do
+            local title = section.title or section.section or section[1]
+            local source = section.settings or section.rows or section[2] or {}
+            if type(source) == "function" then source = source() end
+            local rows = {}
+            for _, setting in ipairs(source) do rows[#rows + 1] = CogRow(entry, setting) end
+            if #rows > 0 then
+                if title == "APPEARANCE" and not section.hidden then
+                    for _, row in ipairs(rows) do appearance[#appearance + 1] = row end
+                else
+                    registeredSections[#registeredSections + 1] = {
+                        title = title, rows = rows, hidden = section.hidden, stackLast = section.stackLast,
+                    }
+                end
+            end
+        end
     end
     if #appearance > 0 then
         sections[#sections + 1] = {title = "APPEARANCE", rows = appearance}
+    end
+    if not entry.noBorders then
+        if entry.windowBorder then
+            sections[#sections + 1] = BorderSection(entry, "window", "WINDOW BORDER", "Window Border",
+                "Default inherits Default Window Border. Choose EllesmereUI Windows, Manual, or Off to override windows in this skin.")
+        end
+        if entry.hudBorder then
+            sections[#sections + 1] = BorderSection(entry, "hud", "HUD BORDER", "HUD Border",
+                "Default inherits Default HUD Border. Choose EllesmereUI Windows, Manual, or Off to override HUD elements in this skin.")
+        end
     end
     if entry.features then
         local rows = {}
@@ -198,20 +231,8 @@ local function PopupSections(entry)
         end
         sections[#sections + 1] = {title = "COMPONENTS", rows = rows}
     end
-    local registered = ns.skinSettings and ns.skinSettings[entry.id]
-    if registered then
-        for _, section in ipairs(registered.sections) do
-            local source = section.settings or section.rows or section[2] or {}
-            if type(source) == "function" then source = source() end
-            local rows = {}
-            for _, setting in ipairs(source) do rows[#rows + 1] = CogRow(entry, setting) end
-            if #rows > 0 then
-                sections[#sections + 1] = {
-                    title = section.title or section.section or section[1],
-                    rows = rows, hidden = section.hidden, stackLast = section.stackLast,
-                }
-            end
-        end
+    for _, section in ipairs(registeredSections) do
+        sections[#sections + 1] = section
     end
     if #sections > 0 then
         sections[#sections + 1] = {
@@ -219,7 +240,7 @@ local function PopupSections(entry)
             rows = {{
                 type = "button", label = "Reset to Defaults",
                 action = function()
-                    local EUI = _G.EllesmereUI
+                    local EUI = ns.EUI.Host()
                     local reset = function()
                         ns.ResetSkinSettings(entry.id)
                         local info = ns.skinSettings and ns.skinSettings[entry.id]
@@ -247,98 +268,91 @@ end
 
 local function BorderDefaultRow()
     return {
-        type = "dropdown", text = "Default border source",
-        tooltip = "Shared border profile inherited by all skins by default. EllesmereUI Windows follows your EllesmereUI Window Borders; Manual lets you customize it from the settings cog.",
+        type = "dropdown", text = "Default Window Border",
+        tooltip = "Shared border profile inherited by all skinned windows unless overridden per skin. Choose EllesmereUI Windows, Manual (via settings cog), or Off.",
         disabled = function() return BorderLockReason() ~= nil end,
         disabledTooltip = BorderLockReason, rawTooltip = true,
-        values = BORDER_MODES, order = {"blizzWin", "manual"},
+        values = BORDER_MODES, order = BORDER_MODE_ORDER,
         getValue = function() return ns.BorderMode() end,
         setValue = function(value)
-            ns.SetSkinBorderMode(nil, value)
-            BorderChanged(); RefreshOptions()
+            ns.SetSkinBorderMode(nil, value, "window")
+            BorderChanged(nil, "window"); RefreshOptions()
         end,
     }
 end
 
-local function DefaultBorderSections()
+local function DefaultWindowBorderSections()
     local isManual = function() return ns.BorderMode() == "manual" end
     local rows = {
         {
             type = "dropdown", label = "Border Source",
-            tooltip = "Default border profile inherited by all skins unless overridden per skin.",
-            values = BORDER_MODES, order = {"blizzWin", "manual"},
+            tooltip = "Default border profile inherited by all skinned windows unless overridden per skin.",
+            values = BORDER_MODES, order = BORDER_MODE_ORDER,
             get = function() return ns.BorderMode() end,
             set = function(value)
-                ns.SetSkinBorderMode(nil, value)
-                BorderChanged(); RefreshOptions()
+                ns.SetSkinBorderMode(nil, value, "window")
+                BorderChanged(nil, "window"); RefreshOptions()
             end,
         },
     }
-    for _, row in ipairs(ManualBorderRows(nil, isManual)) do rows[#rows + 1] = row end
+    for _, row in ipairs(ManualBorderRows(nil, isManual, "window")) do rows[#rows + 1] = row end
     return {
-        {title = "DEFAULT BORDERS", rows = rows},
+        {title = "DEFAULT WINDOW BORDER", rows = rows},
         {
             title = "RESET", stackLast = true,
             rows = {{
-                type = "button", label = "Reset Borders",
+                type = "button", label = "Reset Window Border",
                 action = function()
-                    local db = ns.DB()
-                    if type(db.borders) == "table" then
-                        local keepHud, keepHudCfg, keepSkins = db.borders.hudMode, db.borders.hud, db.borders.skins
-                        db.borders = nil
-                        if keepHud or keepHudCfg or keepSkins then
-                            db.borders = {mode = "blizzWin", hudMode = keepHud, hud = keepHudCfg, skins = keepSkins}
-                        end
-                    end
-                    BorderChanged(); RefreshOptions()
+                    ns.ResetSkinBorderConfig(nil, "window")
+                    BorderChanged(nil, "window"); RefreshOptions()
                 end,
             }},
         },
     }
 end
 
-local function ElementBorderSections()
+local function DefaultHudBorderSections()
     local isManual = function() return ns.HudBorderMode() == "manual" end
     local rows = {
         {
             type = "dropdown", label = "Border Source",
-            tooltip = "Shared border style for HUD skins (Battleground Enemies, DBM, and Field Guides). EllesmereUI Windows matches Blizzard & Naowh windows; Manual uses the custom settings below.",
-            values = BORDER_MODES, order = {"blizzWin", "manual"},
+            tooltip = "Default border profile inherited by all skinned HUD elements unless overridden per skin.",
+            values = BORDER_MODES, order = BORDER_MODE_ORDER,
             get = function() return ns.HudBorderMode() end,
             set = function(value)
-                ns.SetSkinBorderMode("hud", value)
-                BorderChanged(); RefreshOptions()
+                ns.SetSkinBorderMode("hud", value, "hud")
+                BorderChanged("hud", "hud"); RefreshOptions()
             end,
         },
     }
-    for _, row in ipairs(ManualBorderRows("hud", isManual)) do rows[#rows + 1] = row end
+    for _, row in ipairs(ManualBorderRows("hud", isManual, "hud")) do rows[#rows + 1] = row end
 
     return {
-        {title = "HUD BORDERS", rows = rows},
+        {title = "DEFAULT HUD BORDER", rows = rows},
         {
             title = "RESET", stackLast = true,
             rows = {{
-                type = "button", label = "Reset Borders",
+                type = "button", label = "Reset HUD Border",
                 action = function()
-                    ns.ResetSkinBorderConfig("hud")
-                    BorderChanged(); RefreshOptions()
+                    ns.ResetSkinBorderConfig("hud", "hud")
+                    BorderChanged("hud", "hud"); RefreshOptions()
                 end,
             }},
         },
     }
 end
 
-local function ElementBorderRow()
+local function HudBorderDefaultRow()
     return {
-        type = "dropdown", text = "HUD Borders",
-        tooltip = "Shared border style used by HUD skins (Battleground Enemies, DBM, Field Guides) when their per-skin Border Source is Default.",
+        type = "dropdown", text = "Default HUD Border",
+        tooltip = "Shared border profile inherited by all skinned HUD elements unless overridden per skin. Choose EllesmereUI Windows, Manual (via settings cog), or Off.",
         disabled = function() return BorderLockReason() ~= nil end,
         disabledTooltip = BorderLockReason, rawTooltip = true,
-        values = BORDER_MODES, order = {"blizzWin", "manual"},
+        values = BORDER_MODES, order = BORDER_MODE_ORDER,
         getValue = function() return ns.HudBorderMode() end,
         setValue = function(value)
-            ns.SetSkinBorderMode("hud", value)
-            BorderChanged(); RefreshOptions()
+            ns.SetSkinBorderMode("hud", value, "hud")
+            BorderChanged("hud", "hud"); RefreshOptions()
         end,
     }
 end
@@ -368,7 +382,7 @@ local function DebugToggle()
 end
 
 local function BuildSkins(_, parent, y)
-    local host = _G.EllesmereUI
+    local host = ns.EUI.Host()
     local W = host.Widgets
 
     local function Section(title, gap)
@@ -386,38 +400,27 @@ local function BuildSkins(_, parent, y)
         return row
     end
 
+    -- EllesmereUI builds every page once, hidden, to index it for search: then only rows, no cogs.
+    local prebuild = host.IsSearchPrebuild and host.IsSearchPrebuild()
+    -- A cog only when it has settings to show.
+    local function Cog(region, title, sections)
+        if region and not prebuild and host.BuildInlineCog then
+            local list = sections()
+            if #list > 0 then host.BuildInlineCog(region, {title = title, sections = list, minWidth = 280, gap = 8}) end
+        end
+    end
+
     Section("GENERAL")
     AddRow(MasterToggle(), DebugToggle())
-    local defaultRow = AddRow(ButtonDefaultRow(), BorderDefaultRow())
-    if defaultRow and defaultRow._rightRegion and host.BuildInlineCog then
-        host.BuildInlineCog(defaultRow._rightRegion, {
-            title = "Default Border Settings",
-            sections = DefaultBorderSections(),
-            minWidth = 280,
-            gap = 8,
-        })
-    end
-    local hudRow = AddRow(ElementBorderRow())
-    if hudRow and hudRow._leftRegion and host.BuildInlineCog then
-        host.BuildInlineCog(hudRow._leftRegion, {
-            title = "HUD Borders",
-            sections = ElementBorderSections(),
-            minWidth = 280,
-            gap = 8,
-        })
-    end
+    local borderRow = AddRow(BorderDefaultRow(), HudBorderDefaultRow())
+    Cog(borderRow and borderRow._leftRegion, "Default Window Border Settings", DefaultWindowBorderSections)
+    Cog(borderRow and borderRow._rightRegion, "Default HUD Border Settings", DefaultHudBorderSections)
+    AddRow(ButtonDefaultRow())
 
     Section("SKINS", 10)
     for _, entry in ipairs(ns.skinCatalog) do
         local row = AddRow(SkinRow(entry))
-        if row and row._leftRegion and host.BuildInlineCog then
-            host.BuildInlineCog(row._leftRegion, {
-                title = entry.label .. " Settings",
-                sections = PopupSections(entry),
-                minWidth = 280,
-                gap = 8,
-            })
-        end
+        Cog(row and row._leftRegion, entry.label .. " Settings", function() return PopupSections(entry) end)
     end
 
     Section("ELLESMEREUI", 10)
@@ -425,7 +428,7 @@ local function BuildSkins(_, parent, y)
     return math.abs(y)
 end
 
-local EUI = _G.EllesmereUI
+local EUI = ns.EUI.Host()
 if EUI and EUI.RegisterPlugin then
     EUI.RegisterPlugin(ADDON, {
         label = ns.TITLE,

@@ -150,11 +150,18 @@ end, function(S, module)
         local flat = Skin.Flat(frame, C.panel, C.panelAlpha)
         local function ApplyLogBorder()
             if not (frame and H.Allowed(frame)) then return end
-            local manual = ns.ResolvedBorderMode and ns.ResolvedBorderMode(ID) == "manual"
-            local engine = ns.GetNativeWindowEngine and ns.GetNativeWindowEngine()
+            local mode = ns.ResolvedBorderMode and ns.ResolvedBorderMode(ID, "window") or "blizzWin"
             local nativeHost = ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
-            if manual and ns.ApplyConfiguredBorder then
+            if mode == "off" then
+                if frame.gqManualHost and frame.gqManualHost.Hide then frame.gqManualHost:Hide() end
                 if nativeHost and nativeHost.Hide then nativeHost:Hide() end
+                if frame.gqFallbackHost and frame.gqFallbackHost.Hide then frame.gqFallbackHost:Hide() end
+                for i = 1, 4 do flat.edges[i]:Hide() end
+                return
+            end
+            if mode == "manual" and ns.ApplyConfiguredBorder then
+                if nativeHost and nativeHost.Hide then nativeHost:Hide() end
+                if frame.gqFallbackHost and frame.gqFallbackHost.Hide then frame.gqFallbackHost:Hide() end
                 if frame.gqManualHost == nil then
                     local host = ns.CreateLayerHost and ns.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
                     if host.SetAllPoints then host:SetAllPoints(frame) end
@@ -163,18 +170,21 @@ end, function(S, module)
                 end
                 if frame.gqManualHost then
                     if frame.gqManualHost.Show then frame.gqManualHost:Show() end
-                    ns.ApplyConfiguredBorder(frame.gqManualHost, ID)
+                    ns.ApplyConfiguredBorder(frame.gqManualHost, ID, "window")
                 end
                 for i = 1, 4 do flat.edges[i]:Hide() end
                 return
             end
             if frame.gqManualHost and frame.gqManualHost.Hide then frame.gqManualHost:Hide() end
             if nativeHost and nativeHost.Show then nativeHost:Show() end
-            if engine and type(engine.AtlasBorder) == "function" and pcall(engine.AtlasBorder, frame) then
+            if ns.EUI.HasWindowBorders() and ns.EUI.AtlasBorder(frame) then
                 local host = ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
                 if host then ns.OwnFrames[host] = true end
                 for i = 1, 4 do flat.edges[i]:Hide() end
-            elseif type(S.Shell) == "function" and not frame.gqFallbackHost then
+            elseif frame.gqFallbackHost then
+                frame.gqFallbackHost:Show()
+                for i = 1, 4 do flat.edges[i]:Hide() end
+            elseif type(S.Shell) == "function" then
                 local borderHost = CreateFrame("Frame", nil, frame)
                 borderHost:SetAllPoints(frame)
                 borderHost:EnableMouse(false)
@@ -198,8 +208,10 @@ end, function(S, module)
         ApplyLogBorder()
         if ns.OnBorderStyleChanged and not frame.gqBorderWatched then
             frame.gqBorderWatched = true
-            ns.OnBorderStyleChanged(function(targetId)
-                if (not targetId or targetId == ID) and ns.IsEnabled(module) then ApplyLogBorder() end
+            ns.OnBorderStyleChanged(function(targetId, _, kind)
+                if (not targetId or targetId == ID) and (not kind or kind == "window") and ns.IsEnabled(module) then
+                    ApplyLogBorder()
+                end
             end)
         end
         Skin.Solid(T(frame.blackBg), C.panel, C.panelAlpha)
@@ -287,8 +299,18 @@ end, function(S, module)
 
     -- The tracker in the look of the EllesmereUI quest tracker: background, title in the accent with
     -- a divider, hunt names and descriptions in the tracker's fonts and colours, flat check boxes.
-    local deco -- {bg, divider} on the tracker frame
+    local deco -- {bg, divider, border} on the tracker frame
     local relayout = false
+
+    local function SyncTrackerBorder()
+        if not (deco and deco.border) then return end
+        if ns.HasConfiguredBorder and ns.HasConfiguredBorder(ID, "hud") and ns.ApplyConfiguredBorder then
+            deco.border:Show()
+            ns.ApplyConfiguredBorder(deco.border, ID, "hud")
+        else
+            deco.border:Hide()
+        end
+    end
 
     local function Decor(frame, title)
         if not deco then
@@ -298,6 +320,18 @@ end, function(S, module)
             deco.bg:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 4, -4)
             deco.divider = frame:CreateTexture(nil, "ARTWORK")
             deco.divider:SetHeight(1)
+            deco.border = CreateFrame("Frame", nil, frame)
+            deco.border:SetAllPoints(deco.bg)
+            deco.border:EnableMouse(false)
+            deco.border:SetFrameLevel((frame:GetFrameLevel() or 1) + 6)
+            ns.OwnFrames[deco.border] = true
+            if ns.OnBorderStyleChanged then
+                ns.OnBorderStyleChanged(function(targetId, _, kind)
+                    if (not targetId or targetId == ID) and (not kind or kind == "hud") and ns.IsEnabled(module) then
+                        SyncTrackerBorder()
+                    end
+                end)
+            end
         end
         deco.divider:ClearAllPoints()
         deco.divider:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
@@ -341,6 +375,7 @@ end, function(S, module)
             local br, bg, bb = Track.BackgroundColor()
             d.bg:SetColorTexture(br, bg, bb, opacity)
             d.bg:SetShown(opacity > 0)
+            SyncTrackerBorder()
         end
         local collapse = tracker.collapseBtn
         if collapse and collapse.GetNormalTexture then Track.Tint(collapse:GetNormalTexture(), r, g, b) end

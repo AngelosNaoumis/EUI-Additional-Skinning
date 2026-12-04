@@ -18,7 +18,7 @@ Naowh Forever integration is not a frame skin at all (ARCHITECTURE.md).
 
 Each skin's EUI toggle and compact row on the **Additional Skinning** options page come from its
 catalog entry. Set `buttons = true` when the skin owns buttons and should expose the shared button
-style. Optional settings are registered with `ns.RegisterSkinSettings(id, sections, options)` rather
+style, and `noBorders = true` when it draws no border (no Border Source choice in its cog). Optional settings are registered with `ns.RegisterSkinSettings(id, sections, options)` rather
 than a new page.
 
 Custom settings are declarative and use EllesmereUI's cog row types (`toggle`, `slider`,
@@ -181,6 +181,11 @@ These are EllesmereUI's public primitives (its `SKINNING_API.md`):
   `CloseButton`, `PageButton`, `SquareIcon`, `SortHeaderBar`.
 - **Fading and text:** `FadeRegions`, `FadeNineSlice`, `Font`, `White`, `ApplyBarFill`.
 - **Queries:** `GetAccentColor`, `GetPanelColor`, `GetFont`, `GetStyle`, `OnLooksChanged`.
+  Derive shades and text colours with `ns.Palette`: `Panel`, `Accent`, `Shade(S, name)` with one
+  of the shared shades (`raised`, `control`, `track`, `inset`, `canvas`, `line`), `ReadableText`,
+  `ButtonText`, `AccentText`. Don't add your own amounts: every skin uses the same shades.
+- **Anything else from EllesmereUI** goes through `ns.EUI` (`Engine/EUI.lua`); lint [eui] rejects
+  direct reads of `EllesmereUI`, `EllesmereUIDB` or their internals.
 
 Prefer them over drawing your own. Every primitive is safe to call again on the same frame.
 `ns.StyledFacade` applies the button style after `S.Button`; it never changes a label's font or size.

@@ -70,7 +70,8 @@ local function DefineSkin()
             local host = CreateFrame("Frame", nil, UIParent)
             host:EnableMouse(false)
             Level(host, target, 7)
-            if not ns.ApplyConfiguredBorder(host, "BattlegroundEnemiesFixed") then host:Hide(); return end
+            local drawn = ns.ApplyConfiguredBorder(host, "BattlegroundEnemiesFixed")
+            if not drawn then host:Hide() end
             host:SetParent(target)
             if inner then
                 local px = H.Pixel(target)
@@ -357,6 +358,16 @@ local function DefineSkin()
             end
         end
 
+        if ns.OnBorderStyleChanged then
+            ns.OnBorderStyleChanged(function(targetId, _, kind)
+                if not ns.IsEnabled(module) then return end
+                if (targetId and targetId ~= "BattlegroundEnemiesFixed") or (kind and kind ~= "hud") then return end
+                local has = ns.HasConfiguredBorder and ns.HasConfiguredBorder("BattlegroundEnemiesFixed", "hud")
+                for target, host in pairs(bordered) do
+                    if host ~= target and host.SetShown then host:SetShown(has and true or false) end
+                end
+            end)
+        end
         H.Hook(enemies, "SetupButtonForNewPlayer", function(self)
             local list = self.PlayerList
             StyleButton(list and list[#list])

@@ -40,29 +40,16 @@ assert(reset == 1 and not EUIAdditionalSkinningDB.skinSettings.FutureSkin
 assert(EUIAdditionalSkinningDB.skinSettings.OtherSkin and EUIAdditionalSkinningDB.buttonStyles.OtherSkin
     and EUIAdditionalSkinningDB.skinFeatures.OtherSkin, 'per-skin reset changed another skin')
 
--- One-time SavedVariables cleanup removes only retired ownership. Unrelated skin values survive
--- exactly as saved.
+-- No migrations: saved values are read as they are, and keys no longer used are left alone.
 T = dofile('tests/support.lua')
 EUIAdditionalSkinningDB = {
     skins = {LayerSwap = false, Altoholic = false},
-    buttonStyles = {LayerSwap = 'window', Altoholic = 'gamemenu'},
-    skinFeatures = {LayerSwap = {part = false}, BattlegroundEnemiesFixed = {castbars = false, icons = false}},
-    skinSettings = {LayerSwap = {buttonFontSize = 9}, Altoholic = {buttonFontSize = 8},
-        NaowhForever = {buttonFontSize = 10, autoResizeButtonText = true, minimumAutoFontSize = 5}},
+    skinSettings = {Altoholic = {buttonFontSize = 8}, NaowhForever = {buttonFontSize = 10}},
 }
 ns = T.Load()
 ns.DB()
-assert(not EUIAdditionalSkinningDB.skins.LayerSwap and not EUIAdditionalSkinningDB.buttonStyles.LayerSwap
-    and not EUIAdditionalSkinningDB.skinFeatures.LayerSwap and not EUIAdditionalSkinningDB.skinSettings.LayerSwap,
-    'retired LayerSwap SavedVariables were not removed')
-assert(not EUIAdditionalSkinningDB.skinSettings.NaowhForever,
-    'obsolete Naowh typography settings were not removed')
-assert(EUIAdditionalSkinningDB.skins.Altoholic == false
-    and EUIAdditionalSkinningDB.buttonStyles.Altoholic == 'gamemenu'
-    and EUIAdditionalSkinningDB.skinSettings.Altoholic.buttonFontSize == 8,
-    'cleanup changed unrelated preferences')
-assert(EUIAdditionalSkinningDB.skinFeatures.BattlegroundEnemiesFixed.icons == false
-    and EUIAdditionalSkinningDB.skinFeatures.BattlegroundEnemiesFixed.castbars == nil,
-    'obsolete BGE castbar setting was not removed independently')
+assert(EUIAdditionalSkinningDB.skins.LayerSwap == false and EUIAdditionalSkinningDB.skinSettings.NaowhForever.buttonFontSize == 10
+    and EUIAdditionalSkinningDB.skins.Altoholic == false and EUIAdditionalSkinningDB.skinSettings.Altoholic.buttonFontSize == 8,
+    'loading the saved settings changed them')
 
-print('PASS: declarative skin setting registration, defaults, validation, isolation, legacy compatibility and reset')
+print('PASS: declarative skin setting registration, defaults, validation, isolation, no migrations and reset')

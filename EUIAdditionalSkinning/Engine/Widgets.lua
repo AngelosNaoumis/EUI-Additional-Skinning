@@ -4,17 +4,7 @@ local function Plain(value)
     return not (issecretvalue and issecretvalue(value))
 end
 
-local function SoftEdgeColor(S)
-    local pr, pg, pb = ns.PanelColor(S, 0.06, 0.06, 0.06)
-    local lum = 0.2126 * pr + 0.7152 * pg + 0.0722 * pb
-    local factor = lum < 0.2 and 0.8 or 0.55
-    return pr * factor, pg * factor, pb * factor
-end
-
-local function TrackColor(S)
-    local pr, pg, pb = ns.PanelColor(S, 0.06, 0.06, 0.08)
-    return math.min(1, pr + 0.14), math.min(1, pg + 0.14), math.min(1, pb + 0.16), 1
-end
+local Palette = ns.Palette
 
 -- Helper surface H given to every skin: queued callbacks, scoped walk, safe hooks, fades, fonts.
 function ns.CreateSkinHelper(S, module)
@@ -334,7 +324,7 @@ function ns.CreateSkinHelper(S, module)
                 track:SetPoint("TOP"); track:SetPoint("BOTTOM"); track:SetWidth(2)
             end
         end
-        if track then track:SetColorTexture(TrackColor(S)) end
+        if track then track:SetColorTexture(Palette.Shade(S, "track")) end
         local name = f.GetName and f:GetName()
         local up = f.ScrollUpButton or (name and _G[name .. "ScrollUpButton"])
         local down = f.ScrollDownButton or (name and _G[name .. "ScrollDownButton"])
@@ -397,7 +387,7 @@ function ns.CreateSoftSkin(S, module, borderless)
                                         return
                                     end
                                     painting = true
-                                    local er, eg, eb = SoftEdgeColor(S)
+                                    local er, eg, eb = Palette.Shade(S, "line")
                                     edge:SetColorTexture(er, eg, eb, borderless and borderless(f) and 0 or 1)
                                     painting = false
                                 end
@@ -460,6 +450,8 @@ function ns.SkinButtonSetting(id)
     return ValidStyle(own) and own or "default"
 end
 
+-- EllesmereUI's Popup Menu button fill until the player picks one.
+local GAME_MENU_FILL = {r = 0.1, g = 0.1, b = 0.1, a = 0.8}
 local buttonState = setmetatable({}, {__mode = "k"})
 local buttonInsets = setmetatable({}, {__mode = "k"})
 local buttonOwners = setmetatable({}, {__mode = "k"})
@@ -471,10 +463,9 @@ function ns.SkipButtonBorder(button)
 end
 
 local function PaintButton(btn)
-    local E = _G.EllesmereUI
     local menu = not borderlessButtons[btn]
         and ns.ButtonStyle(buttonOwners[btn]) == "gamemenu"
-        and E and E._applyBlizzardConfiguredBorder ~= nil
+        and ns.EUI.HasGameMenuBorder()
     local style = menu and "gamemenu" or "window"
     if buttonState[btn] == style then return end
     buttonState[btn] = style
@@ -494,7 +485,7 @@ local function PaintButton(btn)
             -- Paint the fill directly on `btn` (BACKGROUND) so child frames never paint over `btn`'s FontStrings.
             inset.bg = btn:CreateTexture(nil, "BACKGROUND", nil, -5)
             inset.bg:SetAllPoints(inset)
-            if E.RoundedAttach then pcall(E.RoundedAttach, btn, inset.bg) end
+            ns.EUI.Call("RoundedAttach", btn, inset.bg)
             local alphaLock = false
             HookMethod(inset.bg, "SetAlpha", function(tex, value)
                 if alphaLock or buttonState[btn] ~= "gamemenu" then return end
@@ -503,12 +494,11 @@ local function PaintButton(btn)
             buttonInsets[btn] = inset
             ns.OwnFrames[inset] = true
         end
-        local db = EllesmereUIDB
-        local c = db and db.popupMenuButtonBackgroundColor or {r = 0.1, g = 0.1, b = 0.1, a = 0.8}
+        local c = ns.EUI.Setting("popupMenuButtonBackgroundColor") or GAME_MENU_FILL
         inset.bg:SetColorTexture(c.r or 0.1, c.g or 0.1, c.b or 0.1, c.a == nil and 0.8 or c.a)
         inset.bg:SetAlpha(1)
         inset.bg:Show()
-        E._applyBlizzardConfiguredBorder(inset, "popupMenuButton", 1)
+        ns.EUI.ApplyGameMenuBorder(inset)
         inset:Show()
         local data = ns.NativeButtonData(btn)
         if data and data.hover then data.hover:ClearAllPoints(); data.hover:SetAllPoints(inset) end
@@ -649,17 +639,10 @@ local function EnsureButtonContrast(btn, S, id)
                     if a <= 0 then return end
                     local enabled = not btn.IsEnabled or btn:IsEnabled()
                     if issecretvalue and issecretvalue(enabled) then return end
-                    local minimum = enabled and 0.90 or 0.62
-                    local light = 0.2126 * r + 0.7152 * g + 0.0722 * b
-                    local chroma = math.max(r, g, b) - math.min(r, g, b)
-                    local nr, ng, nb = r, g, b
-                    if not ((light >= minimum and a >= 0.95) or (chroma > 0.18 and light * a >= 0.44)) then
-                        if not enabled then
-                            nr, ng, nb = minimum, minimum, minimum
-                        else
-                            local mix = light < minimum and (minimum - light) / math.max(0.01, 1 - light) or 0
-                            nr, ng, nb = r + (1 - r) * mix, g + (1 - g) * mix, b + (1 - b) * mix
-                        end
+                    local nr, ng, nb = Palette.ButtonText(r, g, b, a, enabled)
+                    if not nr then
+                        nr, ng, nb = r, g, b
+                    else
                         painting = true
                         label:SetTextColor(nr, ng, nb, 1)
                         painting = false
@@ -697,10 +680,16 @@ local function SyncShellBorder(frame, entry)
     if not entry or (entry.opts and entry.opts.noBorder) then return end
     if InCombatLockdown and InCombatLockdown() then return end
     if (frame.IsForbidden and frame:IsForbidden()) or (frame.IsProtected and frame:IsProtected()) then return end
+    local domain = (entry.opts and entry.opts.borderKind) or "window"
     local nativeBorder = ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
     if nativeBorder then ns.OwnFrames[nativeBorder] = true end
-    local manual = ns.ResolvedBorderMode and ns.ResolvedBorderMode(entry.id) == "manual"
-    if manual and ns.ApplyConfiguredBorder then
+    local mode = ns.ResolvedBorderMode and ns.ResolvedBorderMode(entry.id, domain) or "blizzWin"
+    if mode == "off" then
+        if nativeBorder and nativeBorder.Hide then nativeBorder:Hide() end
+        if entry.manualHost and entry.manualHost.Hide then entry.manualHost:Hide() end
+        return
+    end
+    if mode == "manual" and ns.ApplyConfiguredBorder then
         if nativeBorder and nativeBorder.Hide then nativeBorder:Hide() end
         local host = entry.manualHost
         if not host and CreateFrame then
@@ -711,7 +700,7 @@ local function SyncShellBorder(frame, entry)
         end
         if host then
             if host.Show then host:Show() end
-            ns.ApplyConfiguredBorder(host, entry.id)
+            ns.ApplyConfiguredBorder(host, entry.id, domain)
         end
     else
         if entry.manualHost and entry.manualHost.Hide then entry.manualHost:Hide() end
@@ -722,9 +711,12 @@ end
 local function WatchShellBorders()
     if shellBorderSubscribed or not ns.OnBorderStyleChanged then return end
     shellBorderSubscribed = true
-    ns.OnBorderStyleChanged(function(targetId)
+    ns.OnBorderStyleChanged(function(targetId, _, kind)
         for frame, entry in pairs(shelledFrames) do
-            if not targetId or entry.id == targetId then SyncShellBorder(frame, entry) end
+            local domain = (entry.opts and entry.opts.borderKind) or "window"
+            if (not targetId or entry.id == targetId) and (not kind or kind == domain) then
+                SyncShellBorder(frame, entry)
+            end
         end
     end)
 end

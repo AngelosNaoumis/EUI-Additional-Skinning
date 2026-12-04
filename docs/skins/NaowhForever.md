@@ -44,7 +44,8 @@ Reference sources checked on Forever with Naowh Forever 1.7.1 and EllesmereUI 10
 | Outlines, windows | `ns.Border` wrapped: remembers outlines, watches top-level windows |
 | Window backdrops | the shared backdrop class's `Paint`, post-hooked |
 | Item buttons | `Shared.ItemBar.NewButton` wrapped: plate and border |
-| HUD elements | `Shared.Parts.HudBackdrop` wrapped: border in every background mode |
+| HUD elements | `Shared.Parts.HudBackdrop` wrapped (border in every background mode) and `Shared.Parts.Panel` wrapped for non-empty titled HUD panels |
+| Segmented tab switch | `Shared.Parts.Tabs`, `SetTabs`, `PaintTabs` post-hooked outside Naowh windows for one outer `"window"` border and seam divider |
 | Aura icons | `PvP.Icon.New`, `RaidDebuffs.Icon.New` post-hooked after `NaowhForever_Combat` loads (`Auras.lua`) |
 | Focus cast bar, top bar, GCD tracker | `NaowhForeverFocusCastBar`, `NaowhForeverTopBar`, `NaowhForeverGcdTracker` |
 | EllesmereUI Bags | `EUI_MainBagFrame`, `EUI_ReagentBagFrame`, `EUI_BankFrame` |
@@ -61,13 +62,14 @@ Reference sources checked on Forever with Naowh Forever 1.7.1 and EllesmereUI 10
 - **Hidden frames stay hidden:** applying a border never shows a frame Naowh built hidden.
 - Integration switches and manual border settings apply after `/reload`. Live EllesmereUI
   appearance changes update native shells, controls and tracked theme colors during the session.
-- **One settings popup:** appearance, component switches, copied/manual borders
-  and bulk actions are registered through `A.RegisterSkinSettings` and rendered by the Naowh row's
+- **One settings popup:** appearance (including **Divider strength** and **Button-border strength** sliders), component switches, **Window Border** / **HUD Border** settings,
+  and a confirmed **Reset to Defaults** action are registered through `A.RegisterSkinSettings` and rendered by the Naowh row's
   three-dot control. The old standalone page and expanded border sections were removed. Settings
   remain editable while Naowh is absent or switched off.
-- **Border modes:** **Border Source** (`edgeMode = "default"`, `"blizzWin"`, or `"manual"`): `"default"` inherits the global **Default border source** (**EllesmereUI Windows** by default). `"manual"` (including legacy `"solid"`) draws the manual border (`naowh.manual`) using EllesmereUI's own controls (`GetBorderTextureDropdown`, `BorderPxSliderCfg`, `BorderOffsetRowCfgs`, offsets in its `blizzardSkin` registry) and `ApplyBorderStyle`. A style pick resets offsets, shifts and exact size and takes the style's default size, colour and Show Behind. Manual values survive switching modes; Reset to Defaults clears them. The first manual border is seeded from the old plain edge (`edgeSize`, `edgeR/G/B`).
+- **Independent Window & HUD borders:** **Window Border** (`borders.skins.NaowhForever`, `"window"`) and **HUD Border** (`borders.hudSkins.NaowhForever`, `"hud"`) live in the unified three-dot popup (`"default"`, `"blizzWin"`, `"manual"`, or `"off"`). `"default"` inherits **Default Window Border** or **Default HUD Border** independently. `"manual"` draws custom borders using EllesmereUI's own controls (`GetBorderTextureDropdown`, `BorderPxSliderCfg`, `BorderOffsetRowCfgs`, offsets in its `blizzardSkin` registry) and `ApplyBorderStyle`. `"off"` hides/suppresses borders on that domain. Protected item/trinket buttons use unprotected child border hosts and live-update out of combat; `Parts.Panel` HUDs (`DestroyCheapestPopup`, trackers, zone info) stay classified as HUD elements rather than Windows.
 - **Show Behind** leaves the border at its element's level (under child content) instead of
   raising it one level above.
+- **Character / Inspect segmented stats switch (`Parts.Tabs`):** On Blizzard's Character/Inspect panes (e.g., `Beast | All Stats`), per-button borders are suppressed in favor of a single outer `"window"` border around the switch bar with a matching vertical divider (`ApplyConfiguredDividerV` / `PlaceBelowBorder`) down the seam between buttons.
 
 ## Performance
 
@@ -77,7 +79,7 @@ Reference sources checked on Forever with Naowh Forever 1.7.1 and EllesmereUI 10
 | Show/hide/size hooks | Only on frames whose visibility or geometry really changes |
 | `UNIT_SPELLCAST_SUCCEEDED` | Registered for the player only; one child-count compare, a scan only when the GCD pool grew |
 | `C_Timer.After(0)` | One-shot, deduplicated deferrals while a factory finishes |
-| Border style | Cached between edits. Changes to EllesmereUI Windows borders or Default border source repaint outside combat. |
+| Border style | Cached between edits. Window changes repaint only open windows; HUD changes repaint only HUD elements outside combat. |
 
 No `OnUpdate`, no repeating timer, no periodic or `UIParent` scan. Disabled features install
 nothing: there is no GCD ticker or extras poll.

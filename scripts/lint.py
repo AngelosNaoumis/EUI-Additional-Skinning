@@ -7,6 +7,7 @@ Rules (keys in brackets; CLAUDE.md lists them with what each prevents):
 - [combat] Skins never handle PLAYER_REGEN_*: ns.Skin defers passes through combat.
 - [setscript] Skins never SetScript; post-hook with H.Script / H.Hook.
 - [docs] Every Skins/<Addon>.lua has docs/skins/<Addon>.md and a spec that loads it.
+- [eui] Only Engine/EUI.lua touches EllesmereUI directly (its globals, `_` fields, WSkin, media paths).
 
 Exception, on the offending line or the line above, with an approver and a reason:
     -- lint-allow: polling by Angelos: one-shot worker that removes itself
@@ -21,7 +22,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 addon = root / 'EUIAdditionalSkinning'
 SKIP = {'.git', 'dist'}
-KEYS = {'format', 'forever-global', 'polling', 'combat', 'setscript', 'docs'}
+KEYS = {'format', 'forever-global', 'polling', 'combat', 'setscript', 'docs', 'eui'}
 CODE_DIRS_SKIP = {'tests', 'benchmarks', 'scripts'}
 
 # Globals WoW Forever never defines (retail keeps them only as deprecation fallbacks); each maps
@@ -53,6 +54,13 @@ FOREVER.update({
     'GetSpecializationInfoByID': 'nothing on Forever: nil-guard it and fall through to no spec',
 })
 FOREVER_RE = re.compile(r'(?<![.:\w])(' + '|'.join(sorted(FOREVER, key=len, reverse=True)) + r')\b')
+# EllesmereUI reached past the gateway: its globals, saved settings, `_` fields, the window engine.
+EUI_GATEWAY = 'EUIAdditionalSkinning/Engine/EUI.lua'
+EUI_RE = re.compile(r'(?<![:\w])EllesmereUI(DB)?\b|\b_ModuleNS\b|\bWSkin\b|\b_ECHAT_DB\b|\b_chatCFD\b'
+                    r'|\b_bdBorderData\b|\b_applyBlizzardConfiguredBorder\b|\.FFD\b|\bGetFFD\b|\bPanelPP\b'
+                    r'|(?<![\w.])PP\.|(?<!EUI)\.(AtlasBorder|ButtonBorderColor|ButtonBorder|RefreshBorders)\b')
+# Checked on the raw line (strings intact): EllesmereUI's media folder and rawget(_G, "EllesmereUI").
+EUI_RAW_RE = re.compile(r'AddOns\\+EllesmereUI\\+|rawget\s*\(\s*_G\s*,\s*["\']EllesmereUI', re.I)
 ALLOW_RE = re.compile(r'lint-allow:\s*([\w-]+)(?:\s+until\s+(\S+))?(?:\s+by\s+([^:]*?))?\s*(?::\s*(.*))?$')
 today = datetime.date.today()
 problems = []
@@ -147,6 +155,9 @@ for path in files('*.lua', '*.toc', '*.py', '*.md'):
             report(rel, number, 'polling', 'OnUpdate or a repeating timer; hook or listen to an event instead', lines)
         if skin and 'PLAYER_REGEN_' in lines[number - 1] and not lines[number - 1].lstrip().startswith('--'):
             report(rel, number, 'combat', 'ns.Skin already defers passes through combat; call C.refresh()', lines)
+        if rel != EUI_GATEWAY and (EUI_RE.search(line) or (EUI_RAW_RE.search(lines[number - 1])
+                                                           and not lines[number - 1].lstrip().startswith('--'))):
+            report(rel, number, 'eui', 'EllesmereUI reached directly; go through ns.EUI (Engine/EUI.lua)', lines)
         if skin and re.search(r':SetScript\s*\(', line):
             report(rel, number, 'setscript', 'SetScript on a target frame; use H.Script or H.Hook', lines)
 

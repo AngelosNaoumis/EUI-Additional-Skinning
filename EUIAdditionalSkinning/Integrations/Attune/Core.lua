@@ -56,7 +56,7 @@ function P.SetSetting(key, value, default)
 end
 
 function P.OpenOptions()
-    local EUI = _G.EllesmereUI
+    local EUI = root.EUI.Host()
     if EUI and EUI.OpenPlugin then
         return EUI.OpenPlugin(ADDON)
     end

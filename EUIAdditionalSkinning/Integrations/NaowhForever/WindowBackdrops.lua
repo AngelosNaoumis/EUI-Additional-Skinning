@@ -9,8 +9,7 @@ local ATLAS_TINT = {1, 0.94, 0.87}
 -- still follows the background color picked in EllesmereUI.
 function NS.PaintWindowShell(facade, host, noBorder, header, footer)
     facade.Shell(host, {noTopBar = not header, noBorder = noBorder, bottomBar = footer})
-    local engine = A.GetNativeWindowEngine()
-    local data = engine and engine.FFD[host]
+    local data = A.EUI.HasWindowBorders() and A.EUI.KnownFrameData(host)
     if not data then return end
     local bg = data.bg
     if bg and bg.SetDesaturated then
@@ -39,34 +38,61 @@ function NS.CreateWindowBackdrops(active, createHost)
         return type(value) == "number" and not (issecretvalue and issecretvalue(value))
     end
 
-    local function MatchWindowBorder(frame, state)
+    local function FadeNativeEdge(state, edge)
+        if state.edgeHidden then return end
+        state.edgeHidden = true
+        edge.line:SetAlpha(0)
+        edge.shadow:SetAlpha(0)
+    end
+
+    -- force: redo it after a border setting changed (SyncBorders); otherwise a window whose border
+    -- already matches its mode is left alone, so opacity repaints cost nothing here.
+    local function MatchWindowBorder(frame, state, force)
         local edge = state.edge
         if not (edge and edge.line and edge.shadow) then return end
-        local manual = A.ResolvedBorderMode and A.ResolvedBorderMode("NaowhForever") == "manual"
-        if manual and A.ApplyConfiguredBorder then
-            local host = state.manualBorderHost
-            if not host then
-                host = A.CreateLayerHost and A.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
-                if host.SetAllPoints then host:SetAllPoints(frame) end
-                A.OwnFrames[host] = true
-                state.manualBorderHost = host
+        local mode = A.ResolvedBorderMode and A.ResolvedBorderMode("NaowhForever", "window") or "blizzWin"
+        if not force and state.borderMode == mode then return end
+        state.borderMode = nil
+        local nativeHost = A.NativeWindowBorder and A.NativeWindowBorder(frame)
+        if nativeHost then A.OwnFrames[nativeHost] = true end
+        if mode == "off" then
+            if nativeHost and nativeHost.Hide then nativeHost:Hide() end
+            if state.manualBorderHost and state.manualBorderHost.Hide then state.manualBorderHost:Hide() end
+            FadeNativeEdge(state, edge)
+            state.borderMode = mode
+            return
+        end
+        if mode == "manual" then
+            if nativeHost and nativeHost.Hide then nativeHost:Hide() end
+            if A.HasConfiguredBorder and not A.HasConfiguredBorder("NaowhForever", "window") then
+                if state.manualBorderHost and state.manualBorderHost.Hide then state.manualBorderHost:Hide() end
+                FadeNativeEdge(state, edge)
+                return
             end
-            if A.ApplyConfiguredBorder(host, "NaowhForever") then
-                edge.line:SetAlpha(0)
-                edge.shadow:SetAlpha(0)
-                state.edge = nil
+            if A.ApplyConfiguredBorder then
+                local host = state.manualBorderHost
+                if not host then
+                    host = A.CreateLayerHost and A.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
+                    if host.SetAllPoints then host:SetAllPoints(frame) end
+                    A.OwnFrames[host] = true
+                    state.manualBorderHost = host
+                end
+                if host.Show then host:Show() end
+                if A.ApplyConfiguredBorder(host, "NaowhForever", "window") then
+                    FadeNativeEdge(state, edge)
+                    state.borderMode = mode
+                end
             end
             return
         end
-        local engine = A.GetNativeWindowEngine()
-        if not (engine and type(engine.AtlasBorder) == "function") then return end
-        local ok = pcall(engine.AtlasBorder, frame)
-        local host = ok and A.NativeWindowBorder(frame)
+        if state.manualBorderHost and state.manualBorderHost.Hide then state.manualBorderHost:Hide() end
+        if not (A.EUI.HasWindowBorders() and A.EUI.CanDrawAtlasBorder()) then return end
+        local host = A.EUI.AtlasBorder(frame) and A.NativeWindowBorder(frame)
         if host then
             A.OwnFrames[host] = true
-            edge.line:SetAlpha(0)
-            edge.shadow:SetAlpha(0)
-            state.edge = nil
+            if host.Show then host:Show() end
+            FadeNativeEdge(state, edge)
+            state.borderMode = mode
         end
     end
 
@@ -74,7 +100,7 @@ function NS.CreateWindowBackdrops(active, createHost)
         if type(state) ~= "table" or (frame.IsForbidden and frame:IsForbidden())
                 or (frame.IsProtected and frame:IsProtected()) then return end
         local combat = InCombatLockdown()
-        if combat and (state.edge or not state.host) then pending[frame] = true end
+        if combat and (not state.edgeHidden or not state.host) then pending[frame] = true end
         if not combat then MatchWindowBorder(frame, state) end
         if not state.host then
             if state.hostUnavailable or combat or not facade.Shell then return end
@@ -112,6 +138,16 @@ function NS.CreateWindowBackdrops(active, createHost)
         if facade == S then return end
         facade = S
         RefreshLooks()
+    end
+
+    function backdrops.SyncBorders()
+        if not Enabled() or (InCombatLockdown and InCombatLockdown()) then return end
+        for frame, state in pairs(windows) do
+            if type(state) == "table" and not (frame.IsForbidden and frame:IsForbidden())
+                    and not (frame.IsProtected and frame:IsProtected()) then
+                MatchWindowBorder(frame, state, true)
+            end
+        end
     end
 
     A.OnEvent("PLAYER_REGEN_ENABLED", function()
