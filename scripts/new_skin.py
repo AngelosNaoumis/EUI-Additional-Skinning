@@ -1,4 +1,4 @@
-"""Scaffold a new skin: EUIAdditionalSkinning/Skins/<Addon>.lua, tests/<addon>_spec.lua, docs/skins/<Addon>.md and the TOC entries.
+"""Scaffold a new skin: EUIAdditionalSkinning/Skins/<Addon>.lua, tests/<addon>_spec.lua, docs/skins/<Addon>.md, the TOC entries and a CurseForge description line.
 
     python scripts/new_skin.py Bagnon
     python scripts/new_skin.py ElvUI_OptionsUI --label "ElvUI Options" --global ElvUI
@@ -63,7 +63,14 @@ last_skin = max(i for i, line in enumerate(lines) if line.startswith('Skins\\'))
 lines.insert(last_skin + 1, f'Skins\\{addon}.lua')
 toc_path.write_text(newline.join(lines) + newline)
 
-print(f'Created {skin.relative_to(root)}, {spec.relative_to(root)} and {doc.relative_to(root)}; added the catalog and TOC entries.')
+# CurseForge description: a line to finish before the next upload (tests/test_curseforge.py).
+page_path = root / 'curseforge' / 'description.html'
+page = page_path.read_text()
+assert '</ul>' in page, 'curseforge/description.html layout changed'
+page = page.replace('</ul>', f'<li><strong>{values["{{LABEL}}"]}</strong>: TODO describe what changes</li>\n</ul>', 1)
+page_path.write_text(page, newline='\n')
+
+print(f'Created {skin.relative_to(root)}, {spec.relative_to(root)} and {doc.relative_to(root)}; added the catalog, TOC and CurseForge description entries.')
 print('Next: SKIN-DEVELOPMENT.md (the recipe) and TESTING.md (growing the spec).')
 print("Its on/off row on EUI's Additional Skinning options page is automatic; check it in game (SKIN-DEVELOPMENT.md step 7).")
 subprocess.run([sys.executable, 'tests/run.py'], cwd=root, check=False)

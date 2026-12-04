@@ -1,5 +1,7 @@
 # EUI Additional Skinning
 
+<img src="curseforge/logo.png" alt="EUI Additional Skinning" width="160">
+
 Skins some EllesmereUI functions and additionally skins the addons below.
 
 ## Supported addons
@@ -27,6 +29,9 @@ A skin's code runs only when its addon is enabled and loaded; otherwise it costs
 - World of Warcraft Forever (interface 16001).
 - **EllesmereUI** (required). **EllesmereUI Blizzard Skins+** (`EllesmereUIBlizzardSkin`) for the
   window skins; without it only the Naowh Forever colours, fonts and borders apply.
+
+The CurseForge page's logo and description live in [`curseforge/`](curseforge/): `logo.png` and
+`description.html` (paste it into the description editor's Source view).
 
 ## Installation
 

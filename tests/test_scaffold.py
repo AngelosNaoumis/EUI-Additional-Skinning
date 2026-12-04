@@ -28,5 +28,6 @@ with tempfile.TemporaryDirectory() as temp:
     toc = (copy / 'EUIAdditionalSkinning' / 'EUIAdditionalSkinning.toc').read_text()
     assert 'Skins\\ZzScaffoldProbe.lua' in toc, 'TOC entry'
     assert 'id = "ZzScaffoldProbe"' in (copy / 'EUIAdditionalSkinning' / 'Core' / 'Catalog.lua').read_text(), 'catalog entry'
+    assert 'Scaffold Probe' in (copy / 'curseforge' / 'description.html').read_text(), 'CurseForge description line'
     assert result.returncode == 0 and 'All ' in result.stdout, f'suite failed after scaffolding\n{result.stdout}{result.stderr}'
-print('PASS: scripts compile; new_skin.py scaffolds a skin, spec, doc, catalog and TOC entries that pass the suite')
+print('PASS: scripts compile; new_skin.py scaffolds a skin, spec, doc, catalog, TOC and CurseForge entries that pass the suite')

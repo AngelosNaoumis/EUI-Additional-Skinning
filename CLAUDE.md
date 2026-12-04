@@ -129,5 +129,7 @@ window; switchable from its options row (reload offered); doc and spec complete;
 ## Keeping docs current
 
 Update the skin's doc with the code, `docs/API.md` with `api_index.py`, and `CHANGELOG.md` per
-release. When a mistake is
+release. `curseforge/description.html` (HTML for CurseForge's editor) and `curseforge/logo.png` are the
+CurseForge page; keep them true to the addon (`tests/test_curseforge.py` checks every skin is named)
+and upload them by hand when they change. The logo and `Media/Icon.tga` are the same image. When a mistake is
 corrected in review, add the rule here, and a lint check if it can be enforced.

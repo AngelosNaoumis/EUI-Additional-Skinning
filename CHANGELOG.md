@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- The addon has its own icon in the AddOns list (`Media/Icon.tga`).
+- The addon has its own icon in the AddOns list (`Media/Icon.tga`), and the same logo and a
+  CurseForge description are kept in `curseforge/`.
 - Architecture & Engine refactor:
   - Reorganized addon files cleanly into `Core/`, `Engine/`, `Integrations/`, and `Skins/`, updated `.toc`, build/lint/API scripts, and specs.
   - Merged `Scoped.lua` into `Engine/Skin.lua` (`ns.Skin` with `autoControls`, `softBorders`, `immediateShow`, `C.Panel`, `C.MenuOwner`).
