@@ -13,7 +13,9 @@ do
     UnitGUID=function() return 'Player-ForeverTester' end
     InCombatLockdown=function() return combat end
     geterrorhandler=function() return function(e) errors[#errors+1]=e end end
-    C_Timer={After=function() error('empty activation must not queue work') end}
+    -- Activation queues exactly one thing: the session's first pass.
+    local queued = {}
+    C_Timer={After=function(_, fn) queued[#queued+1]=fn end}
     CreateFrame=function()
         local f={RegisterEvent=function() end}
         function f:SetScript(k, fn) self[k]=fn end
@@ -32,7 +34,7 @@ do
         local budget=#frames
         for i=1,budget do if frames[i].OnEvent then frames[i].OnEvent(frames[i],name) end end
     end
-    local chain={'Core\\Catalog.lua','Engine\\EUI.lua','Engine\\Palette.lua','Core\\Core.lua','Engine\\Widgets.lua','Skins\\OneForAll.lua'}
+    local chain={'Core\\Catalog.lua','Engine\\EUI.lua','Engine\\Palette.lua','Core\\Core.lua','Engine\\FrameWalk.lua','Engine\\Art.lua','Engine\\Controls.lua','Engine\\Skin.lua','Skins\\OneForAll.lua'}
     local cursor=1
     for line in io.lines('EUIAdditionalSkinning/EUIAdditionalSkinning.toc') do
         if line==chain[cursor] then
@@ -57,6 +59,9 @@ do
     OneForAll={UI={panels={},ASSET_ROOT='Interface\\AddOns\\OneForAll\\Assets\\'}}
     event('ADDON_LOADED')
     assert(ns.modules[1].active and #errors==0,table.concat(errors,'; '))
+    assert(#queued==1,'activation queued more than the first pass: '..#queued)
+    queued[1](); queued={}
+    assert(#errors==0 and #queued==0,'first pass failed or queued more work: '..table.concat(errors,'; '))
     local count=#frames
     for i=1,50 do event('PLAYER_REGEN_ENABLED') end
     assert(#frames==count and #ns.modules==1,'warm recovery duplicated activation')

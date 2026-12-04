@@ -14,7 +14,7 @@ Inspected against the installed Forever Dungeon Journal 3.0.0 source. In-game vi
 | --- | --- |
 | Namespace | `ForeverDungeonJournal_NS` (needs `ToggleJournal`) |
 | Exports hooked | `ToggleJournal`, `ShowUpdateNotice`, `ToggleSettingsPanel`, the loot-filter and favourites functions, quest renderers, ... |
-| Run tracker | `ForeverDungeonJournalRunTracker`; post-hooks `UpdateRunTracker` and `TrackerLootToggle` |
+| Run tracker | `ForeverDungeonJournalRunTracker`; post-hooks `UpdateRunTracker` and `TrackerLootToggle` (with the skin's session helpers) |
 | Windows | `ForeverDungeonJournalSettings`, `...Notice`, `...OptionsPanel` (controls only), `...LootFilter`, `...LootFilterResults`, `...Favourites`, `...FavouriteContextMenu` |
 
 ## Decisions
@@ -37,7 +37,7 @@ Inspected against the installed Forever Dungeon Journal 3.0.0 source. In-game vi
 
 ## Known limits
 
-- Registers directly through `ns.RegisterModule`; it owns its coalesced refresh and combat-retry lifecycle, derives palette tones from `S.GetPanelColor()`, and uses `Engine/Menus.lua` plus the shared helpers.
+- Runs on `ns.SkinModule` (soft skin via `style`); the session queues its full pass and holds it through combat, and late controls found in combat wait on `C.Defer`. It derives palette tones from `S.GetPanelColor()`, and uses `Engine/Menus.lua` plus the shared helpers.
 - Mock specs check the behaviour listed in the spec header; the look itself needs an in-game check.
 
 ## History

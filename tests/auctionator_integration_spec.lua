@@ -79,8 +79,9 @@ function S.FadeNineSlice() end
 function S.Checkbox() end
 function S.StateButtonLabel() end
 function S.Dropdown() end
-assert(loadfile('EUIAdditionalSkinning/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
-assert(loadfile('EUIAdditionalSkinning/Engine/Helpers.lua'))('EUIAdditionalSkinning', ns)
+for _, file in ipairs({'FrameWalk', 'Art', 'Controls'}) do
+    assert(loadfile('EUIAdditionalSkinning/Engine/' .. file .. '.lua'))('EUIAdditionalSkinning', ns)
+end
 Auctionator = nil
 assert(loadfile('EUIAdditionalSkinning/Engine/Skin.lua'))('EUIAdditionalSkinning', ns)
 assert(loadfile('EUIAdditionalSkinning/Skins/Auctionator.lua'))('EUIAdditionalSkinning', ns)

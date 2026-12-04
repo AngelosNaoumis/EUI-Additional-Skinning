@@ -15,7 +15,7 @@ the root one; `scripts/package.py` refuses anything else). Lua paths in the docs
 | Task | Read | Skip |
 | --- | --- | --- |
 | How it fits together | `ARCHITECTURE.md` | Every Lua file |
-| Write a new skin | `SKIN-DEVELOPMENT.md`, `docs/API.md`, a frame dump | Other skins' Lua, `Engine/Widgets.lua` internals |
+| Write a new skin | `SKIN-DEVELOPMENT.md`, `docs/API.md`, a frame dump | Other skins' Lua, `Engine/FrameWalk.lua`, `Art.lua`, `Controls.lua` internals |
 | Change an existing skin | `docs/skins/<Addon>.md`, then the section of `Skins/<Addon>.lua` it names | The rest |
 | Naowh Forever styling | `ARCHITECTURE.md` "Naowh Forever", then `Integrations/NaowhForever/Runtime.lua` by section | Frame-skin docs |
 | Look up a helper | `docs/API.md` (signature, purpose, file:line) | Whole files |
@@ -53,6 +53,7 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | Every skin is a catalog entry plus `ns.DefineSkin`; never add option rows by hand. | `tests/options_spec.lua` |
 | Every skin has `docs/skins/<Addon>.md` and a spec that loads it; `docs/API.md` matches the code. | `lint.py` [docs] |
 | Only `Engine/EUI.lua` touches EllesmereUI directly (`_G.EllesmereUI`, `EllesmereUIDB`, `_` fields, WSkin, its media paths); everything else calls `ns.EUI`. A new internal gets one guarded function there and a line in `EUI.INTERNALS`. | `lint.py` [eui] |
+| Our state about another addon's frames lives in weak tables keyed by the frame, never as `_eui*` fields on it. Exception: a texture we add to a button that `S.Button(button, keepKeys)` must keep is a field named `eui*` (no underscore), because keepKeys names regions by field. | `lint.py` [state] |
 | Colours come from `ns.Palette` (panel, accent, the shared shades in `Palette.SHADES`, brightness, contrast, text readability); no per-skin shade amounts, panel or accent fallbacks or luminance formulas. | Review |
 | Every behaviour has a spec assert, and breaking it once on purpose makes one fail. | Review |
 | No secret-value comparisons or arithmetic (12.x combat data). | Judgment |
@@ -61,7 +62,7 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | This addon is GPL-2.0. Code or art taken from elsewhere needs a GPL-2.0-compatible licence (MIT, BSD, GPL-2.0); keep its notice in the file. | Judgment |
 
 Exceptions: a tag on the line or the line above, naming who and why; an optional date expires it.
-Keys: `format`, `forever-global`, `polling`, `combat`, `setscript`, `docs`, `eui`.
+Keys: `format`, `forever-global`, `polling`, `combat`, `setscript`, `docs`, `eui`, `state`.
 
 ```lua
 local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by Angelos: Foo has no event for this yet
@@ -102,6 +103,8 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
   through `Engine/Dev.lua`'s helpers (`pcall` plus `issecretvalue` on every result) and treat a
   secret as unknown.
 - A skin's `hooks` / `setup` runs on every pass unless guarded (`setup` runs once; `hooks` in autoControls runs per pass unless using `H.Hook`).
+- Every skin runs on one session (`ns.Skin` or `ns.SkinModule`): no `PLAYER_REGEN_ENABLED`
+  listener or `module.combatDeferred` flag in a skin; use the session's hold or `C.Defer(key, fn)`.
 - A `local function` used by an earlier function must be declared above it (or forward-declared
   with `local Name` and defined as `function Name()`); otherwise the call hits a nil global.
 - `ns.ValidFrame` rejects our own frames (`ns.OwnFrames`): don't use it to check a host we create.
@@ -112,11 +115,11 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
 - EllesmereUI internals all live in `Engine/EUI.lua` and are listed in `EUI.INTERNALS`; `/eas` names
   any that went missing and says when EllesmereUI is newer than `EUI.TESTED_VERSIONS`. They are
   `_ModuleNS` (the window engine `WSkin`: `FFD`, `AtlasBorder`, `ButtonBorder`, `ButtonBorderColor`,
-  `RefreshBorders`), `PP.GetBorders` and `_bdBorderData` (border frames), and `BorderPxSliderCfg`/`BorderOffsetRowCfgs` (manual border controls, options addon). Main window shells and borders use the public `S.Shell` (`apiVersion = 4`) primitive; `Engine/Widgets.lua` uses `ns.SetNativeButtonPartsShown` for Game Menu button toggling. Field Guide panels use the public `S.Panel` primitive.
+  `RefreshBorders`), `PP.GetBorders` and `_bdBorderData` (border frames), and `BorderPxSliderCfg`/`BorderOffsetRowCfgs` (manual border controls, options addon). Main window shells and borders use the public `S.Shell` (`apiVersion = 4`) primitive; `Engine/Controls.lua` uses `ns.SetNativeButtonPartsShown` for Game Menu button toggling. Field Guide panels use the public `S.Panel` primitive.
 - EllesmereUI Chat internals for the Whisper Messenger button (`ns.EUI.ChatFrameData`, `ns.EUI.ChatSettings`):
   `_chatCFD(ChatFrame1)` (`sidebar`, `_iconChainOrder`, `*Btn`) and `_ECHAT_DB.profile.chat`; without them it uses the chat corner.
 - The Game Menu button style (`ns.EUI.ApplyGameMenuBorder`): `_applyBlizzardConfiguredBorder`, the `popupMenuButton*`
-  settings, and `Engine/Borders.lua` `ns.SetNativeButtonPartsShown` (`Engine/Widgets.lua`).
+  settings, and `Engine/Borders.lua` `ns.SetNativeButtonPartsShown` (`Engine/Controls.lua`).
 - Naowh Forever internals: the factories `Runtime.lua` wraps (ARCHITECTURE.md "Naowh Forever").
 - Attune (`Integrations/Attune/*`, ported from BeautifulSkins_Attune, MIT, HeartOfD2) reads Attune internals
   listed in `Integrations/Attune/Adapters/AttuneCompat.lua` (`Attune_MainFrame`, `AttuneBronzeChrome`,

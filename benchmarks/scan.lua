@@ -39,7 +39,11 @@ local function frame(kind)
     return f
 end
 for _, f in ipairs({'/Engine/EUI.lua', '/Engine/Palette.lua'}) do if io.open(BENCH_ROOT .. f) then assert(loadfile(BENCH_ROOT .. f))('EUIAdditionalSkinning', ns) end end
-assert(loadfile(BENCH_ROOT .. '/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
+for _, file in ipairs({'FrameWalk', 'Art', 'Controls', 'Widgets', 'Helpers'}) do -- old copies have Widgets/Helpers
+    local path = BENCH_ROOT .. '/Engine/' .. file .. '.lua'
+    local handle = io.open(path)
+    if handle then handle:close(); assert(loadfile(path))('EUIAdditionalSkinning', ns) end
+end
 local S = {Font = function() end}
 local module = {}
 local H = ns.CreateSkinHelper(S, module)

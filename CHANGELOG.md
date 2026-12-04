@@ -31,6 +31,29 @@
   button labels use it. Button-label contrast now measures brightness the same way as the
   rest, which may shift a few strongly coloured labels slightly.
 - Options: EllesmereUI's hidden search pre-build no longer creates the settings cogs.
+- Performance: button labels no longer repaint on every hover or mouse-up (only buttons with a
+  highlight font repaint on hover), drop three duplicate enable hooks, and an unchanged repaint
+  writes nothing to the overlay label (it re-anchored and rewrote it every time). Enabling or
+  disabling a control no longer queues a pass over its whole window; a click still does.
+- Performance: Attune's quest details and rewards restyle when Attune finishes filling them,
+  instead of half a second later on a timer. GearQuest Forever's pass runs on the next frame
+  instead of after 0.05 s.
+- Internal: one lifecycle for every skin. Attune, Deadly Boss Mods, Whisper Messenger,
+  BattlegroundEnemiesFixed, GearQuest Forever, Forever Dungeon Journal and OneForAll moved onto
+  the shared session (`ns.SkinModule`, `Engine/Skin.lua`): the same coalesced pass, combat hold,
+  looks repaint and `/eas perf` timing as `ns.Skin`. Protected work found in combat waits on
+  `C.Defer` and runs once when combat ends; skins keep no combat listeners of their own. Skins
+  that touch only unprotected frames (`runInCombat`) keep painting in combat as before.
+- Internal: Naowh Forever keeps its state about frames in weak tables, not `_eui*` fields on
+  them. Lint [state] keeps it that way.
+- Internal: the soft skin (`ns.CreateSoftSkin`), OneForAll's Auction House tab and Forever
+  Dungeon Journal's run tracker no longer build helper sets of their own; each skin has one. The
+  Auction House tab's paint asked for in combat now runs once combat ends instead of waiting for
+  the next update.
+- Internal: the helpers are split by purpose: `Engine/FrameWalk.lua` (frame reads, hooks, the
+  queue, the walk), `Engine/Art.lua` (fades, fonts, shells, icons, panels) and
+  `Engine/Controls.lua` (controls, the soft skin, button styles). They replace
+  `Engine/Widgets.lua` and `Engine/Helpers.lua`.
 
 ## 2.4.0 - 2026-12-04
 

@@ -34,7 +34,9 @@ local function frame(kind)
     function f:HookScript(key, fn) self.scripts[key] = fn; hooks = hooks + 1 end
     return f
 end
-assert(loadfile('EUIAdditionalSkinning/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
+for _, file in ipairs({'FrameWalk', 'Art', 'Controls'}) do
+    assert(loadfile('EUIAdditionalSkinning/Engine/' .. file .. '.lua'))('EUIAdditionalSkinning', ns)
+end
 local S = {Font = function() end, EditBox = function(f) f.skinned = true; painted = painted + 1 end}
 local module, exclude = {}, nil
 local H = ns.CreateSkinHelper(S, module)

@@ -168,7 +168,7 @@ function Modules.CheckAll()
 end
 
 ---------------------------------------------------------------------------
--- Install entry point (called once from Skins/Attune.lua when active)
+-- Install and refresh entry points (Skins/Attune.lua's shared skin session calls them)
 ---------------------------------------------------------------------------
 
 local installed = false
@@ -193,11 +193,11 @@ function P.Install(S, easModule)
             end
         end)
     end
-    Modules.CheckAll()
+end
+
+-- One pass: theme live state, then every Attune module that should run.
+function P.Refresh()
+    if not P.IsLive() then return end
     if P.Theme and P.Theme.CheckLive then P.Theme.CheckLive() end
-    easModule.refresh = function()
-        if not P.IsLive() then return end
-        if P.Theme and P.Theme.CheckLive then P.Theme.CheckLive() end
-        Modules.CheckAll()
-    end
+    Modules.CheckAll()
 end

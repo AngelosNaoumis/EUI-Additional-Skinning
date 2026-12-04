@@ -11,9 +11,10 @@ local STAT_VALUES = {"time", "xp", "gold"}
 local BAND_TOP, BAND_HEIGHT, SEPARATOR_TOP, SEPARATOR_HEIGHT = -25, 41, -30, 31
 local RING_IDLE = 0.24
 
-local function RunTracker(S, module, journal)
+-- The run tracker shares the skin's session helpers (its hooks don't overlap the window's).
+local function RunTracker(Ctx, journal)
     if type(journal.UpdateRunTracker) ~= "function" then return end
-    local H = ns.CreateSkinHelper(S, module)
+    local S, H, module = Ctx.S, Ctx.H, Ctx.module
     local styled, rings, kills, labels = {}, setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"}), {}
     local deco, layout
 
@@ -235,26 +236,23 @@ local function RunTracker(S, module, journal)
     Paint()
 end
 
-local function DefineSkin()
-ns.RegisterModule("ForeverDungeonJournal", "Forever Dungeon Journal", function()
-    local journal = _G.ForeverDungeonJournal_NS
-    return journal and type(journal.ToggleJournal) == "function"
-end, function(S, module)
-    local nativeEditBox = S.EditBox
-    -- The dungeon header's icon buttons (entrance, group finder, route) keep their art without
-    -- the square-icon edge: it drew a 1px black box around the round atlas icons.
-    local HEADER_ICONS = {"dungeonLocationButton", "lfgButton", "dungeonRouteButton"}
-    local function HeaderIcon(f)
-        local root = _G.ForeverDungeonJournalFrame
-        if not root then return false end
-        for _, key in ipairs(HEADER_ICONS) do
-            if root[key] == f then return true end
-        end
-        return false
+-- The dungeon header's icon buttons (entrance, group finder, route) keep their art without
+-- the square-icon edge: it drew a 1px black box around the round atlas icons.
+local HEADER_ICONS = {"dungeonLocationButton", "lfgButton", "dungeonRouteButton"}
+local function HeaderIcon(f)
+    local root = _G.ForeverDungeonJournalFrame
+    if not root then return false end
+    for _, key in ipairs(HEADER_ICONS) do
+        if root[key] == f then return true end
     end
-    S = ns.CreateSoftSkin(S, module, HeaderIcon)
+    return false
+end
+local nativeEditBox -- EllesmereUI's own EditBox, kept from before the soft wrapper (style below)
+
+-- Installs the hooks once; the session runs Apply as the full pass. Ctx.S is the soft facade.
+local function Install(Ctx)
+    local S, H, module = Ctx.S, Ctx.H, Ctx.module
     local journal = _G.ForeverDungeonJournal_NS
-    local H = ns.CreateSkinHelper(S, module)
     local refresh
     local fullQueued, fullSerial = false, 0
     local fontGeneration, fontCache = 0, setmetatable({}, {__mode = "k"})
@@ -350,7 +348,7 @@ end, function(S, module)
         if not checks[f] then
             checks[f] = true
             S.Checkbox(f, {borderInset = 4, hover = 0.08})
-            local function Paint() if Busy() then module.combatPending = true else Check(f) end end
+            local function Paint() if Busy() then Ctx.Defer("full", refresh) else Check(f) end end
             for _, name in ipairs({"SetCheckedTexture", "SetDisabledCheckedTexture", "Enable", "Disable"}) do H.Hook(f, name, Paint) end
             H.Script(f, "OnEnable", Paint); H.Script(f, "OnDisable", Paint)
         end
@@ -541,7 +539,7 @@ end, function(S, module)
             d = {}; readable[text] = d
             d.paint = function()
                 if d.painting or not ns.IsEnabled(module) or not H.Allowed(text) then return end
-                if Busy() then module.combatPending = true; return end
+                if Busy() then Ctx.Defer("full", refresh); return end
                 d.painting = true
                 local r, g, b = 0.86, 0.86, 0.89
                 if d.role == "accent" then r, g, b = S.GetAccentColor()
@@ -569,7 +567,7 @@ end, function(S, module)
         Canvas(f.questLeftPanel); Canvas(f.questTextInset)
     end
     local function QuestDone()
-        if Busy() then module.combatPending = true; return end
+        if Busy() then Ctx.Defer("full", refresh); return end
         local f = _G.ForeverDungeonJournalFrame
         QuestReadability(f)
         if H.Allowed(f) then
@@ -591,7 +589,7 @@ end, function(S, module)
         H.Action(button, {"icon", "Icon"}); StripButton(button)
         Readable((button.GetFontString and button:GetFontString()) or button.text or button.Text, "action", button)
         local function Paint()
-            if Busy() then module.combatPending = true; return end
+            if Busy() then Ctx.Defer("full", refresh); return end
             StripButton(button)
             Readable((button.GetFontString and button:GetFontString()) or button.text or button.Text, "action", button)
         end
@@ -749,7 +747,7 @@ end, function(S, module)
         local serial = fullSerial
         H.Queue(questQueue, function()
             if serial ~= fullSerial then return end
-            if Busy() then module.combatPending = true; return end
+            if Busy() then Ctx.Defer("full", refresh); return end
             local f = _G.ForeverDungeonJournalFrame
             if not H.Allowed(f) then return end
             QuestReadability(f)
@@ -797,7 +795,7 @@ end, function(S, module)
             local serial = fullSerial
             H.Queue(f, function()
                 if serial ~= fullSerial then return end
-                if Busy() then module.combatPending = true; return end
+                if Busy() then Ctx.Defer("full", refresh); return end
                 H.Scan(f, Controls, Visit, Exclude(f))
             end)
         end
@@ -808,8 +806,6 @@ end, function(S, module)
 
     local function Apply()
         if not ns.IsEnabled(module) then fullQueued = false; return end
-        if Busy() then module.combatPending = true; fullQueued = false; return end
-        module.combatPending = false
         watchPass = {}
         local f = _G.ForeverDungeonJournalFrame
         if f then
@@ -878,10 +874,10 @@ end, function(S, module)
         for _, name in ipairs({"OpenBossPage", "OpenQuestPage", "RefreshLootNow", "OpenSearchResult"}) do
             H.Hook(journal, name, refresh) -- Some exports appear only after first opening.
         end
-        S.RefreshSoftBorders()
         fullQueued = false
     end
-    refresh = function() fullQueued = true; fullSerial = fullSerial + 1; H.Queue(module, Apply) end
+    -- A full pass invalidates queued quest and window repaints (their serial no longer matches).
+    refresh = function() fullQueued = true; fullSerial = fullSerial + 1; Ctx.refresh() end
     for _, name in ipairs({"ToggleJournal", "ShowUpdateNotice", "ToggleSettingsPanel", "ToggleLootFilterWindow",
         "ToggleFavouritesWindow", "ToggleBugReportWindow", "RefreshHomeCards", "GoBackPage",
         "RefreshLootFilterResults", "RebuildLootFilterPage", "RefreshFavouritesWindow",
@@ -894,17 +890,31 @@ end, function(S, module)
     if journal.questRefreshWorker and not (type(journal.RefreshQuestList) == "function" and type(journal.RefreshQuestDetail) == "function") then
         H.Script(journal.questRefreshWorker, "OnHide", refresh)
     end
-    ns.OnEvent("PLAYER_REGEN_ENABLED", function() -- lint-allow: combat by Angelos: resume the Journal's queued quest repaint
-        if module.combatPending then refresh() end
-    end)
     Palette()
-    refresh()
-    module.refresh = refresh
-    RunTracker(S, module, journal)
+    RunTracker(Ctx, journal)
+    -- New panel colours first; the session's own looks listener then queues the full pass.
     if S.OnLooksChanged then S.OnLooksChanged(function()
-        if ns.IsEnabled(module) then Palette(); refresh() end
+        if ns.IsEnabled(module) then Palette() end
     end) end
-end)
+    return Apply
+end
 
+-- The full pass waits for combat to end (the session holds it); the soft facade keeps
+-- EllesmereUI's fills and hovers without the decorative button borders.
+local function DefineSkin()
+    local apply
+    ns.SkinModule("ForeverDungeonJournal", {
+        label = "Forever Dungeon Journal",
+        available = function()
+            local journal = _G.ForeverDungeonJournal_NS
+            return journal and type(journal.ToggleJournal) == "function"
+        end,
+        style = function(S, module)
+            nativeEditBox = S.EditBox
+            return ns.CreateSoftSkin(S, module, HeaderIcon)
+        end,
+        install = function(Ctx) apply = Install(Ctx) end,
+        refresh = function() if apply then apply() end end,
+    })
 end
 ns.DefineSkin("ForeverDungeonJournal", DefineSkin)

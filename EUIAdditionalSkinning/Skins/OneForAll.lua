@@ -3,12 +3,13 @@ local ADDON, ns = ...
 
 -- The "OFA" Auction House tab (UI/AHTab.lua): its tab and its page live inside AuctionHouseFrame,
 -- built at the first AUCTION_HOUSE_SHOW (the tab one frame later). Plain Blizzard templates, so
--- the shared scan styles them; nothing runs while the tab does not exist.
-local function AuctionHouse(S, module, A)
+-- the shared scan styles them; nothing runs while the tab does not exist. It uses the skin's own
+-- session helpers (Ctx.H); a paint asked for in combat waits until combat ends (Ctx.Defer).
+local function AuctionHouse(Ctx, A)
     local AT = A.AHTab
     if type(AT) ~= "table" then return end
-    local H = ns.CreateSkinHelper(S, module)
-    local page, refresh
+    local S, H, module = Ctx.S, Ctx.H, Ctx.module
+    local page, refresh, Paint
     local function Page()
         if page then return page end
         local host = _G.AuctionHouseFrame
@@ -53,8 +54,8 @@ local function AuctionHouse(S, module, A)
             return true
         end
     end
-    local function Paint()
-        if InCombatLockdown and InCombatLockdown() then return end
+    function Paint()
+        if InCombatLockdown and InCombatLockdown() then Ctx.Defer("auctionHouse", Paint); return end
         local panel, tab = Page(), Tab()
         local shown = panel and panel:IsShown() or false
         if issecretvalue and issecretvalue(shown) then return end
@@ -69,12 +70,10 @@ local function AuctionHouse(S, module, A)
     end)
 end
 
-local function DefineSkin()
-ns.RegisterModule("OneForAll", "OneForAll", function()
-    return _G.OneForAll and _G.OneForAll.UI
-end, function(S, module)
+-- Installs the factory wrappers and hooks once; returns the full pass and the looks repaint.
+local function Install(Ctx)
+    local S, H, module = Ctx.S, Ctx.H, Ctx.module
     local A, UI = _G.OneForAll, _G.OneForAll.UI
-    local H = ns.CreateSkinHelper(S, module)
     local unpack = unpack or table.unpack
     local nodes, fonts, colours, kept, flattened, windows, hudFrames = {}, {}, {}, {}, {}, {}, {}
     local pending, deferred, busy, depth = {}, {}, false, 0
@@ -115,9 +114,15 @@ end, function(S, module)
         return true
     end
     local layoutFont, layoutFlags
+    local ResumeFactories, Pass
+    -- In combat nothing is painted: the work waits and resumes once combat ends (Ctx.Defer).
     local function Ready()
         if not ns.IsEnabled(module) then return false end
-        if InCombatLockdown and InCombatLockdown() then busy = true; return false end
+        if InCombatLockdown and InCombatLockdown() then
+            busy = true
+            Ctx.Defer("resume", ResumeFactories)
+            return false
+        end
         return true
     end
     local faded = {}
@@ -1046,12 +1051,8 @@ end, function(S, module)
         end)
     end
 
-    for name in pairs(windowNames) do
-        local f = _G[name]
-        if H.Allowed(f) then Window(f) end
-    end
-    SkinHudNamed()
-    local function ResumeFactories()
+    -- Windows that already exist are styled by the session's first pass (Pass).
+    ResumeFactories = function()
         if not busy then return end
         busy = false
         if Ready() then
@@ -1061,11 +1062,10 @@ end, function(S, module)
                     if f:GetObjectType() == "Frame" and f:GetParent() == UIParent then Window(f) else Queue(f) end
                 end
             end
-            module.refresh(); Flush()
+            Pass(); Flush()
         end
     end
-    ns.OnEvent("PLAYER_REGEN_ENABLED", ResumeFactories) -- lint-allow: combat by Angelos: resume cached factory results
-    if S.OnLooksChanged then S.OnLooksChanged(function()
+    local function Looks()
         if not Ready() then return end
         for _, d in pairs(fonts) do d.paint() end
         for _, measure in pairs(captions) do measure() end
@@ -1076,8 +1076,8 @@ end, function(S, module)
         end
         SkinBuffReminder()
         Layout()
-    end) end
-    module.refresh = function()
+    end
+    Pass = function()
         if not Ready() then return end
         Window(UI.mainWindow)
         for name in pairs(windowNames) do if H.Allowed(_G[name]) then Window(_G[name]) end end
@@ -1090,8 +1090,20 @@ end, function(S, module)
         Layout() -- manual refresh still applies a font/layout change with no new UI
         Flush()
     end
-    Flush()
-    AuctionHouse(S, module, A)
-end)
+    AuctionHouse(Ctx, A)
+    return Pass, Looks
+end
+
+-- OneForAll's windows can inherit protection, so nothing paints in combat (Ready) and the
+-- session holds full passes until combat ends. New colours repaint in place (Looks).
+local function DefineSkin()
+    local pass, looks
+    ns.SkinModule("OneForAll", {
+        label = "OneForAll",
+        available = function() return _G.OneForAll and _G.OneForAll.UI end,
+        install = function(Ctx) pass, looks = Install(Ctx) end,
+        refresh = function() if pass then pass() end end,
+        looks = function() if looks then looks() end end,
+    })
 end
 ns.DefineSkin("OneForAll", DefineSkin)

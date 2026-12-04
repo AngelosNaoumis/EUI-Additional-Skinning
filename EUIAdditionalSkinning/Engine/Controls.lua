@@ -1,290 +1,29 @@
 local ADDON, ns = ...
 
-local function Plain(value)
-    return not (issecretvalue and issecretvalue(value))
+-- Control helpers on H (tabs, actions, sliders, scroll bars, Ace widgets, toggles, grips), the soft
+-- skin proxy, and the button style facade (ns.StyledFacade).
+local Palette = ns.Palette
+local Reads = ns.FrameReads
+local Children, Regions, Allowed, Texture = Reads.Children, Reads.Regions, Reads.Allowed, Reads.Texture
+
+-- Ace check box: fill (darker than the panel), then edge (lighter); no tables, as this runs every pass.
+local function AceCheckColors(S)
+    local pr, pg, pb = Palette.Panel(S)
+    local fr, fg, fb = Palette.ShadeOf("inset", pr, pg, pb)
+    local er, eg, eb = Palette.ShadeOf("track", pr, pg, pb)
+    return fr, fg, fb, er, eg, eb
 end
 
-local Palette = ns.Palette
-
--- Helper surface H given to every skin: queued callbacks, scoped walk, safe hooks, fades, fonts.
-function ns.CreateSkinHelper(S, module)
-    local H = {}
-    local known, hooks, shells, tabs = {}, {}, {}, {}
-    local pending, queued = {}, false
-    local failures = {}
-    local empty, faded, scrolls = {}, {}, {}
-
-    function H.Children(f)
-        if f.GetNumChildren and f:GetNumChildren() == 0 then return empty end
-        return {f:GetChildren()}
-    end
-
-    function H.Regions(f)
-        if f.GetNumRegions and f:GetNumRegions() == 0 then return empty end
-        return {f:GetRegions()}
-    end
-
-    -- Real UI object that is neither forbidden, protected, nor an EUIAdditionalSkinning border host.
-    function H.Allowed(f)
-        local kind = type(f)
-        return (kind == "table" or kind == "userdata") and type(f.GetObjectType) == "function"
-            and not ns.OwnFrames[f]
-            and not (f.IsForbidden and f:IsForbidden())
-            and not (f.IsProtected and f:IsProtected())
-    end
-
-    -- Execute fn, reporting each distinct error once through WoW's error handler.
-    function H.Safe(fn, ...)
-        local ok, err = pcall(fn, ...)
-        if not ok and not failures[tostring(err)] then
-            failures[tostring(err)] = true
-            geterrorhandler()(ADDON .. ": " .. tostring(err))
-        end
-    end
-
-    -- Post-hook object.name once; executes only while module is enabled.
-    function H.Hook(object, name, callback)
-        local kind = type(object)
-        if (kind ~= "table" and kind ~= "userdata") or type(object[name]) ~= "function" then return end
-        local h = hooks[object]
-        if not h then h = {}; hooks[object] = h end
-        if h[name] then return end
-        h[name] = true
-        hooksecurefunc(object, name, function(...)
-            if ns.IsEnabled(module) then H.Safe(callback, ...) end
-        end)
-    end
-
-    -- Post-hook a frame script once (HookScript, never SetScript); enabled-only, errors isolated.
-    function H.Script(f, name, callback)
-        if not H.Allowed(f) or not f.HookScript then return end
-        if f.HasScript and not f:HasScript(name) then return end
-        local h = hooks[f]
-        if not h then h = {}; hooks[f] = h end
-        local key = "script:" .. name
-        if h[key] then return end
-        h[key] = true
-        f:HookScript(name, function(...)
-            if ns.IsEnabled(module) then H.Safe(callback, ...) end
-        end)
-    end
-
-    -- Coalesce callbacks under key onto the next frame.
-    function H.Queue(key, callback)
-        if not ns.IsEnabled(module) then return end
-        pending[key] = callback
-        if queued then return end
-        queued = true
-        C_Timer.After(0, function()
-            queued = false
-            local batch = pending; pending = {}
-            if not ns.IsEnabled(module) then return end
-            for k, fn in pairs(batch) do
-                if not (batch[module] and scrolls[k]) then H.Safe(fn) end
-            end
-        end)
-    end
-
-    -- Keep texture alpha at 0 without calling Hide() on another addon's artwork.
-    function H.Fade(texture)
-        local kind = type(texture)
-        if (kind ~= "table" and kind ~= "userdata") or type(texture.SetAlpha) ~= "function" then return end
-        if not texture.GetAlpha or texture:GetAlpha() ~= 0 then texture:SetAlpha(0) end
-        if faded[texture] then return end
-        faded[texture] = true
-        local lock = false
-        H.Hook(texture, "SetAlpha", function(_, value)
-            if value == 0 or lock then return end
-            lock = true; texture:SetAlpha(0); lock = false
-        end)
-    end
-
-    -- Apply EUI font and optional text color only when not already matching.
-    function H.Font(text, r, g, b)
-        if not (H.Allowed(text) and text:GetObjectType() == "FontString") then return end
-        if S.GetFont and text.GetFont then
-            local path, flags = S.GetFont()
-            local current, _, currentFlags = text:GetFont()
-            if path and current == path and (currentFlags or "") == (flags or "") then
-                if r == nil then return end
-                local cr, cg, cb = text:GetTextColor()
-                if cr == r and cg == g and cb == b then return end
-            end
-        end
-        S.Font(text, r, g, b)
-    end
-
-    function H.Texture(value)
-        local kind = type(value)
-        if (kind == "table" or kind == "userdata") and H.Allowed(value)
-            and value:GetObjectType() == "Texture" then return value end
-    end
-
-    function H.Icon(f)
-        return H.Texture(f.icon) or H.Texture(f.Icon)
-    end
-
-    -- Apply EUI window shell once per frame and hook OnShow to refresh.
-    function H.Shell(f, refresh, options)
-        if not H.Allowed(f) then return end
-        if not shells[f] then
-            shells[f] = true
-            local icons = {}
-            for _, region in ipairs(H.Regions(f)) do
-                if region.GetTexture then
-                    local path = region:GetTexture()
-                    if type(path) == "string" and path:lower():find("interface[/\\]icons") then
-                        icons[region] = region:GetAlpha()
-                    end
-                end
-            end
-            S.Shell(f, options)
-            for region, alpha in pairs(icons) do region:SetAlpha(alpha) end
-            if f.SetBackdrop then f:SetBackdrop(nil) end
-            if f.NineSlice then S.FadeNineSlice(f.NineSlice) end
-        end
-        H.Script(f, "OnShow", refresh)
-    end
+-- Register the control helpers on H for each skin instance.
+function ns.AddControlHelpers(H, S, module)
+    local tabs, glyphs, pooled, aceChecks, toggles, grips = {}, {}, {}, {}, {}, {}
+    local BUTTON_TEXTURES = {"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}
 
     function H.Tab(f, selected)
         if not H.Allowed(f) or not S.Tab then return false end
         if not tabs[f] then S.Tab(f); tabs[f] = true end
         if S.SetTabSelection then S.SetTabSelection(f, selected) end
         return true
-    end
-
-    local scanRoots = setmetatable({}, {__mode = "k"})
-    local ignoredKinds = {GameTooltip = true, PlayerModel = true, ModelScene = true}
-    local MAX_DEPTH = 16
-
-    local function PaintButton(frame)
-        local label = (frame.GetFontString and frame:GetFontString()) or frame.Text or frame.text
-        if label and not frame.icon and not frame.Icon then
-            S.Button(frame)
-            if S.StateButtonLabel then S.StateButtonLabel(frame) end
-            return
-        end
-        local art = frame.GetNormalTexture and frame:GetNormalTexture()
-        local path = art and art.GetTexture and art:GetTexture()
-        if type(path) == "string" and Plain(path) and path:find("UI%-Panel%-MinimizeButton") then
-            S.CloseButton(frame)
-        end
-    end
-
-    local function PaintBar(frame)
-        if not S.ApplyBarFill then return end
-        S.ApplyBarFill(frame)
-        local repainting = false
-        H.Hook(frame, "SetStatusBarColor", function()
-            if repainting then return end
-            repainting = true
-            S.ApplyBarFill(frame)
-            repainting = false
-        end)
-    end
-
-    local paint = {
-        StatusBar = PaintBar,
-        Button = PaintButton,
-        CheckButton = function(frame) S.Checkbox(frame) end,
-        DropdownButton = function(frame) S.Dropdown(frame) end,
-        EditBox = function(frame) S.EditBox(frame, {padInput = true}) end,
-        Slider = function(frame)
-            if frame.GetThumbTexture and frame.GetOrientation and frame:GetOrientation() == "VERTICAL" then
-                S.ScrollBar(frame)
-            end
-        end,
-    }
-
-    local function SquareButtonIcon(frame, icon)
-        if not (icon and S.SquareIcon) then return end
-        local width = frame.GetWidth and frame:GetWidth()
-        local height = frame.GetHeight and frame:GetHeight()
-        local square = Plain(width) and Plain(height) and type(width) == "number" and width > 0 and width == height
-        if square then
-            S.SquareIcon(icon, frame)
-            return
-        end
-        local iw = icon.GetWidth and icon:GetWidth()
-        local ih = icon.GetHeight and icon:GetHeight()
-        if not (Plain(iw) and Plain(ih) and type(iw) == "number" and iw > 0 and math.abs(iw - ih) < 0.5) then
-            return
-        end
-        if icon.GetTexCoord then
-            local ulx, uly, _, _, _, _, lrx, lry = icon:GetTexCoord()
-            if Plain(ulx) and Plain(uly) and Plain(lrx) and Plain(lry)
-                and type(ulx) == "number" and type(uly) == "number"
-                and type(lrx) == "number" and type(lry) == "number"
-                and not (math.abs(ulx) < 0.01 and math.abs(uly) < 0.01
-                    and math.abs(lrx - 1) < 0.01 and math.abs(lry - 1) < 0.01)
-                and not (math.abs(ulx - 0.08) < 0.01 and math.abs(lrx - 0.92) < 0.01) then
-                return
-            end
-        end
-        S.SquareIcon(icon, nil)
-    end
-
-    local function Initialize(frame, kind, claimed, refresh)
-        if not claimed then
-            local primitive = paint[kind]
-            if primitive then primitive(frame) end
-            if kind == "Button" then
-                SquareButtonIcon(frame, H.Icon(frame))
-            end
-            for _, region in ipairs(H.Regions(frame)) do
-                if region:GetObjectType() == "FontString" then H.Font(region) end
-            end
-        end
-        if kind == "Button" or kind == "CheckButton" then
-            H.Script(frame, "OnClick", refresh)
-            H.Script(frame, "OnEnable", refresh)
-            H.Script(frame, "OnDisable", refresh)
-        end
-        H.Script(frame, "OnShow", refresh)
-        if kind == "ScrollFrame" and frame.ScrollBar then S.ScrollBar(frame.ScrollBar) end
-    end
-
-    local function AttachScroll(frame, scan)
-        local context = scrolls[frame]
-        if context then
-            if scan.root ~= frame then context.scan = scan end
-            return
-        end
-        context = {scan = scan}
-        scrolls[frame] = context
-        local function Restyle()
-            local owner = context.scan
-            H.Scan(frame, owner.refresh, owner.visit, owner.exclude)
-        end
-        H.Script(frame, "OnVerticalScroll", function()
-            local owner = context.scan
-            if owner.exclude then owner.refresh() else H.Queue(frame, Restyle) end
-        end)
-    end
-
-    local function VisitTree(frame, scan, depth)
-        if depth > MAX_DEPTH or not H.Allowed(frame) or (scan.exclude and scan.exclude[frame]) then return end
-        local kind = frame:GetObjectType()
-        if ignoredKinds[kind] then return end
-        if kind == "ScrollFrame" then AttachScroll(frame, scan) end
-        local claimed = scan.visit and scan.visit(frame, kind)
-        if not known[frame] then
-            known[frame] = true
-            Initialize(frame, kind, claimed, scan.refresh)
-        end
-        if S.SortHeaderBar and frame.HeaderContainer and frame.HeaderContainer.GetChildren then
-            S.SortHeaderBar(frame)
-        end
-        for _, child in ipairs(H.Children(frame)) do VisitTree(child, scan, depth + 1) end
-    end
-
-    -- Walk only the supplied frame subtree; never scans UIParent.
-    function H.Scan(root, refresh, visit, exclude)
-        if not root or not ns.IsEnabled(module) then return end
-        local scan = scanRoots[root]
-        if not scan then scan = {root = root}; scanRoots[root] = scan end
-        scan.refresh, scan.visit, scan.exclude = refresh, visit, exclude
-        VisitTree(root, scan, 0)
     end
 
     local actions, sliders = {}, {}
@@ -332,14 +71,138 @@ function ns.CreateSkinHelper(S, module)
         if down and S.PageButton then S.PageButton(down, "v") end
     end
 
-    if ns.AddSkinHelpers then ns.AddSkinHelpers(H, S, module) end
-    return H
+    function H.ScrollBar(bar)
+        if not H.Allowed(bar) then return end
+        if bar.GetThumbTexture then H.LegacySlider(bar); return end
+        if H.Once(bar, "trim") then
+            for _, region in ipairs(H.Regions(bar)) do if region.GetTexture then H.Fade(region) end end
+            if H.Allowed(bar.Background) then
+                for _, region in ipairs(H.Regions(bar.Background)) do if region.GetTexture then H.Fade(region) end end
+            end
+        end
+        S.ScrollBar(bar)
+    end
+
+    function H.Glyph(button)
+        if glyphs[button] or not (H.Allowed(button) and button.CreateTexture) then return glyphs[button] end
+        if C_Texture and C_Texture.GetAtlasInfo and not C_Texture.GetAtlasInfo("UI-RefreshButton") then return end
+        for _, region in ipairs(H.Regions(button)) do if H.Texture(region) then H.Fade(region) end end
+        local glyph = button:CreateTexture(nil, "OVERLAY")
+        glyph:SetAtlas("UI-RefreshButton", false); glyph:SetSize(16, 16); glyph:SetPoint("CENTER")
+        glyph:SetDesaturated(true); glyph:SetVertexColor(1, 1, 1, 0.9)
+        glyphs[button] = glyph
+        H.Script(button, "OnEnter", function() glyph:SetVertexColor(1, 1, 1, 1) end)
+        H.Script(button, "OnLeave", function() glyph:SetVertexColor(1, 1, 1, 0.9) end)
+        return glyph
+    end
+
+    function H.Pooled(box, styleRow)
+        if not (H.Allowed(box) and box.ForEachFrame) or pooled[box] then return end
+        pooled[box] = true
+        H.Hook(box, "Update", function() box:ForEachFrame(styleRow) end)
+    end
+
+    function H.Ace(f, refresh)
+        local widget = f.obj
+        if not (type(widget) == "table" and widget.frame == f) then return false end
+        if widget.type == "Dropdown" and H.Allowed(widget.dropdown) then
+            S.Dropdown(widget.dropdown)
+            if H.Allowed(widget.button) then
+                for _, region in ipairs(H.Regions(widget.button)) do if region.GetTexture then H.Fade(region) end end
+            end
+            return true
+        end
+        if widget.type == "CheckBox" and widget.checkbg and widget.check then
+            local fr, fg, fb, er, eg, eb = AceCheckColors(S)
+            widget.checkbg:SetColorTexture(fr, fg, fb, 1)
+            local r, g, b = S.GetAccentColor()
+            if widget.disabled then widget.check:SetVertexColor(0.5, 0.5, 0.5, 1)
+            else widget.check:SetVertexColor(r, g, b, 1) end
+            local edges = aceChecks[f]
+            if not edges and f.CreateTexture then
+                edges = {}
+                aceChecks[f] = edges
+                for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
+                    local edge = f:CreateTexture(nil, "ARTWORK")
+                    if side == "TOP" or side == "BOTTOM" then
+                        edge:SetPoint(side .. "LEFT", widget.checkbg, side .. "LEFT")
+                        edge:SetPoint(side .. "RIGHT", widget.checkbg, side .. "RIGHT")
+                        edge:SetHeight(1)
+                    else
+                        edge:SetPoint("TOP" .. side, widget.checkbg, "TOP" .. side)
+                        edge:SetPoint("BOTTOM" .. side, widget.checkbg, "BOTTOM" .. side)
+                        edge:SetWidth(1)
+                    end
+                    edges[#edges + 1] = edge
+                end
+                if refresh then H.Hook(widget, "SetType", refresh); H.Hook(widget, "SetDisabled", refresh) end
+            end
+            if edges then
+                for _, edge in ipairs(edges) do
+                    edge:SetColorTexture(er, eg, eb, 1)
+                end
+            end
+            H.Font(widget.text)
+            return true
+        end
+        return false
+    end
+
+    function H.Selection(f, selected)
+        if not H.Allowed(f) then return end
+        if not f.euiSelection and f.CreateTexture then
+            local fill = f:CreateTexture(nil, "BACKGROUND", nil, 6)
+            fill:SetAllPoints(f); f.euiSelection = fill
+        end
+        H.Action(f, {"icon", "Icon", "euiSelection"})
+        if f.euiSelection then
+            local r, g, b = S.GetAccentColor()
+            f.euiSelection:SetColorTexture(r, g, b, selected and 0.2 or 0)
+        end
+    end
+
+    function H.Toggle(f, expanded)
+        if not H.Allowed(f) then return end
+        H.Action(f)
+        local text = toggles[f]
+        if not text and f.CreateFontString then
+            text = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); toggles[f] = text
+            text:SetPoint("CENTER")
+        end
+        if text then
+            H.Font(text, 1, 1, 1)
+            text:SetText(expanded and "-" or "+")
+        end
+        for _, getter in ipairs(BUTTON_TEXTURES) do
+            local t = f[getter] and f[getter](f)
+            if t then H.Fade(t) end
+        end
+    end
+
+    function H.Resize(f, force)
+        if not H.Allowed(f) then return end
+        local found = force
+        for _, region in ipairs(H.Regions(f)) do
+            local path = region.GetTexture and region:GetTexture()
+            if region.GetTexture and (force or (type(path) == "string" and path:find("SizeGrabber"))) then
+                H.Fade(region); found = true
+            end
+        end
+        if not found and not grips[f] then return end
+        if not grips[f] and f.CreateFontString then
+            local label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); label:SetPoint("BOTTOMRIGHT", -2, 2)
+            H.Font(label, 0.65, 0.65, 0.68)
+            label:SetText("+"); grips[f] = label
+        end
+        if grips[f] then H.Font(grips[f], 0.65, 0.65, 0.68) end
+    end
 end
 
 -- Wrap S so borderless(f) controls suppress decorative pixel borders while keeping EUI fills and hovers.
+-- A thin proxy over S: it keeps only the border edges it repaints, no helper set of its own.
 function ns.CreateSoftSkin(S, module, borderless)
-    local H = ns.CreateSkinHelper(S, module)
-    local proxy, inspected, paints = {}, {}, {}
+    local proxy, paints = {}, {}
+    local inspected = setmetatable({}, {__mode = "k"})
     local native = (S.apiVersion or 0) >= 4
     local function Options(options, inset)
         local out = {}
@@ -357,24 +220,24 @@ function ns.CreateSoftSkin(S, module, borderless)
         local method = name == "SoftPageButton" and "PageButton" or name
         if S[method] then
             proxy[name] = function(f, ...)
-                if not H.Allowed(f) then return end
+                if not Allowed(f) then return end
                 if native and not (borderless and borderless(f)) then return S[method](f, ...) end
                 local before
                 if not inspected[f] then
                     before = {}
-                    for _, child in ipairs(H.Children(f)) do before[child] = true end
+                    for _, child in ipairs(Children(f)) do before[child] = true end
                 end
                 S[method](f, ...)
                 if not before then return end
                 inspected[f] = true
-                for _, child in ipairs(H.Children(f)) do
-                    if not before[child] and H.Allowed(child) and child:GetObjectType() == "Frame" then
-                        local edges = H.Regions(child)
+                for _, child in ipairs(Children(f)) do
+                    if not before[child] and Allowed(child) and child:GetObjectType() == "Frame" then
+                        local edges = Regions(child)
                         local border = #edges == 4
                         for _, edge in ipairs(edges) do
                             local layer = edge.GetDrawLayer and edge:GetDrawLayer()
                             local w, h = edge.GetWidth and edge:GetWidth(), edge.GetHeight and edge:GetHeight()
-                            if not H.Texture(edge) or layer ~= "BORDER" or not w or not h
+                            if not Texture(edge) or layer ~= "BORDER" or not w or not h
                                 or not ((w > 0 and w <= 4) or (h > 0 and h <= 4)) then border = false; break end
                         end
                         if border then
@@ -393,7 +256,10 @@ function ns.CreateSoftSkin(S, module, borderless)
                                 end
                                 paints[#paints + 1] = Paint
                                 Paint()
-                                H.Hook(edge, "SetColorTexture", Paint)
+                                -- A new edge frame, so each edge is hooked once; runs only while enabled.
+                                hooksecurefunc(edge, "SetColorTexture", function()
+                                    if ns.IsEnabled(module) then Paint() end
+                                end)
                             end
                         end
                     end
@@ -432,6 +298,15 @@ end
 local function HookMethod(object, method, callback)
     if object and type(object[method]) == "function" then hooksecurefunc(object, method, callback) end
 end
+
+local function HookButtonScript(btn, script, callback)
+    if btn.HookScript and (not btn.HasScript or btn:HasScript(script)) then btn:HookScript(script, callback) end
+end
+
+local BUTTON_METHODS = {"SetText", "SetFormattedText", "SetNormalFontObject", "SetDisabledFontObject",
+    "SetHighlightFontObject"}
+local STATE_SCRIPTS = {"OnEnable", "OnDisable", "OnShow"}
+local HOVER_SCRIPTS = {"OnEnter", "OnLeave"}
 
 local function ValidStyle(style) return style == "gamemenu" or style == "window" end
 
@@ -517,43 +392,57 @@ local hookedButtonContrast = setmetatable({}, {__mode = "k"})
 local buttonOverlays = setmetatable({}, {__mode = "k"})
 local overlayLockedSources = setmetatable({}, {__mode = "k"})
 
-local function SyncOverlayGeometry(fs, source, btn, host)
-    if fs.ClearAllPoints then fs:ClearAllPoints() end
-    local anchored = false
+-- Anchors the overlay to the source label's own anchors (or the button) only when they changed:
+-- entry.anchors keeps the last flat list (point, rel, relPoint, x, y per anchor), reused in place.
+local function SyncOverlayGeometry(entry, source, btn)
+    local fs, host, last = entry.fs, entry.host, entry.anchors
+    local count, n, custom = 0, 0, false
     if source.GetNumPoints and source.GetPoint then
-        local count = source:GetNumPoints()
-        if count and count > 0 then
-            local custom = false
-            for i = 1, count do
-                local _, rel = source:GetPoint(i)
-                if rel ~= nil and rel ~= btn then custom = true; break end
-            end
-            if custom then
-                for i = 1, count do
-                    local point, rel, relPoint, x, y = source:GetPoint(i)
-                    if point and not (issecretvalue and (issecretvalue(point) or issecretvalue(x) or issecretvalue(y))) then
-                        fs:SetPoint(point, rel, relPoint, x or 0, y or 0)
-                        anchored = true
-                    end
+        count = source:GetNumPoints() or 0
+        for i = 1, count do
+            local _, rel = source:GetPoint(i)
+            if rel ~= nil and rel ~= btn then custom = true; break end
+        end
+    end
+    local changed = false
+    if custom then
+        for i = 1, count do
+            local point, rel, relPoint, x, y = source:GetPoint(i)
+            if point and not (issecretvalue and (issecretvalue(point) or issecretvalue(x) or issecretvalue(y))) then
+                x, y = x or 0, y or 0
+                if last[n + 1] ~= point or last[n + 2] ~= rel or last[n + 3] ~= relPoint
+                    or last[n + 4] ~= x or last[n + 5] ~= y then
+                    changed = true
+                    last[n + 1], last[n + 2], last[n + 3], last[n + 4], last[n + 5] = point, rel, relPoint, x, y
                 end
+                n = n + 5
             end
         end
     end
-    if not anchored then
+    if n == 0 then
         local width = btn.GetWidth and btn:GetWidth()
-        if type(width) == "number" and ns.PlainNumber(width) and width <= 24 then
+        local small = type(width) == "number" and ns.PlainNumber(width) and width <= 24
+        local mode = small and "center" or "fill"
+        if last[1] ~= mode then changed = true; last[1] = mode end
+        n = 1
+    end
+    if entry.anchorCount ~= n then changed = true; entry.anchorCount = n end
+    if changed then
+        if fs.ClearAllPoints then fs:ClearAllPoints() end
+        if last[1] == "center" then
             fs:SetPoint("CENTER", host, "CENTER", 0, 0)
-        else
+        elseif last[1] == "fill" then
             fs:SetPoint("LEFT", host, "LEFT", 4, 0)
             fs:SetPoint("RIGHT", host, "RIGHT", -4, 0)
+        else
+            for i = 1, n, 5 do fs:SetPoint(last[i], last[i + 1], last[i + 2], last[i + 3], last[i + 4]) end
         end
     end
     local justifyH = source.GetJustifyH and source:GetJustifyH()
-    if fs.SetJustifyH then
-        fs:SetJustifyH((justifyH == "LEFT" or justifyH == "RIGHT") and justifyH or "CENTER")
-    end
-    if fs.SetWordWrap then fs:SetWordWrap(source.GetWordWrap and source:GetWordWrap() or false) end
-    if fs.SetMaxLines then fs:SetMaxLines(1) end
+    justifyH = (justifyH == "LEFT" or justifyH == "RIGHT") and justifyH or "CENTER"
+    if fs.SetJustifyH and (not fs.GetJustifyH or fs:GetJustifyH() ~= justifyH) then fs:SetJustifyH(justifyH) end
+    local wrap = source.GetWordWrap and source:GetWordWrap() or false
+    if fs.SetWordWrap and (not fs.GetWordWrap or fs:GetWordWrap() ~= wrap) then fs:SetWordWrap(wrap) end
 end
 
 local function SyncOverlayFont(fs, source, S)
@@ -582,14 +471,16 @@ local function SyncButtonOverlay(btn, source, S, r, g, b)
         if host.SetAllPoints then host:SetAllPoints(btn) end
         local function LevelHost()
             if btn.GetFrameLevel and host.SetFrameLevel then
-                host:SetFrameLevel(math.max((btn:GetFrameLevel() or 1) + 4, 5))
+                local level = math.max((btn:GetFrameLevel() or 1) + 4, 5)
+                if not host.GetFrameLevel or host:GetFrameLevel() ~= level then host:SetFrameLevel(level) end
             end
         end
         LevelHost()
         HookMethod(btn, "SetFrameLevel", LevelHost)
         local fs = host:CreateFontString(nil, "OVERLAY", nil, 7)
         if not fs then return end
-        entry = {host = host, fs = fs, level = LevelHost}
+        if fs.SetMaxLines then fs:SetMaxLines(1) end
+        entry = {host = host, fs = fs, level = LevelHost, anchors = {}}
         buttonOverlays[btn] = entry
     end
     if not overlayLockedSources[source] then
@@ -602,16 +493,22 @@ local function SyncButtonOverlay(btn, source, S, r, g, b)
             lock = false
         end)
     end
-    if source.SetAlpha then source:SetAlpha(0) end
+    -- Every write below is compared first: a warm repaint (hover, unchanged text) writes nothing.
+    if source.SetAlpha and (not source.GetAlpha or source:GetAlpha() ~= 0) then source:SetAlpha(0) end
     entry.level()
-    SyncOverlayGeometry(entry.fs, source, btn, entry.host)
+    SyncOverlayGeometry(entry, source, btn)
     SyncOverlayFont(entry.fs, source, S)
+    local fs = entry.fs
     local text = (source.GetText and source:GetText()) or (btn.GetText and btn:GetText())
-    if text ~= nil and not (issecretvalue and issecretvalue(text)) and entry.fs.SetText then
-        entry.fs:SetText(text)
+    if text ~= nil and not (issecretvalue and issecretvalue(text)) and fs.SetText
+        and (not fs.GetText or fs:GetText() ~= text) then
+        fs:SetText(text)
     end
-    if entry.fs.SetTextColor then entry.fs:SetTextColor(r, g, b, 1) end
-    if entry.fs.SetAlpha then entry.fs:SetAlpha(1) end
+    if fs.SetTextColor and (entry.r ~= r or entry.g ~= g or entry.b ~= b) then
+        entry.r, entry.g, entry.b = r, g, b
+        fs:SetTextColor(r, g, b, 1)
+    end
+    if fs.SetAlpha and (not fs.GetAlpha or fs:GetAlpha() ~= 1) then fs:SetAlpha(1) end
 end
 
 local function EnsureButtonContrast(btn, S, id)
@@ -661,15 +558,19 @@ local function EnsureButtonContrast(btn, S, id)
     end
     if not hookedButtonContrast[btn] then
         hookedButtonContrast[btn] = true
-        for _, method in ipairs({"Enable", "Disable", "SetEnabled", "SetText", "SetFormattedText",
-            "SetNormalFontObject", "SetDisabledFontObject", "SetHighlightFontObject"}) do
-            HookMethod(btn, method, PaintAll)
+        -- OnEnable/OnDisable fire for Enable, Disable and SetEnabled; label colour and text changes
+        -- reach the label hooks above. Hover matters only with a highlight font, which the engine
+        -- swaps in without a Lua call: hook OnEnter/OnLeave for those buttons alone.
+        local hovering = false
+        local function WatchHover()
+            if hovering or not (btn.GetHighlightFontObject and btn:GetHighlightFontObject()) then return end
+            hovering = true
+            for _, script in ipairs(HOVER_SCRIPTS) do HookButtonScript(btn, script, PaintAll) end
         end
-        if btn.HookScript then
-            for _, script in ipairs({"OnEnable", "OnDisable", "OnShow", "OnEnter", "OnLeave", "OnMouseUp"}) do
-                if not btn.HasScript or btn:HasScript(script) then btn:HookScript(script, PaintAll) end
-            end
-        end
+        for _, method in ipairs(BUTTON_METHODS) do HookMethod(btn, method, PaintAll) end
+        HookMethod(btn, "SetHighlightFontObject", WatchHover)
+        for _, script in ipairs(STATE_SCRIPTS) do HookButtonScript(btn, script, PaintAll) end
+        WatchHover()
     end
 end
 

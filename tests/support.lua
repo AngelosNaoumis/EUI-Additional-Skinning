@@ -112,6 +112,7 @@ function Texture:SetWidth(w) self.width = w end
 function Texture:SetHeight(h) self.height = h end
 function Texture:SetPoint(...) self.points = self.points or {}; self.points[#self.points + 1] = {...} end
 function Texture:ClearAllPoints() self.points = {} end
+function Texture:GetNumPoints() return #(self.points or {}) end
 function Texture:SetAllPoints(rel) self.all = rel or true end
 -- FontString extras.
 function Texture:GetText() return self.text end
@@ -129,6 +130,7 @@ function Texture:GetMaxLines() return self.maxLines or 0 end
 function Texture:GetTextColor() return table.unpack(self.textColor or {1, 1, 1, 1}) end
 function Texture:SetTextColor(...) self.textColor = {...} end
 function Texture:SetJustifyH(v) self.justifyH = v end
+function Texture:GetJustifyH() return self.justifyH or "CENTER" end
 function Texture:SetJustifyV(v) self.justifyV = v end
 function Texture:SetSpacing(v) self.spacing = v end
 function Texture:SetSnapToPixelGrid(v) self.snap = v end
@@ -206,6 +208,7 @@ function Frame:GetHighlightTexture() return self.highlight end
 function Frame:GetCheckedTexture() return self.checkedTexture end
 function Frame:SetNormalFontObject(v) self.normalFont = v end
 function Frame:SetHighlightFontObject(v) self.highlightFont = v end
+function Frame:GetHighlightFontObject() return self.highlightFont end
 function Frame:SetDisabledFontObject(v) self.disabledFont = v end
 function Frame:SetPoint(...) self.points = self.points or {}; self.points[#self.points + 1] = {...} end
 function Frame:ClearAllPoints() self.points = {} end
@@ -238,8 +241,16 @@ function Frame:SetBackdropColor(...) self.backdropColor = {...} end
 function Frame:SetBackdropBorderColor(...) self.backdropBorder = {...} end
 function Frame:SetBackdrop(b) assert(not T.combat, 'SetBackdrop in combat'); self.backdrop = b end
 function Frame:IsEnabled() return not self.disabled end
-function Frame:Enable() self.disabled = false end
-function Frame:Disable() self.disabled = true end
+-- A change of enabled state runs OnEnable/OnDisable, as WoW does (Enable, Disable and SetEnabled).
+function Frame:SetEnabled(on)
+    on = on and true or false
+    if on == not self.disabled then return end
+    self.disabled = not on
+    local script = self.scripts[on and 'OnEnable' or 'OnDisable']
+    if script then script(self) end
+end
+function Frame:Enable() self:SetEnabled(true) end
+function Frame:Disable() self:SetEnabled(false) end
 function Frame:GetChecked() return self.checked end
 function Frame:SetChecked(v) self.checked = v end
 function Frame:GetID() return self.id end
@@ -250,7 +261,6 @@ function Frame:RegisterForClicks(...) self.clickButtons = {...} end
 function Frame:GetScale() return self.scale or 1 end
 function Frame:SetScale(v) self.scale = v end
 function Frame:EnableMouseWheel(v) self.wheel = v end
-function Frame:SetEnabled(v) self.disabled = not v end
 function Frame:IsMouseOver() return self.mouseOver == true end
 function Frame:IsMovable() return self.movable ~= false end
 function Frame:SetClipsChildren(v) self.clipsChildren = v end

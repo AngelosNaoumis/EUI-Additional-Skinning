@@ -142,7 +142,12 @@ local function StylePanel()
         Skin.ClearBackdrop(OWN, panel)
         Skin.Boxed(panel, "sheet", nil)
         A.HookScript(panel, "OnShow", StylePanel, "detail")
-        if parts.child then A.HookScript(parts.child, "OnSizeChanged", StylePanel, "detail") end
+        if parts.child then
+            A.HookScript(parts.child, "OnSizeChanged", StylePanel, "detail")
+            -- Attune refills the panel once its quest data loads and ends every fill by sizing
+            -- this child (even to the same height): restyle then, instead of guessing a delay.
+            A.HookMethod(parts.child, "SetHeight", StylePanel, "detail")
+        end
     end
     Text(parts.title, 16, "text")
     Text(parts.subtitle, 11, "textDim")
@@ -160,9 +165,6 @@ end
 
 local function OnDetail()
     StylePanel()
-    if C_Timer then
-        C_Timer.After(0.5, function() ns.Modules.Run("detail", StylePanel) end)
-    end
 end
 
 ---------------------------------------------------------------------------
@@ -176,6 +178,8 @@ local function StyleRewards()
     if Skin.Once(frame, "detail-box") then
         Skin.ClearBackdrop(OWN, frame)
         Skin.Boxed(frame, "sheet", "border")
+        -- Attune refills the rewards once item data loads and ends every fill by sizing the content.
+        if parts.content then A.HookMethod(parts.content, "SetHeight", StyleRewards, "detail") end
         if parts.scroll then
             local bar = parts.scroll.ScrollBar or _G[(parts.scroll:GetName() or "") .. "ScrollBar"]
             if type(bar) == "table" then Skin.ThinBar(OWN, bar, false, "detail") end
@@ -210,9 +214,6 @@ end
 
 local function OnRewards()
     StyleRewards()
-    if C_Timer then
-        C_Timer.After(0.5, function() ns.Modules.Run("detail", StyleRewards) end)
-    end
 end
 
 ---------------------------------------------------------------------------

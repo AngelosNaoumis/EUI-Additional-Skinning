@@ -58,8 +58,9 @@ changes those indicators. There is no `OnUpdate`, polling, recurring timer, aura
 global enumeration. Existing border visibility and highlight colour update immediately in combat.
 New unprotected icon, DR, aura/status, and divider decoration is also created immediately. Only
 creation or attachment involving an actually protected frame is recorded in weak per-operation
-queues; Core's existing `PLAYER_REGEN_ENABLED` path flushes those exact targets once without a full
-row scan. It does not install another event frame or timer.
+queues; the session's `C.Defer` flushes those exact targets once when combat ends, without a full
+row scan. It does not install another event frame or timer. The skin runs on `ns.SkinModule` with
+`runInCombat`, so its pass keeps painting unprotected parts in combat.
 Configured borders and colour overrides are owned by shared `Engine/Borders.lua`, so BGE does not depend on
 Naowh Forever being installed, enabled, or initialized.
 

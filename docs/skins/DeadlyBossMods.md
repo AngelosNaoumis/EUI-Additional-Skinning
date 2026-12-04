@@ -9,7 +9,8 @@ The installed DBM 12.1.23 source was inspected. Timer objects are created or tak
 pool by `DBT:CreateBar`; their named status bar and two optional icons remain attached to that
 pooled object while `barPrototype:ApplyStyle` changes size and layout. The skin post-hooks the
 creation method and the shared `ApplyStyle` lifecycle once. It does not hook timer-progress updates,
-add `OnUpdate`, poll, or continuously scan active bars.
+add `OnUpdate`, poll, or continuously scan active bars. It runs on `ns.SkinModule` with
+`runInCombat` (timer bars are not protected); a border style change queues one session pass.
 
 Each pooled timer gets one cached hull using Additional Skinning's configured border style. The
 hull spans the status bar and whichever left/right icons are currently visible. One matching

@@ -11,8 +11,8 @@ FontObjects `Engine/Menus.lua` creates on first use. Nothing else.
 | Registry & Media | `Core/Catalog.lua`, `Core/Core.lua`, `Core/Media.lua` | Catalog, facade handoff, SharedMedia font registration, pending installers, shared events and `/eas` |
 | EllesmereUI gateway | `Engine/EUI.lua` | `ns.EUI`: the only file that reads EllesmereUI (public calls, settings, guarded internals, tested versions) |
 | Palette | `Engine/Palette.lua` | `ns.Palette`: live panel and accent, the shared shades every skin uses, brightness, contrast and text readability rules |
-| Shared helpers | `Engine/Widgets.lua`, `Engine/Helpers.lua` | `H` (scan, hooks, fades, fonts, shells, building blocks), soft-skin proxy, button styles |
-| Skin sessions | `Engine/Skin.lua` | Unified refresh queue, combat barrier, auto-controls & panel painting (`ns.Skin`) |
+| Shared helpers | `Engine/FrameWalk.lua`, `Engine/Art.lua`, `Engine/Controls.lua` | `H`, by purpose: the frame walk (shared frame reads, safe calls, hooks, the queue, `Once`, `Scan`); art (fades, fonts, shells, icons, portraits, backdrops, floating panels); controls (tabs, actions, sliders, scroll bars, Ace, toggles), the soft-skin proxy and button styles |
+| Skin sessions | `Engine/Skin.lua` | One session per skin: coalesced pass queue, combat hold, `C.Defer`, looks repaints, pass timing; `ns.Skin` (window walks, auto-controls, panels) and `ns.SkinModule` (hook-driven skins) |
 | Borders & Menus | `Engine/Borders.lua`, `Engine/Menus.lua` | Unified border inheritance (`db.borders` + per-skin overrides) and popup/dropdown menu skinning |
 | Skins & Guides | `Skins/*.lua`, `Engine/FieldGuides.lua` | Source-verified frame mapping, target-specific layout and lifecycle hooks |
 | Integrations | `Integrations/Attune/*`, `Integrations/GearQuest/*`, `Integrations/NaowhForever/*.lua` | Attune, GearQuest Forever kits & Naowh Forever theme/border bridges |
@@ -28,18 +28,23 @@ Skins/Foo.lua loads   -> ns.DefineSkin("Foo", factory)          (nothing else ru
 ADDON_LOADED / login  -> Register(): target enabled for this character?     -> EUI toggle "EUI Additional Skinning - Foo"
 EUI hands S over      -> entry.skin = S -> ns.LoadSkin(entry)
 LoadSkin              -> skinning on, row on, EUI toggle on, target enabled and loaded, not in combat
-                      -> factory() -> ns.Skin / RegisterModule -> module
-TryModules            -> module.available() true -> install(S, module), once
-install               -> hooks + events; every later change arrives through them as coalesced passes
+                      -> factory() -> ns.Skin / ns.SkinModule -> module
+TryModules            -> module.available() true -> session starts, once: setup / install, first pass
+session               -> hooks + events; every later change arrives through them as coalesced passes
 ```
 
 - **Target state** (`Core/Core.lua`): `ns.TargetEnabled` asks `C_AddOns.GetAddOnEnableState` with the
   player's GUID (a name can read as enabled for an addon disabled on this character) and caches
   per character; `ns.TargetLoaded` asks `IsAddOnLoaded`. A failing factory or install is reported
   once through the error handler and never retried.
-- **Combat:** the dispatcher retries waiting factory loads and installers after combat. A live skin
-  session coalesces redraw requests into a single pass and shares that barrier with immediate
-  subtree redraws. Scoped visitors and window visitors use the same event delivery.
+- **Combat:** the dispatcher retries waiting factory loads and installers after combat. Every skin
+  then runs on one session (`ns.StartSkinSession`): redraw requests coalesce into one pass per
+  frame, a pass asked for in combat waits and runs once after it, and `C.Defer(key, fn)` holds
+  other protected work (the latest `fn` per key) until combat ends. A skin that only touches
+  unprotected frames sets `runInCombat` and keeps painting in combat. Skins keep no combat
+  listeners of their own.
+- **Looks:** when EllesmereUI's panel or accent changes, the session runs the skin's `looks(C)` if
+  it has one (a cheap repaint), otherwise a full pass.
 - **Switches:** `EUIAdditionalSkinningDB.disabled` (master) and `.skins[id] = false` (per row) gate
   `ns.IsEnabled`. Switching on applies at once; switching off needs a reload (hooks stay).
 
@@ -48,10 +53,12 @@ install               -> hooks + events; every later change arrives through them
 | Shape | Used by | What it gives |
 | --- | --- | --- |
 | `ns.Skin(id, spec)` | Auctionator, BugSack, What's Training?, Field Guides, new skins | Roots by mode, `before`/`visit`/`after` passes, optional `autoControls`/`softBorders`/`immediateShow`/`panels`/`hooks`, `C.Panel`, `C.MenuOwner`, coalesced pass per frame, combat deferral, `ace`, timing for `/eas perf` |
-| `ns.RegisterModule(id, label, available, install)` | OneForAll, Forever Dungeon Journal, Attune, GearQuest | Lowest-level install-once hook for specialized adapters owning custom trees/dispatch |
+| `ns.SkinModule(id, spec)` | Attune, Deadly Boss Mods, Whisper Messenger, BattlegroundEnemiesFixed, GearQuest Forever, Forever Dungeon Journal, OneForAll | Hook-driven skins that own their own frame trees: `install(C)` once, `refresh(C)` as the coalesced pass, optional `events`, `runInCombat`, `looks(C)`, `style(S, module)` (wrap the facade first) |
 
-Both entry points use `ns.StartSkinSession`. They keep separate root and visitor adapters so
-a scoped skin can repaint an owned subtree immediately without changing ordinary window behavior.
+Both entry points use `ns.StartSkinSession` (on `ns.RegisterModule`), so every skin gets the same
+queue, combat hold, `C.Defer`, looks handling and `/eas perf` timing. `ns.Skin` keeps its root and
+visitor adapters so a scoped skin can repaint an owned subtree immediately without changing
+ordinary window behavior. No skin calls `ns.RegisterModule` directly.
 Specialized factory and timer integrations own their drawing rules. Their generic subscriptions
 use the shared dispatcher, and Naowh's player-specific unit event stays filtered by the client.
 
@@ -121,7 +128,7 @@ popup alongside the unified **Window Border** and **HUD Border** sections.
 
 ## Button style
 
-Core wraps the facade EllesmereUI hands each skin (`ns.StyledFacade`, `Engine/Widgets.lua`): after
+Core wraps the facade EllesmereUI hands each skin (`ns.StyledFacade`, `Engine/Controls.lua`): after
 `S.Button` styles a button, the Game Menu style (opt-in; the default is the window style) adds an inset 2px inside it with the
 Popup Menu button colour (EllesmereUI's `popupMenuButtonBackgroundColor` setting) and EllesmereUI's
 configured `popupMenuButton` border, and hides the window fill, border and the window engine's
@@ -131,6 +138,12 @@ default (`buttonStyle`). Per button the applied style is remembered, so passes r
 changed setting repaints only the owning skin's styled buttons. The inset is in `ns.OwnFrames`.
 
 Buttons keep their own fonts and sizes: the facade changes no label font, size or wrapping.
+
+Labels get a readable colour for the button's fill and state (`Palette.ButtonText`), drawn by an
+overlay label above EllesmereUI's button layers. They repaint from the label's own text, colour and
+font hooks, the button's text and font-object hooks, and `OnEnable`/`OnDisable`/`OnShow`. Hover
+repaints only on a button with a highlight font (the engine swaps that font without a Lua call).
+Every overlay write is compared first, so an unchanged repaint writes nothing.
 
 Optional automatic resizing is off by default and its active state is snapshotted at load. A saved
 toggle therefore cannot partially activate before the requested reload. When active it ignores the
@@ -164,7 +177,8 @@ shown or one of ours needs restoring.
 ## Extension points
 
 - A skin: catalog entry + `Skins/<Addon>.lua` (`python scripts/new_skin.py`).
-- A helper: `Engine/Helpers.lua` (`ns.AddSkinHelpers`), documented by its comment (`api_index.py`).
+- A helper: `Engine/Art.lua` (`ns.AddArtHelpers`) or `Engine/Controls.lua` (`ns.AddControlHelpers`);
+  walk and hook primitives go in `Engine/FrameWalk.lua`. Document it by its comment (`api_index.py`).
 - Per-skin options: `ns.RegisterSkinSettings(id, sections, options)`; prefer the three-dot popup to
   a separate page.
 - A slash subcommand: `ns.SlashCommands[name] = function(argument, Print)`.

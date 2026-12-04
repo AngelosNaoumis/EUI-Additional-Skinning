@@ -8,6 +8,7 @@ Rules (keys in brackets; CLAUDE.md lists them with what each prevents):
 - [setscript] Skins never SetScript; post-hook with H.Script / H.Hook.
 - [docs] Every Skins/<Addon>.lua has docs/skins/<Addon>.md and a spec that loads it.
 - [eui] Only Engine/EUI.lua touches EllesmereUI directly (its globals, `_` fields, WSkin, media paths).
+- [state] No `_eui*` fields on other addons' frames: keep our state in weak tables keyed by the frame.
 
 Exception, on the offending line or the line above, with an approver and a reason:
     -- lint-allow: polling by Angelos: one-shot worker that removes itself
@@ -22,7 +23,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 addon = root / 'EUIAdditionalSkinning'
 SKIP = {'.git', 'dist'}
-KEYS = {'format', 'forever-global', 'polling', 'combat', 'setscript', 'docs', 'eui'}
+KEYS = {'format', 'forever-global', 'polling', 'combat', 'setscript', 'docs', 'eui', 'state'}
 CODE_DIRS_SKIP = {'tests', 'benchmarks', 'scripts'}
 
 # Globals WoW Forever never defines (retail keeps them only as deprecation fallbacks); each maps
@@ -158,6 +159,8 @@ for path in files('*.lua', '*.toc', '*.py', '*.md'):
         if rel != EUI_GATEWAY and (EUI_RE.search(line) or (EUI_RAW_RE.search(lines[number - 1])
                                                            and not lines[number - 1].lstrip().startswith('--'))):
             report(rel, number, 'eui', 'EllesmereUI reached directly; go through ns.EUI (Engine/EUI.lua)', lines)
+        if re.search(r'\._eui[A-Za-z]', line):
+            report(rel, number, 'state', 'state stored on a frame; keep it in a weak table keyed by the frame', lines)
         if skin and re.search(r':SetScript\s*\(', line):
             report(rel, number, 'setscript', 'SetScript on a target frame; use H.Script or H.Hook', lines)
 

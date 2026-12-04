@@ -140,7 +140,7 @@ assert(reusedHull == hull and reusedLeft == leftDivider and reusedRight == right
 assert(borderCalls[hull] == 1 and dividerCalls[leftDivider].calls == 1 and dividerCalls[rightDivider].calls == 1,
     'pooled DBM timer reapplied a border or divider')
 -- A border style change redraws each hull once on the next layout; later layouts keep that draw.
-ns.RefreshConfiguredBorders('DeadlyBossMods', nil, 'hud')
+ns.RefreshConfiguredBorders('DeadlyBossMods', nil, 'hud'); T.Flush()
 DBT:CreateBar(8, 1, 456); Layout(object)
 assert(borderCalls[hull] == 2, 'DBM hull not redrawn after a border style change')
 DBT:CreateBar(8, 1, 456); Layout(object)

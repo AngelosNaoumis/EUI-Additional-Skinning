@@ -172,8 +172,9 @@ function S.GetAccentColor() return 0.1, 0.8, 0.6 end
 function S.Dropdown(f) f.dropdown = true end
 for _, key in ipairs({'Font', 'FadeNineSlice', 'CloseButton', 'Checkbox', 'StateButtonLabel', 'PageButton'}) do S[key] = function() end end
 assert(loadfile('EUIAdditionalSkinning/Engine/Palette.lua'))('EUIAdditionalSkinning', ns)
-assert(loadfile('EUIAdditionalSkinning/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
-assert(loadfile('EUIAdditionalSkinning/Engine/Helpers.lua'))('EUIAdditionalSkinning', ns)
+for _, file in ipairs({'FrameWalk', 'Art', 'Controls'}) do
+    assert(loadfile('EUIAdditionalSkinning/Engine/' .. file .. '.lua'))('EUIAdditionalSkinning', ns)
+end
 assert(loadfile('EUIAdditionalSkinning/Engine/Skin.lua'))('EUIAdditionalSkinning', ns)
 assert(loadfile('EUIAdditionalSkinning/Skins/Auctionator.lua'))('EUIAdditionalSkinning', ns)
 

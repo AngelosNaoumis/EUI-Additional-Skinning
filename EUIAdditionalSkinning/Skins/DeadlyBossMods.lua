@@ -65,8 +65,9 @@ local function PlaceSeam(data, side, icon, seamLevel)
     if not seam.frame:IsShown() then seam.frame:Show() end
 end
 
-local function Attach(S, module)
-    local H, timers = ns.CreateSkinHelper(S, module), _G.DBT
+-- Installs the hooks once and returns the full pass (every existing timer).
+local function Attach(C)
+    local H, timers = C.H, _G.DBT
     local frames = setmetatable({}, {__mode = "k"})
     local observed = setmetatable({}, {__mode = "k"})
     -- Bumped when the border style changes, so each hull is drawn again once (not on every ApplyStyle).
@@ -136,30 +137,37 @@ local function Attach(S, module)
         Paint(timer)
     end
 
-    function module.refresh()
+    H.Hook(timers, "CreateBar", function(_, _, id)
+        if not (issecretvalue and issecretvalue(id)) then Watch(timers:GetBar(id)) end
+    end)
+    if ns.OnBorderStyleChanged then
+        ns.OnBorderStyleChanged(function(targetId, _, kind)
+            if not ns.IsEnabled(C.module) then return end
+            if (targetId and targetId ~= ID) or (kind and kind ~= "hud") then return end
+            styleGeneration = styleGeneration + 1
+            C.refresh()
+        end)
+    end
+
+    return function()
         if not timers.GetBarIterator then return end
         local iterator, state, first = timers:GetBarIterator()
         if iterator then
             for timer in iterator, state, first do Watch(timer) end
         end
     end
-
-    H.Hook(timers, "CreateBar", function(_, _, id)
-        if not (issecretvalue and issecretvalue(id)) then Watch(timers:GetBar(id)) end
-    end)
-    if ns.OnBorderStyleChanged then
-        ns.OnBorderStyleChanged(function(targetId, _, kind)
-            if not ns.IsEnabled(module) then return end
-            if (targetId and targetId ~= ID) or (kind and kind ~= "hud") then return end
-            styleGeneration = styleGeneration + 1
-            module.refresh()
-        end)
-    end
-    module.refresh()
 end
 
+-- DBM's timer bars are not protected and appear in combat, so passes run in combat too.
 local function DefineSkin()
-    ns.RegisterModule(ID, "Deadly Boss Mods", Ready, Attach)
+    local sweep
+    ns.SkinModule(ID, {
+        label = "Deadly Boss Mods",
+        available = Ready,
+        runInCombat = true,
+        install = function(C) sweep = Attach(C) end,
+        refresh = function() if sweep then sweep() end end,
+    })
 end
 
 ns.DefineSkin(ID, DefineSkin)

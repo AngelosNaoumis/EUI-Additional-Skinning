@@ -26,7 +26,7 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `ns.RegisterModule(id, label, available, install)` | - | `Core/Core.lua:168` |
 | `ns.Apply()` | - | `Core/Core.lua:201` |
 | `ns.OnEvent(event, callback)` | - | `Core/Core.lua:221` |
-| `ns.Status(entry)` | - | `Core/Core.lua:257` |
+| `ns.Status(entry)` | - | `Core/Core.lua:251` |
 
 ## Core/Settings.lua
 
@@ -74,61 +74,65 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.StartSkinSession(id, S, module, define)` | Start one rendering session with a coalesced queue, combat deferral, and owned roots. | `Engine/Skin.lua:41` |
-| `ns.Skin(id, spec)` | Register an addon skin using shared root, control, panel, and lifecycle handling. | `Engine/Skin.lua:252` |
-| `ns.SkinRoots(names, options)` | Build a roots list from global frame names paired with optional S.Shell options. | `Engine/Skin.lua:262` |
+| `ns.StartSkinSession(id, S, module, define)` | Start one rendering session: a coalesced queue, combat deferral, looks changes and pass timing. Every skin runs on one (ns.Skin for window walks, ns.SkinModule for hook-driven skins). | `Engine/Skin.lua:46` |
+| `ns.Skin(id, spec)` | Register an addon skin using shared root, control, panel, and lifecycle handling. | `Engine/Skin.lua:283` |
+| `ns.SkinModule(id, spec)` | Register a hook-driven skin on the shared session. spec: available(), install(C) once (hooks and listeners), refresh(C) for a full pass (queued by C.refresh; held through combat unless runInCombat, for skins that only touch unprotected frames), events and event as in ns.Skin, style(S, module) to wrap the facade first (C.S and C.H use the wrapped one), and looks(C) to repaint new colours and fonts in place of a full pass. | `Engine/Skin.lua:297` |
+| `ns.SkinRoots(names, options)` | Build a roots list from global frame names paired with optional S.Shell options. | `Engine/Skin.lua:315` |
 
-## Engine/Widgets.lua
-
-| Function | What it does | Where |
-| --- | --- | --- |
-| `ns.CreateSkinHelper(S, module)` | Helper surface H given to every skin: queued callbacks, scoped walk, safe hooks, fades, fonts. | `Engine/Widgets.lua:10` |
-| `H.Children(f)` | - | `Engine/Widgets.lua:17` |
-| `H.Regions(f)` | - | `Engine/Widgets.lua:22` |
-| `H.Allowed(f)` | Real UI object that is neither forbidden, protected, nor an EUIAdditionalSkinning border host. | `Engine/Widgets.lua:28` |
-| `H.Safe(fn, ...)` | Execute fn, reporting each distinct error once through WoW's error handler. | `Engine/Widgets.lua:37` |
-| `H.Hook(object, name, callback)` | Post-hook object.name once; executes only while module is enabled. | `Engine/Widgets.lua:46` |
-| `H.Script(f, name, callback)` | Post-hook a frame script once (HookScript, never SetScript); enabled-only, errors isolated. | `Engine/Widgets.lua:59` |
-| `H.Queue(key, callback)` | Coalesce callbacks under key onto the next frame. | `Engine/Widgets.lua:73` |
-| `H.Fade(texture)` | Keep texture alpha at 0 without calling Hide() on another addon's artwork. | `Engine/Widgets.lua:89` |
-| `H.Font(text, r, g, b)` | Apply EUI font and optional text color only when not already matching. | `Engine/Widgets.lua:103` |
-| `H.Texture(value)` | - | `Engine/Widgets.lua:117` |
-| `H.Icon(f)` | - | `Engine/Widgets.lua:123` |
-| `H.Shell(f, refresh, options)` | Apply EUI window shell once per frame and hook OnShow to refresh. | `Engine/Widgets.lua:128` |
-| `H.Tab(f, selected)` | - | `Engine/Widgets.lua:149` |
-| `H.Scan(root, refresh, visit, exclude)` | Walk only the supplied frame subtree; never scans UIParent. | `Engine/Widgets.lua:282` |
-| `H.Action(f, keep)` | - | `Engine/Widgets.lua:292` |
-| `H.LegacySlider(f, keep)` | - | `Engine/Widgets.lua:307` |
-| `ns.CreateSoftSkin(S, module, borderless)` | Wrap S so borderless(f) controls suppress decorative pixel borders while keeping EUI fills and hovers. | `Engine/Widgets.lua:340` |
-| `ns.ButtonStyle(id)` | Effective button style ("window" or "gamemenu") for a skin id, or the global default. | `Engine/Widgets.lua:439` |
-| `ns.SkinButtonSetting(id)` | Configured per-skin override ("gamemenu", "window", or "default"). | `Engine/Widgets.lua:447` |
-| `ns.SkipButtonBorder(button)` | Suppress our game-menu inset border when an adapter renders its own selection frame. | `Engine/Widgets.lua:461` |
-| `ns.StyledFacade(S, id)` | Wrap skin's S facade so S.Shell tracks EUI window border frames and S.Button enforces button style & contrast. | `Engine/Widgets.lua:725` |
-| `ns.RefreshButtonStyle(id)` | Re-apply the active button style for skin id (or all styled buttons when id is nil). | `Engine/Widgets.lua:761` |
-
-## Engine/Helpers.lua
+## Engine/FrameWalk.lua
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.AddSkinHelpers(H, S, module)` | Register building-block helpers on H for each skin instance. | `Engine/Helpers.lua:14` |
-| `H.Once(f, key)` | - | `Engine/Helpers.lua:18` |
-| `H.Pixel(f)` | - | `Engine/Helpers.lua:26` |
-| `H.Shift(f, dx, dy)` | - | `Engine/Helpers.lua:31` |
-| `H.Artwork(f)` | - | `Engine/Helpers.lua:38` |
-| `H.Readable(text)` | Lift dark ink drawn for light parchment onto readable EUI tones without overriding colored labels. | `Engine/Helpers.lua:50` |
-| `H.Strip(f)` | - | `Engine/Helpers.lua:60` |
-| `H.ScrollBar(bar)` | - | `Engine/Helpers.lua:68` |
-| `H.Glyph(button)` | - | `Engine/Helpers.lua:80` |
-| `H.Squared(f, icon, inset)` | - | `Engine/Helpers.lua:105` |
-| `H.Pooled(box, styleRow)` | - | `Engine/Helpers.lua:117` |
-| `H.Ace(f, refresh)` | - | `Engine/Helpers.lua:123` |
-| `H.ThinBackdrop(f)` | - | `Engine/Helpers.lua:172` |
-| `H.Selection(f, selected)` | - | `Engine/Helpers.lua:194` |
-| `H.Toggle(f, expanded)` | - | `Engine/Helpers.lua:207` |
-| `H.Portrait(f, player, size)` | - | `Engine/Helpers.lua:225` |
-| `H.FloatingPanel(frame, kind)` | - | `Engine/Helpers.lua:254` |
-| `H.InsetPortraitContainer(frame)` | - | `Engine/Helpers.lua:271` |
-| `H.Resize(f, force)` | - | `Engine/Helpers.lua:283` |
+| `ns.CreateSkinHelper(S, module)` | Helper surface H given to every skin: safe calls, hooks, the coalesced queue and the scoped walk; Engine/Art.lua and Engine/Controls.lua add the art and control helpers. | `Engine/FrameWalk.lua:41` |
+| `H.Texture(value)` | Reads H.Allowed late: a skin may replace it (OneForAll handles inherited protection). | `Engine/FrameWalk.lua:50` |
+| `H.Safe(fn, ...)` | Execute fn, reporting each distinct error once through WoW's error handler. | `Engine/FrameWalk.lua:55` |
+| `H.Hook(object, name, callback)` | Post-hook object.name once; executes only while module is enabled. | `Engine/FrameWalk.lua:64` |
+| `H.Script(f, name, callback)` | Post-hook a frame script once (HookScript, never SetScript); enabled-only, errors isolated. | `Engine/FrameWalk.lua:77` |
+| `H.Queue(key, callback)` | Coalesce callbacks under key onto the next frame. | `Engine/FrameWalk.lua:91` |
+| `H.Once(f, key)` | True the first time key is seen for f. | `Engine/FrameWalk.lua:107` |
+| `H.Scan(root, refresh, visit, exclude)` | Walk only the supplied frame subtree; never scans UIParent. | `Engine/FrameWalk.lua:239` |
+
+## Engine/Art.lua
+
+| Function | What it does | Where |
+| --- | --- | --- |
+| `ns.AddArtHelpers(H, S, module)` | - | `Engine/Art.lua:6` |
+| `H.Fade(texture)` | Keep texture alpha at 0 without calling Hide() on another addon's artwork. | `Engine/Art.lua:12` |
+| `H.Font(text, r, g, b)` | Apply EUI font and optional text color only when not already matching. | `Engine/Art.lua:26` |
+| `H.Icon(f)` | - | `Engine/Art.lua:40` |
+| `H.Shell(f, refresh, options)` | Apply EUI window shell once per frame and hook OnShow to refresh. | `Engine/Art.lua:45` |
+| `H.Pixel(f)` | - | `Engine/Art.lua:66` |
+| `H.Shift(f, dx, dy)` | - | `Engine/Art.lua:71` |
+| `H.Artwork(f)` | - | `Engine/Art.lua:78` |
+| `H.Readable(text)` | Lift dark ink drawn for light parchment onto readable EUI tones without overriding colored labels. | `Engine/Art.lua:90` |
+| `H.Strip(f)` | - | `Engine/Art.lua:100` |
+| `H.Squared(f, icon, inset)` | - | `Engine/Art.lua:120` |
+| `H.ThinBackdrop(f)` | - | `Engine/Art.lua:132` |
+| `H.Portrait(f, player, size)` | - | `Engine/Art.lua:154` |
+| `H.FloatingPanel(frame, kind)` | - | `Engine/Art.lua:183` |
+| `H.InsetPortraitContainer(frame)` | - | `Engine/Art.lua:200` |
+
+## Engine/Controls.lua
+
+| Function | What it does | Where |
+| --- | --- | --- |
+| `ns.AddControlHelpers(H, S, module)` | Register the control helpers on H for each skin instance. | `Engine/Controls.lua:18` |
+| `H.Tab(f, selected)` | - | `Engine/Controls.lua:22` |
+| `H.Action(f, keep)` | - | `Engine/Controls.lua:31` |
+| `H.LegacySlider(f, keep)` | - | `Engine/Controls.lua:46` |
+| `H.ScrollBar(bar)` | - | `Engine/Controls.lua:74` |
+| `H.Glyph(button)` | - | `Engine/Controls.lua:86` |
+| `H.Pooled(box, styleRow)` | - | `Engine/Controls.lua:99` |
+| `H.Ace(f, refresh)` | - | `Engine/Controls.lua:105` |
+| `H.Selection(f, selected)` | - | `Engine/Controls.lua:151` |
+| `H.Toggle(f, expanded)` | - | `Engine/Controls.lua:164` |
+| `H.Resize(f, force)` | - | `Engine/Controls.lua:182` |
+| `ns.CreateSoftSkin(S, module, borderless)` | Wrap S so borderless(f) controls suppress decorative pixel borders while keeping EUI fills and hovers. A thin proxy over S: it keeps only the border edges it repaints, no helper set of its own. | `Engine/Controls.lua:203` |
+| `ns.ButtonStyle(id)` | Effective button style ("window" or "gamemenu") for a skin id, or the global default. | `Engine/Controls.lua:314` |
+| `ns.SkinButtonSetting(id)` | Configured per-skin override ("gamemenu", "window", or "default"). | `Engine/Controls.lua:322` |
+| `ns.SkipButtonBorder(button)` | Suppress our game-menu inset border when an adapter renders its own selection frame. | `Engine/Controls.lua:336` |
+| `ns.StyledFacade(S, id)` | Wrap skin's S facade so S.Shell tracks EUI window border frames and S.Button enforces button style & contrast. | `Engine/Controls.lua:626` |
+| `ns.RefreshButtonStyle(id)` | Re-apply the active button style for skin id (or all styled buttons when id is nil). | `Engine/Controls.lua:662` |
 
 ## Engine/Menus.lua
 

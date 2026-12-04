@@ -37,14 +37,12 @@ ns.RegisterSkinSettings("WhisperMessenger", {
     }},
 })
 
-local function DefineSkin()
-ns.RegisterModule("WhisperMessenger", "Whisper Messenger", function()
-    return type(_G.WhisperMessenger_Toggle) == "function"
-end, function(S, module)
-    local H = ns.CreateSkinHelper(S, module)
+-- Installs the button's hooks and listeners once and returns the full pass (Place).
+local function Install(C)
+    local S, H, module = C.S, C.H, C.module
     local button, icon, fill, badge, badgeText, mode
     local unread, eventCount, badgeCount, hovering = 0, 0, 0, false
-    local queued, hidOwn, adjusting = false, false, false
+    local hidOwn, adjusting = false, false
     local shiftedFirst, firstPoint, sidebarTop
     local hiddenHooked = setmetatable({}, {__mode = "k"})
     local pointHooked = setmetatable({}, {__mode = "k"})
@@ -131,11 +129,7 @@ end, function(S, module)
     end
 
     local Place
-    local function QueuePlace()
-        if queued or not Live() then return end
-        queued = true
-        C_Timer.After(0, function() queued = false; Place() end)
-    end
+    local SyncOriginal
 
     -- EllesmereUI's buttons in its saved chain order (its own order list when it keeps one).
     local function Chain(data)
@@ -172,7 +166,7 @@ end, function(S, module)
                 if shiftedFirst == self then firstPoint = slot end
             end
             if rel ~= button and ns.SkinSetting("WhisperMessenger", "buttonPosition", "last") == "first" then
-                QueuePlace()
+                C.refresh()
             end
         end)
     end
@@ -185,13 +179,13 @@ end, function(S, module)
         local list = Chain(data)
         local first, last
         for _, entry in ipairs(list) do
-            H.Script(entry.button, "OnShow", QueuePlace); H.Script(entry.button, "OnHide", QueuePlace)
+            H.Script(entry.button, "OnShow", C.refresh); H.Script(entry.button, "OnHide", C.refresh)
             if entry.button:IsShown() then
                 first = first or entry
                 last = entry
             end
         end
-        H.Script(data.sidebar, "OnShow", QueuePlace)
+        H.Script(data.sidebar, "OnShow", C.refresh)
         if button:GetParent() ~= data.sidebar then button:SetParent(data.sidebar) end
         button:SetSize(SIDEBAR_SIZE * scale, SIDEBAR_SIZE * scale)
         icon:ClearAllPoints(); icon:SetAllPoints(button)
@@ -280,7 +274,7 @@ end, function(S, module)
         end
     end
 
-    local function SyncOriginal()
+    SyncOriginal = function()
         local own = _G.WhisperMessengerToggleIcon
         if not own then return end
         local hide = Live() and ns.SkinSetting("WhisperMessenger", "hideOriginal", true)
@@ -290,7 +284,7 @@ end, function(S, module)
                 if not (Live() and ns.SkinSetting("WhisperMessenger", "hideOriginal", true)) then return end
                 if InCombatLockdown() and frame.IsProtected and frame:IsProtected() then
                     if frame.SetAlpha then frame:SetAlpha(0) end
-                    module.combatDeferred = true
+                    C.Defer("original", SyncOriginal)
                 elseif frame.Hide then
                     hidOwn = true
                     frame:Hide()
@@ -304,14 +298,14 @@ end, function(S, module)
                     hidOwn = true
                     own:SetAlpha(0)
                 end
-                module.combatDeferred = true
+                C.Defer("original", SyncOriginal)
             elseif own.Hide then
                 if not own.IsShown or own:IsShown() then hidOwn = true end
                 own:Hide()
             end
         elseif hidOwn then
             if locked then
-                module.combatDeferred = true
+                C.Defer("original", SyncOriginal)
             else
                 hidOwn = false
                 if own.SetAlpha then own:SetAlpha(1) end
@@ -343,13 +337,23 @@ end, function(S, module)
     end
     ns.OnEvent("CHAT_MSG_WHISPER", OnWhisper)
     ns.OnEvent("CHAT_MSG_BN_WHISPER", OnWhisper)
-    -- EllesmereUI builds its chat sidebar after login: place again once the world is up.
-    ns.OnEvent("PLAYER_ENTERING_WORLD", QueuePlace)
-    if S.OnLooksChanged then S.OnLooksChanged(function() if button and Live() then Paint() end end) end
-    refreshButton = Place
-    module.refresh = Place
-    Place()
-end)
+    refreshButton = C.refresh
+    return Place
+end
+
+-- Our own button is not protected, so passes run in combat; hiding the original button waits
+-- for combat to end (C.Defer). EllesmereUI builds its chat sidebar after login, so the button
+-- is placed again once the world is up.
+local function DefineSkin()
+    local place
+    ns.SkinModule("WhisperMessenger", {
+        label = "Whisper Messenger",
+        available = function() return type(_G.WhisperMessenger_Toggle) == "function" end,
+        runInCombat = true,
+        events = {"PLAYER_ENTERING_WORLD"},
+        install = function(C) place = Install(C) end,
+        refresh = function() if place then place() end end,
+    })
 end
 -- Runs once WhisperMessenger is enabled and loaded (Catalog.lua lists it).
 ns.DefineSkin("WhisperMessenger", DefineSkin)

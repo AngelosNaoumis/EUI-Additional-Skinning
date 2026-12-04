@@ -70,7 +70,12 @@ journal.lfgButton.icon = T2.Texture(journal.lfgButton, 'ARTWORK')
 journal.lootFilterWindow = T2.Frame('Frame', journal)
 local filterInput = T2.Frame('EditBox', journal.lootFilterWindow)
 T2.S.apiVersion = 4
+-- The window and the run tracker share the session's one helper set.
+local helperSets, createHelper = 0, ns2.CreateSkinHelper
+ns2.CreateSkinHelper = function(...) helperSets = helperSets + 1; return createHelper(...) end
 T2.Install('ForeverDungeonJournal')
+ns2.CreateSkinHelper = createHelper
+assert(helperSets == 1, 'the run tracker built a second helper set: ' .. helperSets)
 assert(filterInput.skin.EditBox and not filterInput.skin.EditBox.noBorder and #filterInput.children == 0,
     'loot filter field missed the native edit-box border')
 assert(not journal.optionsCogButton.Icon.skin and not journal.foreverFilterButton.icon.skin
@@ -103,4 +108,13 @@ for _, callback in ipairs(T2.looks) do callback() end
 local content = ForeverDungeonJournal_NS.THEMES.current.content
 assert(content[1] == 0.12 and content[2] == 0.09 and content[3] == 0.07 and content[4] == 0.85,
     'Journal palette did not adopt the current EllesmereUI panel color')
-print('PASS: Forever Dungeon Journal namespace wait, single install, post-hooked exports, worker repaint on hide only for legacy journals, header icons without the square edge, run tracker look')
+-- Combat holds the journal's pass: a field added in combat is styled once combat ends.
+local late = T2.Frame('EditBox', journal.lootFilterWindow)
+T2.combat = true
+ForeverDungeonJournal_NS.ToggleJournal(); T2.Flush()
+assert(not (late.skin and late.skin.EditBox), 'journal pass ran in combat')
+T2.combat = false
+T2.Fire('PLAYER_REGEN_ENABLED'); T2.Flush()
+assert(late.skin and late.skin.EditBox, 'journal pass did not resume after combat')
+
+print('PASS: Forever Dungeon Journal namespace wait, single install, post-hooked exports, worker repaint on hide only for legacy journals, header icons without the square edge, run tracker look, pass held through combat')

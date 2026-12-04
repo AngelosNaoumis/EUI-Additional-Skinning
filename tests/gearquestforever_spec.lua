@@ -143,6 +143,14 @@ menu:SetBackdropColor(1, 1, 1, 1)
 assert(menu.backdropColor[1] == T.accent[1] and menu.backdropColor[4] == 0.25, 'new light fill not a faint accent')
 assert(edgeOnly.backdropColor[4] == 0, 'edge-only backdrop got a fill')
 
+-- Hooked GearQuest methods queue one pass for the next frame, not after a fixed delay.
+local delays, after = {}, C_Timer.After
+C_Timer.After = function(delay, fn) delays[#delays + 1] = delay; return after(delay, fn) end
+GQ.Log:RefreshSettings(); GQ.Log:ShowTooltip(); GQ.Log:RefreshSettings()
+C_Timer.After = after
+assert(#delays == 1 and delays[1] == 0, 'GearQuest pass not queued once for the next frame: ' .. #delays .. ' / ' .. tostring(delays[1]))
+T.Flush()
+
 -- Repeat passes create nothing new.
 local regions = #win.regions
 for _ = 1, 3 do GQ.Log:RefreshSettings(); T.Flush() end

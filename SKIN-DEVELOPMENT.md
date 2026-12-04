@@ -5,7 +5,8 @@ The file hands a factory to `ns.DefineSkin(id, factory)`; Core runs the factory 
 once the target addon is enabled for the character and loaded, so a skin costs nothing while its
 addon is absent (ARCHITECTURE.md, "Lifecycle").
 
-Inside the factory a skin uses the unified shape:
+Inside the factory a skin uses one of two shapes. Both run on the same session, so every skin
+gets the same coalesced pass, combat hold, `C.Defer`, looks handling and `/eas perf` timing:
 
 - **`ns.Skin(id, spec)`** (`Engine/Skin.lua`): the unified house shape for all window skins. The spec says *what* to
   style; the framework decides *when*: one coalesced pass per frame, deferred through combat,
@@ -13,8 +14,12 @@ Inside the factory a skin uses the unified shape:
   Supports both custom `build(C)` handlers (`Skins/Auctionator.lua`) and `autoControls = true`
   with `softBorders`, `immediateShow`, `C.Panel`, and `C.MenuOwner` (`Skins/BugSack.lua`, `Skins/WhatsTraining.lua`).
 
-OneForAll and Forever Dungeon Journal call `ns.RegisterModule` directly (the lowest level). The
-Naowh Forever integration is not a frame skin at all (ARCHITECTURE.md).
+- **`ns.SkinModule(id, spec)`** (`Engine/Skin.lua`): for hook-driven skins that own their frame
+  trees (Attune, Deadly Boss Mods, Whisper Messenger, BattlegroundEnemiesFixed, GearQuest Forever,
+  Forever Dungeon Journal, OneForAll). See [`ns.SkinModule`](#nsskinmoduleid-spec) below.
+
+No skin calls `ns.RegisterModule` directly. The Naowh Forever integration is not a frame skin at
+all (ARCHITECTURE.md).
 
 Each skin's EUI toggle and compact row on the **Additional Skinning** options page come from its
 catalog entry. Set `buttons = true` when the skin owns buttons and should expose the shared button
@@ -112,8 +117,28 @@ A window inside another skinned window (a tab panel) is `"controls"`.
 - `C.H`: the helper, described below.
 - `C.module`
 - `C.refresh()`: queue a pass.
+- `C.Defer(key, fn)`: run `fn` now out of combat; in combat keep the latest `fn` for `key` and run
+  it once when combat ends. Use it for protected work outside a pass (hiding a protected button).
 - `C.AddRoot(frame, mode)`: re-adding changes the mode; adding without a mode keeps the current
   one.
+
+## `ns.SkinModule(id, spec)`
+
+For a skin that hooks the target's own builders instead of walking windows. The session is the
+same as `ns.Skin`'s; only the pass is yours.
+
+| Field | When it runs | Purpose |
+| --- | --- | --- |
+| `available()` | until true | The target addon is ready. Required. |
+| `label` | | Overrides the catalog label. |
+| `style(S, module)` | install | Return the `S` facade to use; `C.S` and `C.H` use it. |
+| `install(C)` | once | Hooks, events, frames. Paint nothing here: the first pass follows. |
+| `refresh(C)` | each pass | Restyle what exists. `C.refresh()` queues it. |
+| `events` / `event(C, event, ...)` | on event | Extra events that queue a pass, and a handler that sees every event. |
+| `runInCombat` | | Set when the skin touches only unprotected frames: passes run in combat too. |
+| `looks(C)` | looks change | A cheaper repaint when EUI's panel or accent changes; without it a full pass runs. |
+
+Don't register `PLAYER_REGEN_ENABLED` in a skin: use the session's hold or `C.Defer`.
 
 ## What the walk does for you
 
@@ -129,12 +154,14 @@ A window inside another skinned window (a tab panel) is `"controls"`.
   - minimise-art close buttons → `S.CloseButton`.
 - **Square icon buttons:** their icon is squared.
 - **Fonts:** every FontString is re-fonted once.
-- **Hooks:** `OnShow`, `OnClick`, `OnEnable` and `OnDisable` queue a refresh, so new and changed
-  controls get styled. A `ScrollFrame` refreshes only its own subtree on scroll.
+- **Hooks:** `OnShow` and `OnClick` queue a refresh, so new and changed controls get styled.
+  Enabling or disabling a control queues none: its label repaints itself (`ns.StyledFacade`), and a
+  skin that colours by enabled state hooks that control's `OnEnable`/`OnDisable` itself. A
+  `ScrollFrame` refreshes only its own subtree on scroll.
 - **Header bars:** a list with a `HeaderContainer` gets `S.SortHeaderBar`. Override it in
   `style()` if the target's header is a different height (Auctionator does).
 
-## `C.H`: helper reference (`Engine/Widgets.lua`, `Engine/Helpers.lua`)
+## `C.H`: helper reference (`Engine/FrameWalk.lua`, `Engine/Art.lua`, `Engine/Controls.lua`)
 
 | Call | Use |
 | --- | --- |
@@ -167,8 +194,8 @@ A window inside another skinned window (a tab panel) is `"controls"`.
 
 Also in `ns`:
 
-- `ns.CreateSoftSkin(S, module, borderless)`: the softer, borderless control variant;
-  `borderless(f)` hides the soft edge on chosen controls.
+- `ns.CreateSoftSkin(S, module, borderless)` (`Engine/Controls.lua`): a thin proxy over `S` for the
+  softer, borderless control variant; `borderless(f)` hides the soft edge on chosen controls.
 - `ns.BindPopupOwner(S, module, owner, options)` / `ns.BindPopupList(...)` (`Engine/Menus.lua`): skin the
   dropdown menus a target opens from `owner`. The shared menu hooks install on first use.
 
@@ -300,8 +327,13 @@ end,
   one window.
 - **Visual only:** never replace callbacks, `SetScript` someone else's frame, or touch protected
   frames. Post-hook only, and fade art with alpha.
-- **Combat:** passes are deferred automatically. A hook that resizes or re-anchors should call
-  `C.refresh()` in combat instead of acting.
+- **Combat:** passes are deferred automatically (unless `runInCombat`). A hook that resizes or
+  re-anchors should call `C.refresh()` instead of acting; other protected work goes through
+  `C.Defer(key, fn)`.
+- **State:** keep what you know about a target's frames in weak tables keyed by the frame, never
+  as fields on the frame (lint [state]). The one exception: a texture you add to a button that
+  `S.Button(button, keepKeys)` must keep needs a field name (`button.euiCaret`, then
+  `{"euiCaret"}`), since keepKeys names regions by field.
 - **Discovery:** never scan `_G` or `UIParent` on every pass. Discover at install, on
   `ADDON_LOADED`, or from the target's own initialiser (Auctionator's `discoveryDirty`).
 

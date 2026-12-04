@@ -43,12 +43,15 @@ ns.RegisterSkinSettings("Attune", {
     }},
 })
 
+-- Attune's frames are not protected, and its modules keep painting in combat.
 local function DefineSkin()
-    ns.RegisterModule("Attune", "Attune", function()
-        return _G.Attune ~= nil
-    end, function(S, module)
-        if P and P.Install then P.Install(S, module) end
-    end)
+    ns.SkinModule("Attune", {
+        label = "Attune",
+        available = function() return _G.Attune ~= nil end,
+        runInCombat = true,
+        install = function(C) if P and P.Install then P.Install(C.S, C.module) end end,
+        refresh = function() if P and P.Refresh then P.Refresh() end end,
+    })
 end
 
 ns.DefineSkin("Attune", DefineSkin)

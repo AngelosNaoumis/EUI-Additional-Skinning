@@ -240,14 +240,8 @@ end
 
 ns.OnEvent("ADDON_LOADED", LoadTargets)
 ns.OnEvent("PLAYER_LOGIN", LoadTargets)
+-- Installs and loads held by combat resume here; skin passes resume in their own session.
 ns.OnEvent("PLAYER_REGEN_ENABLED", function()
-    for _, module in ipairs(ns.modules) do
-        if module.combatDeferred and module.refresh and ns.IsEnabled(module) then
-            module.combatDeferred = nil
-            local ok, problem = pcall(module.flushCombatDeferred or module.refresh)
-            if not ok then Report(module, problem) end
-        end
-    end
     if not (combatInstalls or next(combatLoads)) then return end
     combatInstalls = nil
     for entry in pairs(combatLoads) do ns.LoadSkin(entry) end

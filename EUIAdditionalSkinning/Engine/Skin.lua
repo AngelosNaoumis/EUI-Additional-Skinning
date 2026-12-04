@@ -37,16 +37,22 @@ local function WrapFacade(S, module, spec)
     return S
 end
 
--- Start one rendering session with a coalesced queue, combat deferral, and owned roots.
+local function InCombat()
+    return InCombatLockdown and InCombatLockdown() and true or false
+end
+
+-- Start one rendering session: a coalesced queue, combat deferral, looks changes and pass timing.
+-- Every skin runs on one (ns.Skin for window walks, ns.SkinModule for hook-driven skins).
 function ns.StartSkinSession(id, S, module, define)
     local H = ns.CreateSkinHelper(S, module)
     local C = {H = H, S = S, module = module}
     local seen = setmetatable({}, {__mode = "k"})
-    local deferred, busy, pass
+    local waiting = {} -- key -> work held until combat ends (C.Defer)
+    local deferred, busy, pass, runInCombat
 
     local function Run(callback, ...)
         if busy or not ns.IsEnabled(module) then return end
-        if InCombatLockdown and InCombatLockdown() then
+        if not runInCombat and InCombat() then
             deferred = true
             return
         end
@@ -72,6 +78,19 @@ function ns.StartSkinSession(id, S, module, define)
     end
     C.RefreshNow = RefreshNow
 
+    -- Run fn now, or once combat ends when it would touch protected state; a later call with the
+    -- same key replaces the waiting one. Returns true when it ran now.
+    function C.Defer(key, fn)
+        if not ns.IsEnabled(module) then return false end
+        if InCombat() then
+            waiting[key] = fn
+            return false
+        end
+        waiting[key] = nil
+        H.Safe(fn)
+        return true
+    end
+
     function C.WalkVisible(root, visit, exclude)
         if not H.Allowed(root) then return end
         if seen[root] and not Visible(root) then return end
@@ -84,13 +103,25 @@ function ns.StartSkinSession(id, S, module, define)
     end
 
     pass = define(C)
+    runInCombat = pass.runInCombat
     Listen(function(event, ...)
-        if event == "PLAYER_REGEN_ENABLED" and not deferred then return end
+        if event == "PLAYER_REGEN_ENABLED" then
+            if next(waiting) and ns.IsEnabled(module) then
+                local batch = waiting
+                waiting = {}
+                for _, fn in pairs(batch) do H.Safe(fn) end
+            end
+            if not deferred then return end
+        end
         if ns.IsEnabled(module) and (not pass.event or pass.event(C, event, ...) ~= false) then C.refresh() end
     end, pass.events)
     if pass.setup then pass.setup(C) end
     module.refresh = C.refresh
-    if S.OnLooksChanged then S.OnLooksChanged(C.refresh) end
+    -- A skin with a cheaper repaint for new colours and fonts uses it instead of a full pass.
+    if S.OnLooksChanged then
+        S.OnLooksChanged(pass.looks and function() if ns.IsEnabled(module) then H.Safe(pass.looks, C) end end
+            or C.refresh)
+    end
     C.refresh()
 end
 
@@ -255,6 +286,28 @@ function ns.Skin(id, spec)
         if spec.style then S = spec.style(S, module) or S end
         S = WrapFacade(S, module, spec)
         ns.StartSkinSession(id, S, module, function(C) return BuildWindowSkin(id, C, spec) end)
+    end)
+end
+
+-- Register a hook-driven skin on the shared session. spec: available(), install(C) once (hooks and
+-- listeners), refresh(C) for a full pass (queued by C.refresh; held through combat unless
+-- runInCombat, for skins that only touch unprotected frames), events and event as in ns.Skin,
+-- style(S, module) to wrap the facade first (C.S and C.H use the wrapped one), and looks(C) to
+-- repaint new colours and fonts in place of a full pass.
+function ns.SkinModule(id, spec)
+    local entry = ns.skinCatalogByID and ns.skinCatalogByID[id]
+    ns.RegisterModule(id, spec.label or (entry and entry.label) or id, spec.available, function(S, module)
+        if spec.style then S = spec.style(S, module) or S end
+        ns.StartSkinSession(id, S, module, function(C)
+            return {
+                setup = spec.install,
+                render = function() if spec.refresh then spec.refresh(C) end end,
+                events = spec.events,
+                event = spec.event,
+                runInCombat = spec.runInCombat,
+                looks = spec.looks,
+            }
+        end)
     end)
 end
 

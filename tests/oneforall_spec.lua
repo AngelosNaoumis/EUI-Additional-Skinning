@@ -244,7 +244,8 @@ function S.Checkbox(f)if not f.euiCheck then f.euiCheck=true;S.Button(f)end end
 function S.PageButton(f,direction)S.Button(f);f.euiPageDirection=direction end
 function S.ScrollBar(f)f.euiScroll=true end
 function S.SquareIcon()end
-assert(loadfile('EUIAdditionalSkinning/Engine/Widgets.lua'))('EUIAdditionalSkinning',ns)
+for _,file in ipairs({'FrameWalk','Art','Controls'}) do assert(loadfile('EUIAdditionalSkinning/Engine/'..file..'.lua'))('EUIAdditionalSkinning',ns) end
+assert(loadfile('EUIAdditionalSkinning/Engine/Skin.lua'))('EUIAdditionalSkinning',ns) -- the shared skin session
 local borderlessTabs = {}
 local markBorderless = ns.SkipButtonBorder
 ns.SkipButtonBorder = function(tab) borderlessTabs[tab] = true; markBorderless(tab) end
@@ -446,7 +447,22 @@ if ONEFORALL_BENCHMARK then
         changeLooks=function()accent={.85,.15,.25};face='benchmark-new-font'end,
         counts=function()local v={};for k,n in pairs(count)do v[k]=n end;v.identity_reads=identityReads;return v end})
 else
+-- The OFA auction house tab: built inside AuctionHouseFrame, styled by the shared scan.
+A.AHTab={}
+for _,name in ipairs({'OnShown','OnHidden','Show','Ask'}) do A.AHTab[name]=function() end end
+AuctionHouseFrame=CreateFrame('Frame')
+local ahPage=CreateFrame('Frame',nil,AuctionHouseFrame);ahPage.listFrame,ahPage.nav={},{}
+local ahButton=CreateFrame('Button',nil,ahPage);ahButton.Text=ahButton:CreateFontString()
+local helperSets,createHelper=0,ns.CreateSkinHelper
+ns.CreateSkinHelper=function(...)helperSets=helperSets+1;return createHelper(...)end
 m.install(S,m);flush()
+ns.CreateSkinHelper=createHelper
+assert(helperSets==1,'the auction house tab built a second helper set: '..helperSets)
+-- Asked for in combat, the tab's paint waits and runs once combat ends.
+combat=true;A.AHTab.Show();flush();assert(not ahButton.euiButton,'auction house tab painted in combat')
+combat=false;for _,f in ipairs(events)do if f.events and f.events.PLAYER_REGEN_ENABLED then f.scripts.OnEvent(f,'PLAYER_REGEN_ENABLED')end end
+flush();assert(ahButton.euiButton,'auction house tab paint asked for in combat never ran')
+AuctionHouseFrame=nil
 local r,n,last=A:ToggleUI();flush()
 if not mainSource then assert(r=='native-toggle' and n==nil and last==42)end
 local root=UI.mainWindow

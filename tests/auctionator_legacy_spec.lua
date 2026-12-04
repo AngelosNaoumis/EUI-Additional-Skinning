@@ -113,8 +113,9 @@ function S.EditBox(f, options) f.input = true; f.inputOptions = options end
 function S.Dropdown(f) f.dropdown = true end
 function S.FadeNineSlice() end
 SetPortraitTexture = function(t) t:SetTexture('player-face') end
-assert(loadfile('EUIAdditionalSkinning/Engine/Widgets.lua'))('EUIAdditionalSkinning', ns)
-assert(loadfile('EUIAdditionalSkinning/Engine/Helpers.lua'))('EUIAdditionalSkinning', ns)
+for _, file in ipairs({'FrameWalk', 'Art', 'Controls'}) do
+    assert(loadfile('EUIAdditionalSkinning/Engine/' .. file .. '.lua'))('EUIAdditionalSkinning', ns)
+end
 local function flush()
     while #timers > 0 do local batch = timers; timers = {}; for _, fn in ipairs(batch) do fn() end end
 end

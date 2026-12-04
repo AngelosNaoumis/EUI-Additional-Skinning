@@ -215,6 +215,28 @@ T.accent = {0.9, 0.2, 0.3}
 for _, fn in ipairs(T.looks) do fn() end
 assert(P.Theme.Get().accent[1] == 0.9, 'live accent update did not reach Attune theme')
 
+-- Quest detail and rewards: styled on show, and again when Attune finishes a later fill (it ends
+-- every fill by sizing the content), with no timer of our own.
+assert(P.Modules.IsActive('detail'), 'detail module not active')
+local detail = T.Frame('Frame', UIParent, 'AttuneQuestDetail')
+detail.title, detail.subtitle = T.FontString(detail, 'Quest'), T.FontString(detail, '')
+detail.map, detail.rewardChild = T.Frame('Frame', detail), T.Frame('Frame', detail)
+detail.separator = T.Texture(detail, 'ARTWORK')
+local rewardsFrame = T.Frame('Frame', UIParent, 'AttuneQuestRewardFrame')
+rewardsFrame.title, rewardsFrame.content = T.FontString(rewardsFrame, 'Rewards'), T.Frame('Frame', rewardsFrame)
+local function Row(parent)
+    local row = T.Frame('Button', parent)
+    row.icon, row.name = T.Texture(row, 'ARTWORK'), T.FontString(row, 'Item')
+    return row
+end
+T.Flush()
+Attune_ShowQuestDetail(); Attune_ShowQuestRewards()
+assert(#T.timers == 0, 'showing the detail or rewards queued a timer')
+local deco = P.Skin.DetailState().rowDeco
+detail.rows = {Row(detail.rewardChild)}; rewardsFrame.rows = {Row(rewardsFrame.content)}
+detail.rewardChild:SetHeight(48); rewardsFrame.content:SetHeight(48)
+assert(deco[detail.rows[1]] and deco[rewardsFrame.rows[1]], 'rows from a later Attune fill were not styled')
+
 -- Switched off marks the skin disabled.
 EUIAdditionalSkinningDB.skins = {Attune = false}
 assert(not ns.IsEnabled(T.Module('Attune')), 'Attune did not respect skins.Attune = false')

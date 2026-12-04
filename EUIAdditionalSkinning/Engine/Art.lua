@@ -1,26 +1,66 @@
 local ADDON, ns = ...
 
+-- Art helpers on H: fades, fonts, shells, icons, portraits, backdrops and floating panels.
 local Palette = ns.Palette
 
--- Ace check box: fill (darker than the panel), then edge (lighter); no tables, as this runs every pass.
-local function AceCheckColors(S)
-    local pr, pg, pb = Palette.Panel(S)
-    local fr, fg, fb = Palette.ShadeOf("inset", pr, pg, pb)
-    local er, eg, eb = Palette.ShadeOf("track", pr, pg, pb)
-    return fr, fg, fb, er, eg, eb
-end
-
--- Register building-block helpers on H for each skin instance.
-function ns.AddSkinHelpers(H, S, module)
+function ns.AddArtHelpers(H, S, module)
     local skinId = module and module.id
-    local once, glyphs, squared, squaring, pooled, aceChecks = {}, {}, {}, {}, {}, {}
+    local faded, shells, squared, squaring = {}, {}, {}, {}
+    local thin, portraits = {}, {}
 
-    function H.Once(f, key)
-        local done = once[f]
-        if not done then done = {}; once[f] = done end
-        if done[key] then return false end
-        done[key] = true
-        return true
+    -- Keep texture alpha at 0 without calling Hide() on another addon's artwork.
+    function H.Fade(texture)
+        local kind = type(texture)
+        if (kind ~= "table" and kind ~= "userdata") or type(texture.SetAlpha) ~= "function" then return end
+        if not texture.GetAlpha or texture:GetAlpha() ~= 0 then texture:SetAlpha(0) end
+        if faded[texture] then return end
+        faded[texture] = true
+        local lock = false
+        H.Hook(texture, "SetAlpha", function(_, value)
+            if value == 0 or lock then return end
+            lock = true; texture:SetAlpha(0); lock = false
+        end)
+    end
+
+    -- Apply EUI font and optional text color only when not already matching.
+    function H.Font(text, r, g, b)
+        if not (H.Allowed(text) and text:GetObjectType() == "FontString") then return end
+        if S.GetFont and text.GetFont then
+            local path, flags = S.GetFont()
+            local current, _, currentFlags = text:GetFont()
+            if path and current == path and (currentFlags or "") == (flags or "") then
+                if r == nil then return end
+                local cr, cg, cb = text:GetTextColor()
+                if cr == r and cg == g and cb == b then return end
+            end
+        end
+        S.Font(text, r, g, b)
+    end
+
+    function H.Icon(f)
+        return H.Texture(f.icon) or H.Texture(f.Icon)
+    end
+
+    -- Apply EUI window shell once per frame and hook OnShow to refresh.
+    function H.Shell(f, refresh, options)
+        if not H.Allowed(f) then return end
+        if not shells[f] then
+            shells[f] = true
+            local icons = {}
+            for _, region in ipairs(H.Regions(f)) do
+                if region.GetTexture then
+                    local path = region:GetTexture()
+                    if type(path) == "string" and path:lower():find("interface[/\\]icons") then
+                        icons[region] = region:GetAlpha()
+                    end
+                end
+            end
+            S.Shell(f, options)
+            for region, alpha in pairs(icons) do region:SetAlpha(alpha) end
+            if f.SetBackdrop then f:SetBackdrop(nil) end
+            if f.NineSlice then S.FadeNineSlice(f.NineSlice) end
+        end
+        H.Script(f, "OnShow", refresh)
     end
 
     function H.Pixel(f)
@@ -65,31 +105,6 @@ function ns.AddSkinHelpers(H, S, module)
         if f.SetBackdrop then f:SetBackdrop(nil) end
     end
 
-    function H.ScrollBar(bar)
-        if not H.Allowed(bar) then return end
-        if bar.GetThumbTexture then H.LegacySlider(bar); return end
-        if H.Once(bar, "trim") then
-            for _, region in ipairs(H.Regions(bar)) do if region.GetTexture then H.Fade(region) end end
-            if H.Allowed(bar.Background) then
-                for _, region in ipairs(H.Regions(bar.Background)) do if region.GetTexture then H.Fade(region) end end
-            end
-        end
-        S.ScrollBar(bar)
-    end
-
-    function H.Glyph(button)
-        if glyphs[button] or not (H.Allowed(button) and button.CreateTexture) then return glyphs[button] end
-        if C_Texture and C_Texture.GetAtlasInfo and not C_Texture.GetAtlasInfo("UI-RefreshButton") then return end
-        for _, region in ipairs(H.Regions(button)) do if H.Texture(region) then H.Fade(region) end end
-        local glyph = button:CreateTexture(nil, "OVERLAY")
-        glyph:SetAtlas("UI-RefreshButton", false); glyph:SetSize(16, 16); glyph:SetPoint("CENTER")
-        glyph:SetDesaturated(true); glyph:SetVertexColor(1, 1, 1, 0.9)
-        glyphs[button] = glyph
-        H.Script(button, "OnEnter", function() glyph:SetVertexColor(1, 1, 1, 1) end)
-        H.Script(button, "OnLeave", function() glyph:SetVertexColor(1, 1, 1, 0.9) end)
-        return glyph
-    end
-
     local function Square(f, icon, inset)
         if squaring[f] then return end
         squaring[f] = true
@@ -114,61 +129,6 @@ function ns.AddSkinHelpers(H, S, module)
         Square(f, icon, inset)
     end
 
-    function H.Pooled(box, styleRow)
-        if not (H.Allowed(box) and box.ForEachFrame) or pooled[box] then return end
-        pooled[box] = true
-        H.Hook(box, "Update", function() box:ForEachFrame(styleRow) end)
-    end
-
-    function H.Ace(f, refresh)
-        local widget = f.obj
-        if not (type(widget) == "table" and widget.frame == f) then return false end
-        if widget.type == "Dropdown" and H.Allowed(widget.dropdown) then
-            S.Dropdown(widget.dropdown)
-            if H.Allowed(widget.button) then
-                for _, region in ipairs(H.Regions(widget.button)) do if region.GetTexture then H.Fade(region) end end
-            end
-            return true
-        end
-        if widget.type == "CheckBox" and widget.checkbg and widget.check then
-            local fr, fg, fb, er, eg, eb = AceCheckColors(S)
-            widget.checkbg:SetColorTexture(fr, fg, fb, 1)
-            local r, g, b = S.GetAccentColor()
-            if widget.disabled then widget.check:SetVertexColor(0.5, 0.5, 0.5, 1)
-            else widget.check:SetVertexColor(r, g, b, 1) end
-            local edges = aceChecks[f]
-            if not edges and f.CreateTexture then
-                edges = {}
-                aceChecks[f] = edges
-                for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
-                    local edge = f:CreateTexture(nil, "ARTWORK")
-                    if side == "TOP" or side == "BOTTOM" then
-                        edge:SetPoint(side .. "LEFT", widget.checkbg, side .. "LEFT")
-                        edge:SetPoint(side .. "RIGHT", widget.checkbg, side .. "RIGHT")
-                        edge:SetHeight(1)
-                    else
-                        edge:SetPoint("TOP" .. side, widget.checkbg, "TOP" .. side)
-                        edge:SetPoint("BOTTOM" .. side, widget.checkbg, "BOTTOM" .. side)
-                        edge:SetWidth(1)
-                    end
-                    edges[#edges + 1] = edge
-                end
-                if refresh then H.Hook(widget, "SetType", refresh); H.Hook(widget, "SetDisabled", refresh) end
-            end
-            if edges then
-                for _, edge in ipairs(edges) do
-                    edge:SetColorTexture(er, eg, eb, 1)
-                end
-            end
-            H.Font(widget.text)
-            return true
-        end
-        return false
-    end
-
-    local thin, toggles, portraits, grips = {}, {}, {}, {}
-    local BUTTON_TEXTURES = {"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}
-
     function H.ThinBackdrop(f)
         if not H.Allowed(f) or not f.SetBackdrop or not f.GetBackdrop then return end
         local backdrop = f:GetBackdrop()
@@ -188,37 +148,6 @@ function ns.AddSkinHelpers(H, S, module)
         if not thin[f] then
             thin[f] = true
             H.Hook(f, "SetBackdrop", function(_, value) if value then H.ThinBackdrop(f) end end)
-        end
-    end
-
-    function H.Selection(f, selected)
-        if not H.Allowed(f) then return end
-        if not f.euiSelection and f.CreateTexture then
-            local fill = f:CreateTexture(nil, "BACKGROUND", nil, 6)
-            fill:SetAllPoints(f); f.euiSelection = fill
-        end
-        H.Action(f, {"icon", "Icon", "euiSelection"})
-        if f.euiSelection then
-            local r, g, b = S.GetAccentColor()
-            f.euiSelection:SetColorTexture(r, g, b, selected and 0.2 or 0)
-        end
-    end
-
-    function H.Toggle(f, expanded)
-        if not H.Allowed(f) then return end
-        H.Action(f)
-        local text = toggles[f]
-        if not text and f.CreateFontString then
-            text = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); toggles[f] = text
-            text:SetPoint("CENTER")
-        end
-        if text then
-            H.Font(text, 1, 1, 1)
-            text:SetText(expanded and "-" or "+")
-        end
-        for _, getter in ipairs(BUTTON_TEXTURES) do
-            local t = f[getter] and f[getter](f)
-            if t then H.Fade(t) end
         end
     end
 
@@ -278,23 +207,5 @@ function ns.AddSkinHelpers(H, S, module)
             and relativePoint == "TOPLEFT" and x == insetX and y == insetY then return end
         portrait:ClearAllPoints()
         portrait:SetPoint("TOPLEFT", frame, "TOPLEFT", insetX, insetY)
-    end
-
-    function H.Resize(f, force)
-        if not H.Allowed(f) then return end
-        local found = force
-        for _, region in ipairs(H.Regions(f)) do
-            local path = region.GetTexture and region:GetTexture()
-            if region.GetTexture and (force or (type(path) == "string" and path:find("SizeGrabber"))) then
-                H.Fade(region); found = true
-            end
-        end
-        if not found and not grips[f] then return end
-        if not grips[f] and f.CreateFontString then
-            local label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); label:SetPoint("BOTTOMRIGHT", -2, 2)
-            H.Font(label, 0.65, 0.65, 0.68)
-            label:SetText("+"); grips[f] = label
-        end
-        if grips[f] then H.Font(grips[f], 0.65, 0.65, 0.68) end
     end
 end

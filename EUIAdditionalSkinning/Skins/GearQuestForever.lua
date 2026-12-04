@@ -51,7 +51,6 @@ local POPUPS = {"GearQuestObtainToast", "GearQuestUpgradeBar", "GearQuestPortrai
 local PATTERNS = {"^Show", "^Select", "^Refresh", "^Build", "^Create", "^Toggle", "^Layout", "^Render", "^Populate",
     "^Update", "^Ensure", "^Open", "^Set"}
 local SKIP = {"Tooltip", "Mouse", "Scroll", "Hover", "Pulse"}
-local PASS_DELAY = 0.05
 -- GearQuest keeps its decoration in fields of the frame it decorates.
 local FILL_FIELDS = {"blackBg", "gqFill", "gqOpenCover"}
 local EDGE_FIELDS = {"gqBorderTop", "gqBorderBottom", "gqBorderLeft", "gqBorderRight",
@@ -72,12 +71,9 @@ local function Global(name)
     return type(f) == "table" and f.GetObjectType and f or nil
 end
 
-local function DefineSkin()
-ns.RegisterModule(ID, "GearQuest Forever", function()
-    local gq = GQ()
-    return gq ~= nil and gq.Log ~= nil
-end, function(S, module)
-    local H = ns.CreateSkinHelper(S, module)
+-- Installs the hooks, tracker and arrow once and returns the full pass.
+local function Install(Ctx)
+    local S, H, module = Ctx.S, Ctx.H, Ctx.module
     local K = ns.GearQuestKit(S, H, ID)
     local Skin, C, T, Track = K.Skin, K.Colors, K.T, K.Track
 
@@ -265,10 +261,12 @@ end, function(S, module)
         WindowPass()
         PopupPass()
     end)
+    -- One pass on the next frame, however many hooked methods ran in this one. GearQuest's staged
+    -- builds (rank-list warm-up, focus zone) end in a single Refresh, so no longer wait is needed.
     QueuePass = function()
         if queued then return end
         queued = true
-        C_Timer.After(PASS_DELAY, Pass)
+        C_Timer.After(0, Pass)
     end
 
     local function Wanted(name)
@@ -448,25 +446,36 @@ end, function(S, module)
                 if btn and btn.GetNormalTexture then Track.Tint(btn:GetNormalTexture(), K.Accent()) end
             end))
         end
-        StyleTracker()
     end
     -- The guide arrow (GearQuest/Arrow.lua).
     arrow = ns.GearQuestArrow(K, Guard)
     arrow.Enable()
-    QueuePass()
 
     hooksecurefunc(ns, "RefreshButtonStyle", function(targetId)
         if targetId == nil or targetId == ID then K.RefreshButtons() end
     end)
 
-    module.refresh = function()
+    return function()
         K.RefreshTheme()
         QueuePass()
         restyleTracker()
         RefreshArrow()
     end
-    if S.OnLooksChanged then S.OnLooksChanged(module.refresh) end
-end)
+end
+
+-- GearQuest's window and tracker are not protected; passes run in combat as before.
+local function DefineSkin()
+    local pass
+    ns.SkinModule(ID, {
+        label = "GearQuest Forever",
+        available = function()
+            local gq = GQ()
+            return gq ~= nil and gq.Log ~= nil
+        end,
+        runInCombat = true,
+        install = function(Ctx) pass = Install(Ctx) end,
+        refresh = function() if pass then pass() end end,
+    })
 end
 -- Runs once GearQuest Forever is enabled and loaded (Catalog.lua lists it).
 ns.DefineSkin(ID, DefineSkin)

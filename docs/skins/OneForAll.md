@@ -28,9 +28,10 @@ Tab construction was inspected in the installed OneForAll 6.7.1 source. In-game 
 
 - Constructors are observed once; pooled widgets repaint through their own setters, so warm reopen/selection cycles create nothing and read no hierarchy (mock benchmark in `oneforall_spec`: 0 new objects, 0 discovery reads over 1000 cycles).
 
-- The Auction House part has its own helper and the shared scan (plain Blizzard templates), so the
-  OneForAll widget observer and its benchmark stay untouched. It does nothing until OneForAll has
-  built the tab, and walks the page only while it is shown.
+- The Auction House part uses the skin's session helpers and the shared scan (plain Blizzard
+  templates), with its own small queue, so the OneForAll widget observer and its benchmark stay
+  untouched. It does nothing until OneForAll has built the tab, and walks the page only while it
+  is shown. A paint asked for in combat waits on `C.Defer` and runs once combat ends.
 
 ## Performance
 
@@ -42,7 +43,7 @@ Tab construction was inspected in the installed OneForAll 6.7.1 source. In-game 
 
 ## Known limits
 
-- Registers directly through `ns.RegisterModule`; it owns constructor-based discovery and scheduling, and uses `Engine/Menus.lua` plus the shared helpers.
+- Runs on `ns.SkinModule` (with `looks` for palette changes); it owns constructor-based discovery, and factories found in combat resume through `C.Defer`. It and uses `Engine/Menus.lua` plus the shared helpers.
 - Mock specs check the behaviour listed in the spec header; the look itself needs an in-game check.
 
 ## History

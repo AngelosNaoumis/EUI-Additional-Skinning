@@ -22,7 +22,7 @@ Audited against the installed BugSack source; the final look still needs an in-g
 - `immediateShow` repaints the sack when it opens.
 - The error text viewport keeps a 10px gap above the compact navigation row (`y = 46`, `20`px tall,
   single-line labels sized to fit cleanly at `104`px+ for Prev/Next and `136`px+ for Send/Wipe).
-  Enabled/disabled button contrast and overlay label syncing are handled systemically by `Engine/Widgets.lua` (`SyncButtonOverlay`), while the titlebar caption button keeps a compact `Label`. The viewport's top anchor,
+  Enabled/disabled button contrast and overlay label syncing are handled systemically by `Engine/Controls.lua` (`SyncButtonOverlay`), while the titlebar caption button keeps a compact `Label`. The viewport's top anchor,
   horizontal alignment, text selection and inline syntax colors keep their native behavior.
 
 ## Performance

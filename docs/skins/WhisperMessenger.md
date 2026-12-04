@@ -45,8 +45,10 @@ BeautifulSkins Extras chat button as the reference. **Not yet checked in game.**
 
 ## Performance
 
-No polling or timers. One placement on install, one on `PLAYER_ENTERING_WORLD` (EllesmereUI builds
-its sidebar at login), and one coalesced placement when an EllesmereUI sidebar icon shows or hides.
+No polling or timers. Runs on `ns.SkinModule` with `runInCombat`: one placement as the first pass, one
+on `PLAYER_ENTERING_WORLD` (EllesmereUI builds its sidebar at login), and one coalesced placement
+when an EllesmereUI sidebar icon shows or hides. Hiding the protected original button waits on
+`C.Defer` until combat ends.
 A whisper repaints the badge once.
 
 ## Known limits

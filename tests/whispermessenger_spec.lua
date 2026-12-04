@@ -92,4 +92,14 @@ assert(own:IsShown(), 'disabling hideOriginal did not restore WhisperMessengerTo
 ns.SetSkinSetting('WhisperMessenger', 'hideOriginal', true, true); T.Refresh('WhisperMessenger')
 assert(not own:IsShown(), 're-enabling hideOriginal did not hide WhisperMessengerToggleIcon')
 
-print('PASS: Whisper Messenger chat button: corner fallback, sidebar chain placement, first/last position, hide original toggle, unread badge, read on open')
+-- A protected original button shown in combat is only faded; it is hidden once combat ends.
+own.protected = true
+T.combat = true
+own:Show()
+assert(own:IsShown() and own:GetAlpha() == 0, 'protected original button hidden in combat or left visible')
+T.combat = false
+T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
+assert(not own:IsShown(), 'protected original button not hidden after combat')
+own.protected = nil
+
+print('PASS: Whisper Messenger chat button: corner fallback, sidebar chain placement, first/last position, hide original toggle (after combat when protected), unread badge, read on open')

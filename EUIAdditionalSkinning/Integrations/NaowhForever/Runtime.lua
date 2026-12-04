@@ -156,6 +156,15 @@ local SIZE_SLACK = 2
 local outlines = setmetatable({}, { __mode = "k" }) -- frame -> its black outline (ns.Border result)
 local seen = setmetatable({}, { __mode = "k" })     -- frame -> true once watched
 local shelled = setmetatable({}, { __mode = "k" })  -- frame -> shell host
+-- Our state about Naowh's frames, kept here rather than as fields on them.
+local marks = {
+    alpha = setmetatable({}, { __mode = "k" }),  -- window -> the backdrop alpha Naowh last painted
+    mirror = setmetatable({}, { __mode = "k" }), -- Naowh edge -> true once its SetColor is mirrored
+    hull = setmetatable({}, { __mode = "k" }),   -- cast bar -> its shared border hull
+    groups = setmetatable({}, { __mode = "k" }), -- top bar -> true once its groups are bordered
+    gcd = setmetatable({}, { __mode = "k" }),    -- GCD frame -> true once watched
+    plate = setmetatable({}, { __mode = "k" }),  -- item button -> its plate texture
+}
 local shellCount = 0
 local function CreateShellHost(frame)
     local host = CreateFrame("Frame", nil, frame)
@@ -232,7 +241,7 @@ local function Shell(frame, w, h)
     shellCount = shellCount + 1
     FadeOwnBackground(frame, w, h)
     if professions then windowControls.Profession(frame) end
-    if frame._euiAlpha then host:SetAlpha(frame._euiAlpha) end
+    if marks.alpha[frame] then host:SetAlpha(marks.alpha[frame]) end
 end
 
 local function Evaluate(frame)
@@ -475,8 +484,8 @@ end
 -- carries over (an equipped gear set, a hovered button): item quality and other per-element
 -- colours (loot rows) would make borders that should match each other differ.
 local function Mirror(frame, naowhEdge)
-    if not (naowhEdge and type(naowhEdge.SetColor) == "function") or naowhEdge._euiMirror then return end
-    naowhEdge._euiMirror = true
+    if not (naowhEdge and type(naowhEdge.SetColor) == "function") or marks.mirror[naowhEdge] then return end
+    marks.mirror[naowhEdge] = true
     local setColor = naowhEdge.SetColor
     naowhEdge.SetColor = function(self, r, g, b, a, ...)
         setColor(self, r, g, b, a, ...)
@@ -684,7 +693,7 @@ end
 local function CastBarHull()
     local f = _G[CAST_BAR]
     if not (f and f.icon) then return false end
-    if f._euiHull then return true end
+    if marks.hull[f] then return true end
     local E = A.EUI.Host()
     local icon = f.icon
     for _, piece in ipairs({ f, icon }) do
@@ -694,7 +703,7 @@ local function CastBarHull()
     local hull = CreateFrame("Frame", nil, f)
     hull:EnableMouse(false)
     ours[hull] = true
-    f._euiHull = hull
+    marks.hull[f] = hull
     local alone = CreateFrame("Frame", nil, icon) -- the icon's own border when it is above or below
     alone:SetAllPoints(icon)
     alone:EnableMouse(false)
@@ -786,8 +795,8 @@ end
 local function TopBarGroups()
     local bar = _G.NaowhForeverTopBar
     if not (bar and type(bar.segs) == "table") then return false end
-    if bar._euiGroups then return true end
-    bar._euiGroups = true
+    if marks.groups[bar] then return true end
+    marks.groups[bar] = true
     local level = math.min(A.HighestFrameLevel(bar, CHILD_DEPTH) + 1, LEVEL_CAP)
     for _, seg in ipairs(bar.segs) do
         local host = CreateFrame("Frame", nil, bar)
@@ -912,8 +921,8 @@ end
 local function WatchGcd()
     local gcd = _G[GCD]
     if not gcd then return false end
-    if gcd._euiGcdWatched then return true end
-    gcd._euiGcdWatched = true
+    if marks.gcd[gcd] then return true end
+    marks.gcd[gcd] = true
     local waiting
     local function RunScan()
         waiting = false
@@ -937,7 +946,6 @@ local function WatchGcd()
     casts:SetScript("OnEvent", function(_, _, unit)
         if unit == "player" and gcd:IsVisible() then Scan() end
     end)
-    gcd._euiGcdEvents = casts
     if gcd:IsVisible() then Scan() end
     return true
 end
@@ -993,13 +1001,13 @@ end
 -- Naowh's item buttons (consumable bar and other item bars): a dark slot behind the icon like
 -- EllesmereUI's action buttons.
 local function Plate(button)
-    if not Skinned() or button._euiPlate then return end
+    if not Skinned() or marks.plate[button] then return end
     local plate = button:CreateTexture(nil, "BACKGROUND", nil, -7)
     plate:SetAllPoints(button)
     local color = PanelColor()
     plate:SetColorTexture(color.r, color.g, color.b, ITEM_PLATE_ALPHA)
     itemPlates[plate] = color
-    button._euiPlate = plate
+    marks.plate[button] = plate
 end
 
 local function HookFrames()
@@ -1079,7 +1087,7 @@ local function HookFrames()
                 local frame = self.frame
                 if frame and Skinned() then
                     if nativeBackdrops.Repaint(self) then return end
-                    frame._euiAlpha = alpha
+                    marks.alpha[frame] = alpha
                     local host = shelled[frame]
                     if host then
                         host:SetAlpha(alpha or 1)

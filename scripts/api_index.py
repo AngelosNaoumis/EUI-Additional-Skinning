@@ -17,8 +17,9 @@ SOURCES = [
     'Core/Settings.lua',
     'Engine/Borders.lua',
     'Engine/Skin.lua',
-    'Engine/Widgets.lua',
-    'Engine/Helpers.lua',
+    'Engine/FrameWalk.lua',
+    'Engine/Art.lua',
+    'Engine/Controls.lua',
     'Engine/Menus.lua',
     'Engine/Dev.lua',
 ]

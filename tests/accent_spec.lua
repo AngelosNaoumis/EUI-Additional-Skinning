@@ -68,3 +68,34 @@ local note = T.Frame('Frame'); note.Center = T.Texture(note, 'BACKGROUND')
 ns.CreateSkinHelper(T.S, {}).FloatingPanel(note)
 assert(type(note.skin.Panel) == 'table' and note.skin.Panel.noBorder and configured[note] == 2 and note.Center:GetAlpha() == 0,
     'floating panel kept the grey edge instead of the configured border')
+
+-- Soft skin on an older EllesmereUI: a borderless control's new 1px edges are cleared and stay
+-- cleared when EllesmereUI repaints them; a bordered control keeps them. The repaint hook does
+-- nothing while the skin is off.
+local on = true
+local softModule = {id = 'SoftSpec', skin = {IsEnabled = function() return on end}}
+local edgeHosts = {}
+local legacy = {apiVersion = 1, Button = function(button)
+    local host = T.Frame('Frame', button); edgeHosts[button] = host
+    for i = 1, 4 do
+        local edge = T.Texture(host, 'BORDER'); edge:SetSize(i <= 2 and 1 or 20, i <= 2 and 20 or 1)
+        edge:SetColorTexture(1, 1, 1, 1)
+    end
+end}
+local plainButton, keptButton = T.Frame('Button'), T.Frame('Button')
+local soft = ns.CreateSoftSkin(legacy, softModule, function(f) return f == plainButton end)
+soft.Button(plainButton); soft.Button(keptButton)
+local function Alphas(button)
+    local out = {}
+    for _, edge in ipairs(edgeHosts[button].regions) do out[#out + 1] = edge.color[4] end
+    return table.concat(out, ',')
+end
+assert(Alphas(plainButton) == '0,0,0,0' and Alphas(keptButton) == '1,1,1,1',
+    'soft skin did not clear the borderless edges or cleared a bordered control: '
+    .. Alphas(plainButton) .. ' / ' .. Alphas(keptButton))
+local edge = edgeHosts[plainButton].regions[1]
+edge:SetColorTexture(1, 1, 1, 1)
+assert(edge.color[4] == 0, 'a repaint by EllesmereUI brought the borderless edge back')
+on = false; edge:SetColorTexture(1, 1, 1, 1)
+assert(edge.color[4] == 1, 'the soft border hook still ran while the skin was off')
+print('PASS: soft skin clears borderless 1px edges, keeps bordered ones, holds them through repaints, idle while off')

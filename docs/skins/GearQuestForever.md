@@ -75,7 +75,8 @@ search every 2 s for a minute) are not ported. A pass is queued instead by:
 - `OnShow` of the window, its panels and the popups. Each pass hooks any popup that GearQuest has
   created since, once (`HookPopups`).
 
-A pass is a one-off `C_Timer.After(0.05)`, coalesced while one is queued. Every object is skinned
+The skin runs on `ns.SkinModule` with `runInCombat`; its session pass refreshes the theme, the
+tracker and the arrow and queues the window pass. That pass runs on the next frame (`C_Timer.After(0)`), coalesced while one is queued; GearQuest's staged builds end in one `Refresh`, so no longer wait is needed. Every object is skinned
 once (`Skin.done`), so a pass over an unchanged window only walks it. Fonts are compared by signature before writing. The tracker's
 two textures are created once.
 

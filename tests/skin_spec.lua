@@ -55,6 +55,12 @@ local writes = title.fontWrites
 T.Refresh('Fake'); T.Refresh('Fake')
 assert(title.fontWrites == writes and passes == 3, 'warm pass rewrote a font')
 
+-- Enabling or disabling a walked button queues no pass (its label repaints itself); a click does.
+button:Disable(); button:Enable(); T.Flush()
+assert(passes == 3, 'enable/disable queued a full pass')
+button.scripts.OnClick(button); T.Flush()
+assert(passes == 4, 'a click did not queue a pass')
+
 -- Hidden roots are walked once, then only after they show.
 local late = T.Frame('Button', hidden); late.label = T.FontString(late, 'Late')
 T.Refresh('Fake'); assert(not late.skin.Button, 'hidden root walked again')
@@ -109,4 +115,56 @@ T.loaded.OtherSkins = true
 local unguarded = T.Install('Unguarded')
 assert(unguarded.attempted and ns.IsEnabled(unguarded), 'a skin stood down beside another skinning addon')
 T.loaded.OtherSkins = nil
-print('PASS: ns.Skin target waiting, root modes/shells, auto-styled controls, pass order, font skip, visible-only walks, combat deferral, events/looks, gates, ace flag, no old-addon guard')
+-- ns.SkinModule: hook-driven skins on the same session. install runs once; refresh is queued,
+-- coalesced and held through combat; C.Defer runs now or once after combat, latest call per key.
+local installs, refreshes, ctx = 0, 0, nil
+HookTarget = nil
+ns.SkinModule('Hooky', {
+    label = 'Hooky',
+    available = function() return HookTarget ~= nil end,
+    install = function(C) installs = installs + 1; ctx = C end,
+    refresh = function() refreshes = refreshes + 1 end,
+})
+local hooky = T.Install('Hooky')
+assert(installs == 0 and not hooky.attempted, 'hook-driven skin installed without its target')
+HookTarget = {}
+ns.Apply(); T.Flush()
+assert(installs == 1 and refreshes == 1 and ctx and ctx.H and ctx.S and ctx.module == hooky, 'install or first pass missing')
+hooky.refresh(); hooky.refresh(); T.Flush()
+assert(refreshes == 2, 'refreshes in one frame were not combined: ' .. refreshes)
+T.combat = true
+hooky.refresh(); T.Flush()
+assert(refreshes == 2, 'hook-driven pass ran in combat')
+local ran = {}
+assert(ctx.Defer('a', function() ran[#ran + 1] = 'a1' end) == false and #ran == 0, 'deferred work ran in combat')
+ctx.Defer('a', function() ran[#ran + 1] = 'a2' end)
+ctx.Defer('b', function() ran[#ran + 1] = 'b' end)
+T.combat = false
+T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
+table.sort(ran)
+assert(#ran == 2 and ran[1] == 'a2' and ran[2] == 'b', 'deferred work not replayed once, latest per key')
+assert(refreshes == 3, 'held pass did not resume after combat')
+T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
+assert(#ran == 2 and refreshes == 3, 'idle combat end replayed work')
+assert(ctx.Defer('c', function() ran[#ran + 1] = 'c' end) == true and ran[3] == 'c', 'out of combat work did not run now')
+-- runInCombat skins keep painting in combat.
+local hot = 0
+ns.SkinModule('HotSkin', {label = 'HotSkin', available = function() return true end, runInCombat = true,
+    refresh = function() hot = hot + 1 end})
+T.Install('HotSkin')
+T.combat = true
+T.Refresh('HotSkin')
+T.combat = false
+assert(hot == 2, 'runInCombat pass was held in combat: ' .. hot)
+
+-- looks: new colours repaint in place; no full pass. Without it a looks change runs a full pass.
+local repaints, full = 0, 0
+ns.SkinModule('LookSkin', {label = 'LookSkin', available = function() return true end,
+    refresh = function() full = full + 1 end, looks = function() repaints = repaints + 1 end})
+T.Install('LookSkin')
+local before = full
+for _, callback in ipairs(T.looks) do callback() end
+T.Flush()
+assert(repaints == 1 and full == before, 'looks change ran a full pass instead of the repaint')
+
+print('PASS: ns.Skin target waiting, root modes/shells, auto-styled controls, pass order, font skip, visible-only walks, combat deferral, events/looks, gates, ace flag, no old-addon guard; ns.SkinModule install/refresh/combat/Defer')

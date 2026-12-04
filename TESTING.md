@@ -14,8 +14,8 @@ python tests/run.py --lua 5.4     # the same on Lua 5.4 (catches float/integer s
 `tests/run.py` runs, in order:
 
 1. **`scripts/lint.py`.** House rules: ASCII, tabs, trailing whitespace, globals missing on WoW
-   Forever, `OnUpdate`/tickers, combat handling or `SetScript` in skins, a doc and a spec per
-   skin, and `docs/API.md` up to date.
+   Forever, `OnUpdate`/tickers, combat handling or `SetScript` in skins, `_eui*` fields on frames,
+   a doc and a spec per skin, and `docs/API.md` up to date.
 2. **Compile.** Every addon file, as Lua 5.1. This enforces 5.1 syntax (no `goto`, `//`,
    bitwise operators) and its 60-upvalue / 200-local limits.
 3. **Specs.** Every `tests/*_spec.lua`, each in its own fresh Lua state.
@@ -42,13 +42,14 @@ python -c "import lupa.lua51 as l; r = l.LuaRuntime(); r.execute(\"table.unpack 
 | --- | --- | --- |
 | `tests/support.lua` | Shared fakes | WoW API, frames, the recording EUI facade, load/install helpers |
 | `tests/<addon>_spec.lua` | Skin spec | One skin's behaviour on a mirror of the target's frames |
-| `tests/skin_spec.lua` | Framework | `ns.Skin`: roots and modes, passes, combat, visibility, events, gates, `ace` |
-| `tests/helpers_spec.lua` | Helpers | Every `Engine/Helpers.lua` building block |
+| `tests/skin_spec.lua` | Framework | `ns.Skin`: roots and modes, passes (a click queues one, enable/disable none), combat, visibility, events, gates, `ace`; `ns.SkinModule`: install, refresh, combat hold, `C.Defer`, `runInCombat`, `looks` |
+| `tests/buttonlabels_spec.lua` | Framework | Button labels: state repaint through `OnEnable`/`OnDisable`, hover hooks only with a highlight font, warm repaints write nothing |
+| `tests/helpers_spec.lua` | Helpers | Every art and control building block (`Engine/Art.lua`, `Engine/Controls.lua`) |
 | `tests/widgets_spec.lua` | Scanner | `H.Scan` scroll scoping, discovery, exclusions, fades |
 | `tests/settings_spec.lua` | Settings | Declarative registration, defaults, validation, per-skin isolation, no migrations and reset |
 | `tests/eui_spec.lua` | EllesmereUI gateway | `ns.EUI`: public calls, settings, guarded internals, the `/eas` untested-version and missing-internal report |
 | `tests/palette_spec.lua` | Palette | `ns.Palette`: live panel and accent with fallbacks, shades, brightness, contrast, text readability rules |
-| `tests/test_lint.py` | Lint | `[eui]` reports every direct EllesmereUI reach outside `Engine/EUI.lua` and none of the gateway calls |
+| `tests/test_lint.py` | Lint | `[eui]` reports every direct EllesmereUI reach outside `Engine/EUI.lua` and none of the gateway calls; `[state]` reports `_eui*` frame fields and not weak-table state |
 | `tests/deadlybossmods_spec.lua` | Skin spec | Unified both/left/right/no-icon geometry, dividers, pooled reuse, style transitions, native-edge suppression, disabled and protected paths |
 | `tests/battlegroundenemiesfixed_spec.lua` | Skin spec | Native role/raid/castbars, immediate combat-safe icon/highlight updates, operation-level protected deferral, recycling and idempotence |
 | `tests/borders_spec.lua` | Shared borders | Target-addon independence, one-owner lifecycle, in-place style updates, internal-frame ownership, isolated colour overrides and normal-colour restoration |
@@ -214,6 +215,43 @@ print('PASS: Foo window, buttons, pooled rows, warm passes')
   and check the Junk List corners, search icon and focus, Close, and Clear All. Confirm that
   item filtering and drag-and-drop still work.
 - [ ] Trigger both Field Guide notifications. Check their border, fade, click targets and reuse.
+
+## One skin lifecycle (in game)
+
+Every skin now runs on one session. Check each moved skin once with the same profile as the
+previous build, in and out of combat (a target dummy is enough):
+
+- [ ] Attune: open the window, search, zoom and change chains; switch EllesmereUI's accent.
+  In combat, open the window and change a chain: it keeps painting.
+- [ ] Deadly Boss Mods: start test bars (`/dbm test`) in and out of combat; change the HUD
+  border style while bars run.
+- [ ] Whisper Messenger: the chat button sits in the sidebar chain after login and after
+  `/reload`. Turn **Hide Original Button** on in combat: the original hides when combat ends.
+- [ ] BattlegroundEnemiesFixed: in a battleground, enemy frames, target and focus highlights and
+  new icons in combat; frames created in combat get their borders once combat ends.
+- [ ] GearQuest Forever: the window, a popup, the tracker (collapse and expand) and the arrow;
+  switch EllesmereUI's accent with the window open.
+- [ ] Forever Dungeon Journal: open the journal in combat, then leave combat: it is styled once.
+  Search boxes created in combat get styled afterwards. Check the run tracker.
+- [ ] OneForAll: open a section first in combat, then after it; switch EllesmereUI's accent.
+  The auction house tab still styles, also when its page opens in combat (styled after combat).
+- [ ] BugSack, What's Training? and Auctionator (soft borders): buttons and inputs look as before.
+- [ ] Naowh Forever: window backdrops, mirrors, cast bar hulls and nameplates look as before
+  (its state moved to weak tables).
+- [ ] Debug Mode on, `/eas perf`: every skin reports pass timings; no Lua errors or taint in
+  BugSack.
+
+## Performance pass (in game)
+
+- [ ] Button labels look as before in every skin, in both button styles. Hover a button whose
+  label changes on hover (a highlight font): it still changes.
+- [ ] Disable and enable buttons (BugSack's Previous/Next at the ends of the list, Auctionator's
+  Buy, a Forever Dungeon Journal action): labels switch between the enabled and disabled colours.
+- [ ] Open an Attune quest's details and rewards for an item not cached yet (first open after
+  login): the rows that arrive later are styled too.
+- [ ] Open GearQuest Forever's window, switch slots and open a popup: no unstyled flash.
+- [ ] Debug Mode on, `/eas perf`: compare pass counts and times with the previous build while
+  clicking through Auctionator and BugSack.
 
 ## Button and footer fixes
 
