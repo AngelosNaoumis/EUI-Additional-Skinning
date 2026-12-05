@@ -95,6 +95,9 @@ the modules load.
   It is the one exception to the skin session: not in the catalog (a full options row would offer
   settings it doesn't use), its listeners are registered at file load and return at once while it is
   off or EllesmereUI Bags is absent, and combat work waits in `ns.AfterCombat` (used by nothing else).
+- **Pet XP bar:** `PetXP.lua` post-hooks `XPBarLook.Pet` (exported by `NaowhForever_QoL`) once it
+  loads, fades Naowh's pet line on the live `NaowhForeverXPBar` and draws its own bar below it
+  (in `ns.OwnFrames`). Behind `NS.Live()` and its own `petBar` setting.
 - **Gate:** `NS.Live()` checks the addon master and Naowh row. The granted facade's
   `IsEnabled()` also gates the third-party skin. EllesmereUI Bags uses its own gate.
 - **Borders:** `Engine/Borders.lua` provides independent Window (`mode`) and HUD (`hudMode`/`hud`) global defaults plus per-domain per-skin overrides (`skins[id]` for windows, `hudSkins[id]` for HUD elements) inside `EUIAdditionalSkinningDB.borders`, following **EllesmereUI Windows** by default (or independent **Manual** settings), decoupled from Action Bar 1.

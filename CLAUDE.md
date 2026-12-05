@@ -139,7 +139,8 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
   `_chatCFD(ChatFrame1)` (`sidebar`, `_iconChainOrder`, `*Btn`) and `_ECHAT_DB.profile.chat`; without them it uses the chat corner.
 - The Game Menu button style (`ns.EUI.ApplyGameMenuBorder`): `_applyBlizzardConfiguredBorder`, the `popupMenuButton*`
   settings, and `Engine/Borders.lua` `ns.SetNativeButtonPartsShown` (`Engine/Controls.lua`).
-- Naowh Forever internals: the factories `Runtime.lua` wraps (ARCHITECTURE.md "Naowh Forever").
+- Naowh Forever internals: the factories `Runtime.lua` wraps (ARCHITECTURE.md "Naowh Forever"), and for the
+  pet XP bar (`PetXP.lua`) `XPBarLook.Pet`, `XPBarColor`, `NaowhForeverXPBar` and its `pet`/`petBack` textures and `pct` font string.
 - EllesmereUI Damage Meters internals for the Damage Meter Card (`ns.EUI.SetDamageMetersHidden`,
   `DamageMeterSettings`, `DamageMeterBarTexture`): `_ModuleNS.EllesmereUIDamageMeters` `ToggleDMWindows`
   and `_toggleHidden`, `EDM.DB()` and `_dmInternals.GetBarTexturePath`; without them the hide option is

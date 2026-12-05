@@ -240,6 +240,14 @@ assert(not Locked('Window Border') and not Locked('HUD Border'), 'border style l
 assert(not Locked('Use EllesmereUI font') and not Locked('Divider strength'),
     'Naowh settings cannot be prepared while its row is off')
 EUIAdditionalSkinningDB.skins = nil
+-- The pet bar's sliders: width, height and text size, always open; no same-width switch.
+local pet = sections['PET EXPERIENCE BAR']
+assert(pet and pet['Pet bar width'] and pet['Pet bar height'] and pet['Pet XP text size'], 'pet bar sliders missing')
+assert(not pet['Same width as the XP bar'], 'the removed same-width switch is still offered')
+assert(not Locked('Pet bar width'), 'pet bar width slider locked')
+texts['Pet bar width'].set(260)
+texts['Pet XP text size'].set(16)
+assert(config:Get().petBarWidth == 260 and config:Get().petBarFontSize == 16, 'pet bar sliders do not save')
 
 -- 5b. Window Border & HUD Border overrides: built from EllesmereUI's own border controls ("blizzardSkin"
 -- registry), hidden while not Manual, independent between Window and HUD domains, kept across mode toggles.

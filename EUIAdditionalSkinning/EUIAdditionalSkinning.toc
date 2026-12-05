@@ -28,6 +28,7 @@ Integrations\NaowhForever\WindowBackdrops.lua
 Integrations\NaowhForever\WindowControls.lua
 Integrations\NaowhForever\Commands.lua
 Integrations\NaowhForever\Runtime.lua
+Integrations\NaowhForever\PetXP.lua
 Integrations\NaowhForever\Options.lua
 Core\Options.lua
 Integrations\Attune\Core.lua

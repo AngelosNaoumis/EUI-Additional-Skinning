@@ -69,7 +69,16 @@ Config.DEFAULTS = {
     topBarBorders = true,
     borderAlpha = 12,
     buttonBorderAlpha = 30,
+    petBar = true,
+    petBarHover = true,
+    petBarWidth = 200,
+    petBarHeight = 24,
+    petBarFontSize = 12,
 }
+
+Config.PET_WIDTH_MIN, Config.PET_WIDTH_MAX = 50, 1000
+Config.PET_HEIGHT_MIN, Config.PET_HEIGHT_MAX = 2, 50
+Config.PET_FONT_MIN, Config.PET_FONT_MAX = 6, 30
 
 local Clamp = A.Clamp
 
@@ -84,6 +93,9 @@ function Config:Load()
     end
     db.borderAlpha = Clamp(math.floor(db.borderAlpha + 0.5), 0, self.PERCENT)
     db.buttonBorderAlpha = Clamp(math.floor(db.buttonBorderAlpha + 0.5), 0, self.PERCENT)
+    db.petBarWidth = Clamp(math.floor(db.petBarWidth + 0.5), self.PET_WIDTH_MIN, self.PET_WIDTH_MAX)
+    db.petBarHeight = Clamp(math.floor(db.petBarHeight + 0.5), self.PET_HEIGHT_MIN, self.PET_HEIGHT_MAX)
+    db.petBarFontSize = Clamp(math.floor(db.petBarFontSize + 0.5), self.PET_FONT_MIN, self.PET_FONT_MAX)
 
     self.db = db
     return db

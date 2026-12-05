@@ -10,7 +10,7 @@ settings and standard window headers have black title strips sized to their cont
 The Market, Junk List, Shopping List, Instance Tracker and Training Planner also have black footer strips.
 The Modern backdrop still follows the color selected in EllesmereUI.
 
-`Integrations/NaowhForever/` | tests: `naowh_spec`
+`Integrations/NaowhForever/` | tests: `naowh_spec`, `naowh_petxp_spec`
 
 ## Window coverage
 
@@ -49,6 +49,7 @@ Reference sources checked on Forever with Naowh Forever 1.8.0 and EllesmereUI 10
 | Aura icons | `PvP.Icon.New`, `RaidDebuffs.Icon.New` post-hooked after `NaowhForever_Combat` loads (`Auras.lua`) |
 | Focus cast bar, top bar, GCD tracker | `NaowhForeverFocusCastBar`, `NaowhForeverTopBar`, `NaowhForeverGcdTracker` |
 | EllesmereUI Bags | `EUI_MainBagFrame`, `EUI_ReagentBagFrame`, `EUI_BankFrame` |
+| Pet XP bar | `XPBarLook.Pet(bar, width, share)` post-hooked after `NaowhForever_QoL` loads; only the live `NaowhForeverXPBar`, never the settings preview. Its `bar.pet` / `bar.petBack` lines are faded with alpha. Colours from `XPBarColor` (`xpBarPetColor`, `xpBarBgColor`, `xpBarBorderColor`). (`PetXP.lua`) |
 
 ## Decisions
 
@@ -72,6 +73,18 @@ Reference sources checked on Forever with Naowh Forever 1.8.0 and EllesmereUI 10
 - **Independent Window & HUD borders:** **Window Border** (`borders.skins.NaowhForever`, `"window"`) and **HUD Border** (`borders.hudSkins.NaowhForever`, `"hud"`) live in the unified three-dot popup (`"default"`, `"blizzWin"`, `"manual"`, or `"off"`). `"default"` inherits **Default Window Border** or **Default HUD Border** independently. `"manual"` draws custom borders using EllesmereUI's own controls (`GetBorderTextureDropdown`, `BorderPxSliderCfg`, `BorderOffsetRowCfgs`, offsets in its `blizzardSkin` registry) and `ApplyBorderStyle`. `"off"` hides/suppresses borders on that domain. Protected item/trinket buttons use unprotected child border hosts and live-update out of combat; `Parts.Panel` HUDs (`DestroyCheapestPopup`, trackers, zone info) stay classified as HUD elements rather than Windows.
 - **Show Behind** leaves the border at its element's level (under child content) instead of
   raising it one level above.
+- **Pet XP bar** (PET EXPERIENCE BAR, on by default): Naowh's Hunter Pet XP line under the XP
+  bar becomes a bar of its own, centred below the XP bar, with the pet's XP percent inside (the XP
+  bar's inside font, or a fallback font, at the **Pet XP text size**). While **General element borders**
+  is on it gets the same EllesmereUI border as the XP bar (`A.ApplyConfiguredBorder`, HUD domain).
+  That border is drawn inside the frame on four sides, so the pet bar moves up by its thickness
+  and its top edge lies on the XP bar's bottom edge: three edges show. With the HUD border Off it
+  has no edge, like the XP bar. Without general borders it draws Naowh's Border Color as
+  one-pixel lines on the left, right and bottom. It sits one strata below the XP bar, so the
+  XP bar covers its top edge. Settings: width 50-1000 (default 200), height 2-50 (default 24),
+  text size 6-30 (default 12). **Show on mouseover** (default on) keeps it at alpha 0 until the mouse is over the XP bar
+  (a motion-only layer that passes the mouse on, when the client has `SetPropagateMouseMotion`) or
+  the pet bar. It shows only while Naowh shows the pet line (Hunter Pet XP on, a pet below max level).
 - **Character / Inspect segmented stats switch (`Parts.Tabs`):** On Blizzard's Character/Inspect panes (e.g., `Beast | All Stats`), per-button borders are suppressed in favor of a single outer `"window"` border around the switch bar with a matching vertical divider (`ApplyConfiguredDividerV` / `PlaceBelowBorder`) down the seam between buttons.
 
 ## Performance
@@ -82,6 +95,7 @@ Reference sources checked on Forever with Naowh Forever 1.8.0 and EllesmereUI 10
 | Show/hide/size hooks | Only on frames whose visibility or geometry really changes |
 | `UNIT_SPELLCAST_SUCCEEDED` | Registered for the player only; one child-count compare, a scan only when the GCD pool grew |
 | `C_Timer.After(0)` | One-shot, deduplicated deferrals while a factory finishes |
+| Pet XP bar | Only on Naowh's XP bar updates; sizes, edges and colours compared before writing |
 | Border style | Cached between edits. Window changes repaint only open windows; HUD changes repaint only HUD elements outside combat. |
 
 No `OnUpdate`, no repeating timer, no periodic or `UIParent` scan. Disabled features install
@@ -102,6 +116,9 @@ the facade through the catalog, the player-only GCD event, and the declarative t
   layers and are already drawn above the element's content (Show Behind is the opposite choice).
 - The manual Border Size, offset and style controls are EllesmereUI's; if its options are not
   loaded when the page is built, only Style, Shift, Color, Class Color and Show Behind show.
+- The pet bar joins the XP bar by moving up by its border's thickness. That is exact for
+  EllesmereUI's pixel (solid) border, which is drawn inside the frame; a textured border style
+  may not line up to the pixel.
 - Naowh visuals created before the host's skin callback can retain their own styling until Naowh
   rebuilds them. The public facade has no controls for Naowh's custom strip height or shell tint.
   Those treatments read guarded window-engine data for Naowh frames.

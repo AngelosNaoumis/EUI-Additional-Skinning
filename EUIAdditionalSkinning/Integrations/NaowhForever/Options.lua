@@ -16,8 +16,8 @@ local function Toggle(text, key, tooltip, get, set)
         getValue = get or function() return DB()[key] end,
         setValue = set or function(on) DB()[key] = on and true or false; Changed("this change") end}
 end
-local function Slider(text, key, max, tooltip)
-    return {type = "slider", text = text, tooltip = tooltip, min = 0, max = max, step = 1,
+local function Slider(text, key, max, tooltip, min)
+    return {type = "slider", text = text, tooltip = tooltip, min = min or 0, max = max, step = 1,
         getValue = function() return DB()[key] end,
         setValue = function(value) DB()[key] = math.floor(value + 0.5); Changed("this change") end}
 end
@@ -40,6 +40,16 @@ local SECTIONS = {
         Toggle("Focus cast-bar border", "focusCastBorder", "One joined border around the focus cast bar and icon."),
         Toggle("GCD tracker borders", "gcdBorders", "Dynamically pooled GCD tracker icons."),
         Toggle("Top-bar group borders", "topBarBorders", "The left, center and right top-bar groups."),
+    }},
+    {"PET EXPERIENCE BAR", {
+        Toggle("Pet XP below the XP bar", "petBar",
+            "Show your hunter pet's experience as its own bar under the XP bar."),
+        Toggle("Show on mouseover", "petBarHover",
+            "Show the pet bar only while the mouse is over the XP bar or the pet bar."),
+        Slider("Pet bar width", "petBarWidth", Config.PET_WIDTH_MAX, "The pet bar's width.", Config.PET_WIDTH_MIN),
+        Slider("Pet bar height", "petBarHeight", Config.PET_HEIGHT_MAX, "The pet bar's height.", Config.PET_HEIGHT_MIN),
+        Slider("Pet XP text size", "petBarFontSize", Config.PET_FONT_MAX,
+            "The size of the pet's XP percent.", Config.PET_FONT_MIN),
     }},
 }
 

@@ -18,7 +18,7 @@ Extends **EllesmereUI** styling to supported third-party addons and adds optiona
 | [Forever Dungeon Journal](docs/skins/ForeverDungeonJournal.md) | Journal, settings, loot filter, favourites windows, and dungeon run tracker. |
 | [GearQuest Forever](docs/skins/GearQuestForever.md) | Port of BeautifulSkins' flat dark window, popups, bordered tracker, and guide arrow. |
 | [Hunter's Field Guide](docs/skins/HuntersFieldGuide.md) | Journal and export windows, readable text, grey-edged buttons, bordered toast and target panel. |
-| [Naowh Forever](docs/skins/NaowhForever.md) | EllesmereUI palette, accent, font, window shells, item plates, HUD/item/aura/GCD/top-bar borders, and Character/Inspect tab switches. |
+| [Naowh Forever](docs/skins/NaowhForever.md) | EllesmereUI palette, accent, font, window shells, item plates, HUD/item/aura/GCD/top-bar borders, Character/Inspect tab switches, and the pet XP bar below the XP bar. |
 | [OneForAll](docs/skins/OneForAll.md) | Main frame, sections, secondary windows, AH "OFA" tab, HUD trackers/alerts/info bar/buff cards, and rarity borders. |
 | [What's Training?](docs/skins/WhatsTraining.md) | Floating/settings/confirmation windows, spellbook controls, squared icons, and dropdown menus. |
 | [Whisper Messenger](docs/skins/WhisperMessenger.md) | Chat sidebar/corner button with unread whisper counter badge. |
@@ -63,7 +63,7 @@ Open **EllesmereUI > Additional Skinning** (`/eas options`):
 - **Global settings:** Master skinning toggle, **Enable Debug Mode**, **Default Window Border** & **Default HUD Border** (cog to pick **EllesmereUI Windows**, customize **Manual** borders, or turn **Off**), **Default button style** (**Game Menu**, the default, or **EllesmereUI windows**), and **Border EllesmereUI bags**.
 - **Damage meter:** **Damage Meter Card** (its settings under the three dots: Show Solo or Show Everywhere, when it shows, session, width, skills, duel, gauge, Show Threat Meter and its Position, and the row look) and **Hide EllesmereUI Damage Meters** beside it (locked while the card is off). Changes apply at once.
 - **Per-skin settings:** Each addon has an enable toggle (also synced with **Blizzard Skins+ > Window Skins > Third-Party Addons**) and a three-dot cog popup with only its applicable options (**Button Style**: Default, except OneForAll and Naowh Forever, which start on EllesmereUI windows; **Window Border**, **HUD Border**, **COMPONENTS**, skin-specific sections, and **Reset to Defaults**). Preferences remain editable even when the target addon is disabled.
-- **Naowh Forever:** Appearance (font, colours, window shells, item plates, divider/button-border strength), **Window Border** / **HUD Border**, **SKINNED COMPONENTS**, and **Reset to Defaults** all live in its three-dot popup.
+- **Naowh Forever:** Appearance (font, colours, window shells, item plates, divider/button-border strength), **Window Border** / **HUD Border**, **SKINNED COMPONENTS**, **PET EXPERIENCE BAR**, and **Reset to Defaults** all live in its three-dot popup.
 - **Bundled SharedMedia fonts:** Registers **EAS Gilroy Medium**, **EAS Gilroy SemiBold**, **EAS Quicksand SemiBold**, **EAS Adobe Blank 2** (draws no visible text, to hide a text element), and **SEUI Outfit Semibold** in `LibSharedMedia-3.0` (`SEUI Outfit Semibold` is skipped automatically if `SharedMedia_SyntaxErrorUI` is loaded).
 
 ## Commands

@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **EAS Adobe Blank 2** font (`Media/Fonts/AdobeBlank2.ttf`, Adobe, SIL Open Font License 1.1),
   registered with SharedMedia like the other bundled fonts. It has no visible glyphs, so text set
   in it draws nothing: a way to hide a text element.
+- Naowh Forever: **Pet experience bar** (PET EXPERIENCE BAR in its settings, on by default). The
+  Hunter Pet XP line under Naowh's XP bar becomes its own bar, centred below the XP bar, with the
+  XP bar's border on its left, right and bottom edges and the pet's XP percent inside. Shown on
+  mouseover of the XP bar or the pet bar by default; its width, height and text size are
+  settings.
 
 ### Changed
 

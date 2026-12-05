@@ -278,6 +278,8 @@ function Frame:GetID() return self.id end
 function Frame:EnableMouse(v) self.mouse = v end
 function Frame:IsMouseEnabled() return self.mouse end
 function Frame:SetMouseClickEnabled(v) self.clicks = v end
+function Frame:SetMouseMotionEnabled(v) self.motion = v end
+function Frame:SetPropagateMouseMotion(v) self.propagateMotion = v end
 function Frame:RegisterForClicks(...) self.clickButtons = {...} end
 function Frame:GetScale() return self.scale or 1 end
 function Frame:SetScale(v) self.scale = v end
