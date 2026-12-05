@@ -103,4 +103,3 @@ Licensed under **GPL-2.0** ([LICENSE](LICENSE); earlier MIT-licensed portions ke
 - The **Damage Meter Card** (`Integrations/DamageMeter/*`) is ported from the author's own Daylight UI plugin (AUI).
 - The **Zygor Guides Viewer** skin takes its ideas and `goal.tga` from **Zygor Bridge** by riotinprogress (MIT). Its arrow sheets are from **Waypoint Tracker** by sanjaygbhat (MIT, resized) and **Questward** by Odigo (public domain); the Fluent navigation icon is by Microsoft (MIT).
 - The **Font Awesome Free** icons (`Media/Zygor/fontawesome-*.tga`) are by Fonticons, Inc. under **CC BY 4.0**, not the GPL.
-- **Gilroy** Medium and SemiBold (`Media/Fonts/Gilroy-*.ttf`) by Radomir Tinkov are a commercial font, bundled under the author's own licence. They are not covered by the GPL: don't reuse them outside this addon.
