@@ -4,7 +4,8 @@ ns.TITLE = "Additional Skinning"
 
 -- Target addons this addon can skin. Keeping it declarative makes the list, the
 -- EUI options page and the status output agree on names, targets and defaults.
--- buttons: has a Button Style choice; noBorders: draws no border, so no Border Source choice;
+-- buttons: has a Button Style choice (buttonStyle: its own default style instead of the main
+-- page's); noBorders: draws no border, so no Border Source choice;
 -- integration: settings come from its own page; features: on/off components.
 -- `windowBorder` and `hudBorder` declare which independent global/per-skin border domains a
 -- skin exposes (`WhisperMessenger` uses `noBorders` because it only skins the chat icon).
@@ -14,8 +15,8 @@ ns.skinCatalog = {
     {id = "Auctionator", label = "Auctionator", targets = {"Auctionator"}, buttons = true, windowBorder = true},
     {id = "BugSack", label = "BugSack", targets = {"BugSack"}, buttons = true, windowBorder = true},
     {id = "ForeverDungeonJournal", label = "Forever Dungeon Journal", targets = {"ForeverDungeonJournal"}, buttons = true, windowBorder = true, hudBorder = true},
-    {id = "NaowhForever", label = "Naowh Forever", targets = {"NaowhForever"}, integration = true, windowBorder = true, hudBorder = true},
-    {id = "OneForAll", label = "OneForAll", targets = {"OneForAll"}, buttons = true, windowBorder = true, hudBorder = true},
+    {id = "NaowhForever", label = "Naowh Forever", targets = {"NaowhForever"}, integration = true, buttons = true, buttonStyle = "window", windowBorder = true, hudBorder = true},
+    {id = "OneForAll", label = "OneForAll", targets = {"OneForAll"}, buttons = true, buttonStyle = "window", windowBorder = true, hudBorder = true},
     {id = "WhatsTraining", label = "What's Training?", targets = {"WhatsTraining"}, buttons = true, windowBorder = true},
     {id = "GearQuestForever", label = "GearQuest Forever", targets = {"GearQuestForever"}, buttons = true, windowBorder = true, hudBorder = true},
     {id = "HuntersFieldGuide", label = "Hunter's Field Guide", targets = {"HuntersFieldGuide"}, buttons = true, windowBorder = true, hudBorder = true},
@@ -30,6 +31,7 @@ ns.skinCatalog = {
         {key = "icons", label = "Icon/bar dividers", tooltip = "Draw matching dividers between visible DBM timer icons and the status bar."},
     }},
     {id = "WhisperMessenger", label = "Whisper Messenger", targets = {"WhisperMessenger"}, noBorders = true},
+    {id = "ZygorGuidesViewerForever", label = "Zygor Guides Viewer", targets = {"ZygorGuidesViewerForever"}, hudBorder = true},
 }
 
 ns.skinCatalogByID = {}

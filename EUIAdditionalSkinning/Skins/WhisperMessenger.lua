@@ -250,7 +250,7 @@ local function Install(C)
 
     -- The badge of Whisper Messenger's own icon: a small child frame whose only text is a number.
     local function Count(text)
-        if type(text) ~= "string" or (issecretvalue and issecretvalue(text)) then return nil end
+        if type(text) ~= "string" or ns.IsSecret(text) then return nil end
         if text == "" then return 0 end
         return tonumber(text:match("^(%d+)"))
     end
@@ -259,7 +259,7 @@ local function Install(C)
         if not (owner and owner.GetChildren) then return end
         for _, child in ipairs({owner:GetChildren()}) do
             local width = child.GetWidth and child:GetWidth()
-            if type(width) == "number" and not (issecretvalue and issecretvalue(width)) and width > 0 and width <= BADGE_LIMIT then
+            if ns.PlainNumber(width) and width > 0 and width <= BADGE_LIMIT then
                 for _, region in ipairs({child:GetRegions()}) do
                     if region.GetObjectType and region:GetObjectType() == "FontString" and Count(region:GetText()) then
                         H.Hook(region, "SetText", function(_, text)

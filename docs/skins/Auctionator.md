@@ -1,6 +1,6 @@
 # Auctionator
 
-`Skins/Auctionator.lua` · tests: `auctionator_modern_spec`, `auctionator_legacy_spec`,
+`Skins/Auctionator.lua` · tests: `auctionator_modern_spec`, `auctionator_controls_spec`,
 `auctionator_integration_spec` · benchmark: `benchmarks/auctionator.lua`
 
 Skins Auctionator inside the auction house so it reads as part of EUI's own auction house skin
@@ -11,8 +11,7 @@ Skins Auctionator inside the auction house so it reads as part of EUI's own auct
 | Auction house | Look |
 | --- | --- |
 | Modern (`AuctionHouseFrame`) | Matches EUI's pack: bordered controls, one EllesmereUI backdrop, Auctionator's tabs in the native tab row, gold form labels. |
-| Legacy (`AuctionFrame`) | The softer, borderless style: Auctionator panels get their own shells and soft panels. |
-| Either, under the Blizzard or Classic look | Stock. EUI leaves the auction house on Blizzard art, so Auctionator does too. |
+| Under the Blizzard or Classic look | Stock. EUI leaves the auction house on Blizzard art, so Auctionator does too. |
 
 It loads lazily once Auctionator is enabled and loaded.
 
@@ -22,7 +21,6 @@ It loads lazily once Auctionator is enabled and loaded.
 | --- | --- |
 | Tab panels | `_G[details.tabFrameName]` for each `Auctionator.Tabs.State.knownTabs` entry (Shopping, Selling, Cancelling, Auctionator) |
 | Modern tab buttons | `AuctionatorAHTabsContainer.Tabs` (LibAHTab buttons); `tab.frameRef` is the panel |
-| Legacy tab buttons | `AuctionatorTabs_<name>`, `tab.wrapperFrame`; Blizzard's `AuctionFrameTab1..3` |
 | Results tables | Listings with `HeaderContainer` and `ScrollArea.ScrollBox` (rows have `.cells`) |
 | Sell form | `AuctionatorSellingFrame.SaleItemFrame`: money input (`GoldBox`, `SilverBox`, `CopperBox`), `Quantity`, radio duration widgets (`isAuctionatorRadio`) |
 | Selling price tabs | Container with `CurrentPricesTab`, `PriceHistoryTab`, `YourHistoryTab`; table `CurrentPricesListing` |
@@ -40,10 +38,15 @@ It loads lazily once Auctionator is enabled and loaded.
 Under `off` or `blizzard` the skin does nothing. This global sits outside the `S` facade, so the
 call is guarded. Switching away from a skinned style needs a reload, as with EUI's own skins.
 
-**Controls.** On the modern auction house the `style` proxy hands out EUI's bordered primitives,
-matching the pack's buttons and inputs. On `AuctionFrame` it uses `ns.CreateSoftSkin` with native controls and honors the adapter's
-explicit border options on current EllesmereUI. Standard modern lists use the
-public `S.SortHeaderBar` primitive.
+**Controls.** The `style` proxy hands out EUI's bordered primitives, matching the pack's buttons
+and inputs; it only holds back `S.SortHeaderBar` so each list can pick its header. Standard
+modern lists use the public `S.SortHeaderBar` primitive.
+
+**No legacy auction house.** WoW Forever has only `AuctionHouseFrame` (checked in game: the old
+`AuctionFrame` is nil with the auction house open), so the skin has no `AuctionFrame` layout and
+leaves Auctionator's legacy tab buttons (`AuctionatorTabs_<name>`) alone. Auctionator panels met
+before the auction house window loads still get shells, panels and controls
+(`auctionator_controls_spec`).
 
 **Tab row.**
 - Auctionator's tabs are chained after the last Blizzard tab, one physical pixel apart and 2px
@@ -115,7 +118,7 @@ refresh on the Lua 5.4 host.
 - [ ] Switch from Auctions through Shopping, Selling, Cancelling and Auctionator Info, then back
   through Buy, Sell and Auctions. Check for one active tab and a continuous backdrop on the four
   Auctionator tabs. Verify the native pane dividers return on each built-in tab.
-- [ ] Check the selling price table with its offset scroll area and the legacy auction house.
+- [ ] Check the selling price table with its offset scroll area.
 
 ## Known limits
 

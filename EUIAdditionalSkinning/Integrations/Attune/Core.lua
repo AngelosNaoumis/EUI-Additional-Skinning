@@ -24,12 +24,11 @@ P.L = setmetatable({}, {
     __index = function(_, key) return key end,
 })
 
-function P.IsSecret(value)
-    return type(issecretvalue) == "function" and issecretvalue(value) and true or false
-end
+P.IsSecret = root.IsSecret
 
-function P.Version()
-    return root.VERSION or "?"
+-- Milliseconds for the build-time stats (search index, graph), or nil without debugprofilestop.
+function P.Clock()
+    return type(debugprofilestop) == "function" and debugprofilestop() or nil
 end
 
 function P.Setting(key, default)

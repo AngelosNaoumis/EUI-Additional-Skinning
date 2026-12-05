@@ -38,6 +38,8 @@ T.S.Panel = function(frame, options)
 end
 
 local ns = T.Load('Skins/AnglersFieldGuide.lua')
+-- These checks start on the EllesmereUI windows button style (the default is Game Menu); Game Menu is checked below.
+EUIAdditionalSkinningDB = {buttonStyle = 'window'}
 -- The configured EllesmereUI border (Naowh's default style supplies one): recorded per frame.
 local configured = setmetatable({}, {__mode = 'k'})
 EllesmereUI.ApplyBorderStyle = function(frame, size) configured[frame] = size end

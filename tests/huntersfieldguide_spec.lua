@@ -38,6 +38,8 @@ end
 -- At a pixel-perfect UI scale one screen pixel is more than 1 unit: the lines must use it.
 PixelUtil = {GetPixelToUIUnitFactor = function() return 1.25 end} -- one screen pixel at scale 1
 local ns = T.Load('Skins/HuntersFieldGuide.lua')
+-- These checks start on the EllesmereUI windows button style (the default is Game Menu); Game Menu is checked below.
+EUIAdditionalSkinningDB = {buttonStyle = 'window'}
 -- The configured EllesmereUI border (Naowh's default style supplies one): recorded per frame.
 local configured = setmetatable({}, {__mode = 'k'})
 EllesmereUI.ApplyBorderStyle = function(frame, size) configured[frame] = size end

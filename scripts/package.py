@@ -21,7 +21,7 @@ args = parser.parse_args()
 toc = (addon / f'{NAME}.toc').read_text()
 version = re.search(r'^## Version: (\S+)$', toc, re.M).group(1)
 assert f'ns.VERSION = "{version}"' in (addon / 'Core' / 'Core.lua').read_text(), 'TOC and Core versions differ'
-assert f'## {version} ' in (root / 'CHANGELOG.md').read_text(), f'CHANGELOG.md has no {version} entry'
+assert f'## [{version}] - ' in (root / 'CHANGELOG.md').read_text(), f'CHANGELOG.md has no [{version}] entry'
 loaded = [line.strip().replace('\\', '/') for line in toc.splitlines() if line.strip() and not line.startswith('#')]
 for path in loaded:
     assert (addon / path).is_file(), f'Missing TOC file: {path}'

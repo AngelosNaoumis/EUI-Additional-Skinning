@@ -27,6 +27,12 @@ assert(applied[first] == 1 and applied[second] == 1, 'shared border was not crea
 assert(ns.OwnFrames[EllesmereUI._bdBorderData[first]],
     'the textured border child was exposed to the generic skin walker')
 assert(ns.ApplyConfiguredBorder(first) and applied[first] == 1, 'shared border lifecycle was not idempotent')
+-- Without EllesmereUI's border call nothing is drawn (no fallback border of our own).
+local apply = EllesmereUI.ApplyBorderStyle
+EllesmereUI.ApplyBorderStyle = nil
+local bare = T.Frame('Frame')
+assert(ns.DrawConfiguredBorder(bare, style) == false and #bare.children == 0, 'a border was drawn without ApplyBorderStyle')
+EllesmereUI.ApplyBorderStyle = apply
 
 local borderChild = EllesmereUI._bdBorderData[first]
 style.size, style.texture, style.a = 3, 'changed-border', 0.6
@@ -76,6 +82,12 @@ assert(hideCalls[first] and hideCalls[second] and not divider:IsVisible(), 'clea
 style.size = 2
 ns.RefreshConfiguredBorders()
 assert(applied[first] == 4 and #seam.regions == 1 and divider:IsVisible(), 'restoring a style lost its existing layers')
+-- Applying one border after its style was cleared removes EllesmereUI's border from it.
+hideCalls[first] = nil
+style.size = 0
+assert(ns.ApplyConfiguredBorder(first) == false and hideCalls[first], 'applying a cleared style left the old border')
+style.size = 2
+assert(ns.ApplyConfiguredBorder(first) and applied[first] == 5, 'a border cleared on its own was not drawn again')
 
 assert(ns.BorderMode() == 'blizzWin' and ns.HudBorderMode() == 'blizzWin'
     and ns.ResolvedBorderMode('DeadlyBossMods', 'hud') == 'blizzWin'

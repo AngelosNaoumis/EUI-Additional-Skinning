@@ -3,9 +3,7 @@ local ADDON, ns = ...
 -- The frame walk: shared frame reads, the helper set H every skin gets (safe calls, hooks,
 -- the coalesced queue, Once, Scan), and its art and control parts (Engine/Art.lua, Engine/Controls.lua).
 
-local function Plain(value)
-    return not (issecretvalue and issecretvalue(value))
-end
+local Plain = ns.IsPlain
 
 local EMPTY = {}
 
@@ -29,8 +27,9 @@ local function Allowed(f)
         and not (f.IsProtected and f:IsProtected())
 end
 
+-- A missing value returns at once: callers probe optional fields (cell.Icon) on hot paths.
 local function Texture(value)
-    if Allowed(value) and value:GetObjectType() == "Texture" then return value end
+    if value and Allowed(value) and value:GetObjectType() == "Texture" then return value end
 end
 
 -- The shared reads, for the soft skin in Engine/Controls.lua.
@@ -48,7 +47,7 @@ function ns.CreateSkinHelper(S, module)
 
     -- Reads H.Allowed late: a skin may replace it (OneForAll handles inherited protection).
     function H.Texture(value)
-        if H.Allowed(value) and value:GetObjectType() == "Texture" then return value end
+        if value and H.Allowed(value) and value:GetObjectType() == "Texture" then return value end
     end
 
     -- Execute fn, reporting each distinct error once through WoW's error handler.

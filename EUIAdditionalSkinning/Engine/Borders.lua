@@ -24,9 +24,7 @@ local function DefaultKind(id, kind)
     return "window"
 end
 
-local function Plain(value)
-    return not (issecretvalue and issecretvalue(value))
-end
+local Plain = ns.IsPlain
 
 local function Owner(frame)
     local kind = type(frame)
@@ -36,9 +34,7 @@ local function Owner(frame)
         and not (frame.IsProtected and frame:IsProtected())
 end
 
-local function Clamp(value, minimum, maximum)
-    return math.max(minimum, math.min(maximum, value))
-end
+local Clamp = ns.Clamp
 
 local EUI = ns.EUI
 
@@ -380,10 +376,10 @@ local function WatchWindowBorderChanges()
 end
 
 local function ResolveBlizzWindowBorderStyle()
-    local E, Setting = EUI.Host(), EUI.Setting
+    local Setting = EUI.Setting
     local tex = Setting("blizzWinBorderTexture") or SOLID
     local thickness = Setting("blizzWinBorderThickness") or "thin"
-    local step = STEP_OF[thickness] or (E and E.BORDER_STEP_OF_LABEL and E.BORDER_STEP_OF_LABEL[thickness]) or 1
+    local step = STEP_OF[thickness] or EUI.BorderStepOfLabel(thickness) or 1
     local px
     if Setting("blizzWinBorderThicknessPx") then
         px = EUI.Call("BorderPx", Setting("blizzWinBorderThicknessPx"), step, tex)
@@ -391,7 +387,7 @@ local function ResolveBlizzWindowBorderStyle()
     local colorMode = Setting("blizzWinBorderColorMode") or "custom"
     local color
     if colorMode == "accent" then
-        color = (E and E.ELLESMERE_GREEN) or ACCENT_FALLBACK
+        color = EUI.BrandAccent() or ACCENT_FALLBACK
     elseif colorMode == "class" and UnitClass and RAID_CLASS_COLORS then
         local _, class = UnitClass("player")
         color = RAID_CLASS_COLORS[class]
@@ -405,7 +401,7 @@ local function ResolveBlizzWindowBorderStyle()
     end
     local alpha = Setting("blizzWinBorderOpacity")
     if alpha == nil then
-        alpha = (colorMode == "custom") and ((E and E.RESKIN and E.RESKIN.BRD_ALPHA) or 0.18) or 0.5
+        alpha = (colorMode == "custom") and (EUI.ReskinBorderAlpha() or 0.18) or 0.5
     end
     return {
         size = step, px = px, texture = tex,
@@ -507,14 +503,11 @@ end
 function ns.DrawConfiguredBorder(frame, style)
     local E = EUI.Host()
     if not E then return false end
-    local ok, problem
-    if E.ApplyBorderStyle then
-        ok, problem = pcall(E.ApplyBorderStyle, frame, style.size, style.r, style.g, style.b, style.a,
-            style.texture, style.offX, style.offY, style.shiftX, style.shiftY,
-            style.addonKey or "blizzardSkin", style.sizeKey, nil, style.px)
-    else
-        ok, problem = EUI.CreatePixelBorder(frame, style.r, style.g, style.b, style.a, style.size)
-    end
+    -- EllesmereUI's border call (10.0.7 has it); without it no border is drawn.
+    if not E.ApplyBorderStyle then return false end
+    local ok, problem = pcall(E.ApplyBorderStyle, frame, style.size, style.r, style.g, style.b, style.a,
+        style.texture, style.offX, style.offY, style.shiftX, style.shiftY,
+        style.addonKey or "blizzardSkin", style.sizeKey, nil, style.px)
     if ok then OwnChildren(frame) end
     return ok, problem
 end
@@ -542,8 +535,7 @@ function ns.ApplyConfiguredBorder(frame, id, kind)
     local style = ns.GetConfiguredBorderStyle(id or data.skinId, domain)
     if not style then
         if data.style then
-            local host = EUI.Host()
-            if host and host.HideBorderStyle then pcall(host.HideBorderStyle, frame) end
+            EUI.HideBorder(frame)
             data.style = nil
         end
         data.hadBorder = true
@@ -626,16 +618,10 @@ local function DrawDivider(frame, axis, near, refresh, id, kind)
         divider = {texture = frame:CreateTexture(nil, "ARTWORK", nil, 7)}
         record[axis] = divider
     end
-    local E, texture = EUI.Host() or {}, divider.texture
+    local texture = divider.texture
     local vertical = axis == "vertical"
-    local native
-    if vertical and style.texture ~= SOLID and E.GetBorderCompanion and E.PlaceBorderDividerV then
-        local ok, art = pcall(E.GetBorderCompanion, style.texture, "sepV")
-        if ok and art then
-            native = pcall(E.PlaceBorderDividerV, texture, frame, near, true, style.texture, style.size,
-                style.px, frame:GetEffectiveScale())
-        end
-    end
+    local native = vertical and style.texture ~= SOLID
+        and EUI.PlaceNativeDividerV(texture, frame, near, style, frame:GetEffectiveScale())
     divider.native = native and true or false
     if native then
         DividerColor(divider, style, record.tint)
@@ -652,8 +638,6 @@ end
 function ns.RefreshConfiguredBorders(targetId, onlyMode, targetKind)
     if InCombatLockdown and InCombatLockdown() then return end
     styleCache = {}
-    local host = EUI.Host()
-    local hide = host and host.HideBorderStyle
     local kindFilter = targetKind or (targetId == "hud" and "hud") or nil
     for frame, record in pairs(layers) do
         local recKind = record.kind or DefaultKind(record.skinId)
@@ -665,8 +649,7 @@ function ns.RefreshConfiguredBorders(targetId, onlyMode, targetKind)
             if record.style then
                 if style then
                     ns.ApplyConfiguredBorder(frame, record.skinId, recKind)
-                elseif hide then
-                    hide(frame)
+                elseif EUI.HideBorder(frame) then
                     record.style = nil
                     record.hadBorder = true
                 end

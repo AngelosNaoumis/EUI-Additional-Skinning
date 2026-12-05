@@ -41,13 +41,14 @@ python -c "import lupa.lua51 as l; r = l.LuaRuntime(); r.execute(\"table.unpack 
 | File | Kind | Covers |
 | --- | --- | --- |
 | `tests/support.lua` | Shared fakes | WoW API, frames, the recording EUI facade, load/install helpers |
+| `tests/core_stub.lua` | Core for standalone specs | Specs that load engine files without Core (Auctionator x3, OneForAll, widgets, menus) get Core's own `IsSecret`, `IsPlain`, `PlainNumber`, `IsShown`, `IsVisible`, `Clamp` and `PanelColor`, read from `Core/Core.lua`, plus its event delivery |
 | `tests/<addon>_spec.lua` | Skin spec | One skin's behaviour on a mirror of the target's frames |
 | `tests/skin_spec.lua` | Framework | `ns.Skin`: roots and modes, passes (a click queues one, enable/disable none), combat, visibility, events, gates, `ace`, the unnamed close-button guess, status bar fill (again after a recolour); `ns.SkinModule`: install, refresh, combat hold, `C.Defer`, `runInCombat`, `looks` |
 | `tests/buttonlabels_spec.lua` | Framework | Button labels: state repaint after `Enable`/`Disable`/`SetEnabled` (label and overlay), hover hooks only with a highlight font, warm repaints write nothing |
 | `tests/helpers_spec.lua` | Helpers | Every art and control building block (`Engine/Art.lua`, `Engine/Controls.lua`); `ns.OnePixel` is one screen pixel at the region's scale and falls back to 1; `ns.PixelLine` turns snapping off; the legacy slider thumb and the default portrait keep their sizes |
 | `tests/widgets_spec.lua` | Scanner | `H.Scan` scroll scoping, discovery, exclusions, fades |
 | `tests/settings_spec.lua` | Settings | Declarative registration, defaults, validation, per-skin isolation, no migrations and reset |
-| `tests/eui_spec.lua` | EllesmereUI gateway | `ns.EUI`: public calls, settings, guarded internals, the `/eas` untested-version and missing-internal report |
+| `tests/eui_spec.lua` | EllesmereUI gateway | `ns.EUI`: public calls, settings, guarded internals, border constants and calls, the EllesmereUI 10.0 minimum (no skin loads below it; login line and `/eas` say why) and the missing-internal report |
 | `tests/palette_spec.lua` | Palette | `ns.Palette`: live panel and accent with fallbacks, shades, brightness, contrast, text readability rules; every named grey keeps its value and `Grey` reads `GREYS` live |
 | `tests/test_lint.py` | Lint | `[eui]` reports every direct EllesmereUI reach outside `Engine/EUI.lua` and none of the gateway calls; `[state]` reports `_eui*` frame fields and not weak-table state; `[grey]` reports fixed greys in colour calls and not palette reads, white, black, dark fills, tints or texture coordinates |
 | `tests/deadlybossmods_spec.lua` | Skin spec | Unified both/left/right/no-icon geometry, dividers, pooled reuse, style transitions, native-edge suppression, disabled and protected paths |
@@ -59,10 +60,11 @@ python -c "import lupa.lua51 as l; r = l.LuaRuntime(); r.execute(\"table.unpack 
 | `tests/menus_spec.lua` | Menus | Bound popup and dropdown menus, no top accent allocation, restoration, combat |
 | `tests/naowh_spec.lua` | Naowh Forever | Load order, factory wrapping, saved settings, unified cog settings, independent Window/HUD borders, segmented `Parts.Tabs` switch, `/easnf`, `Reset to Defaults` and player-only GCD event |
 | `tests/options_spec.lua` | Options | Compact rows, native cogs, style/component settings, the Default Window/HUD Border cogs (source and reset per domain), a skin's saved setting (save and apply), isolation, reload lifecycle, `/eas options` and `/eas euibags` |
+| `tests/damagemeter_spec.lua` | Damage meter card | Off costs nothing; Show Solo / Show Everywhere; EllesmereUI's meters hidden through their own toggle, given back in a group or when off, hidden again after their toggle was reset; the hide option's locks; after-fight and in-fight faces; secret numbers; coalesced redraws; the record (10 s minimum, weaker fights, reset); the fight picker; threat, its six positions, Show on Combat (back to the earlier state; off: the tab only) and its tab; In a Fight with its fade; the look (follow or own); Unlock Mode; settings stored as differences and Reset to Defaults; missing internals reported only while the meters are loaded |
 | `tests/dev_spec.lua` | Dev tools | Debug Mode gate (off: no work), `/eas dump`, `probe` (secret-safe) and `perf` |
 | `tests/limits_spec.lua` | Headroom | Every skin handler at or under 50 upvalues |
 | `tests/auctionator_*_spec.lua` | Skin specs | Auctionator; they keep their own fakes |
-| `tests/<addon>_spec.lua` (AnglersFieldGuide, Attune, BugSack, ForeverDungeonJournal, GearQuestForever, HuntersFieldGuide, WhatsTraining, OneForAll x2) | Skin specs | One per skin; OneForAll has two (source-shaped and Forever API); the source-shaped one also covers HUD borders (info bar host, protected tracker marks beside it and following their visibility, HUD Border Off) |
+| `tests/<addon>_spec.lua` (AnglersFieldGuide, Attune, BugSack, ForeverDungeonJournal, GearQuestForever, HuntersFieldGuide, WhatsTraining, ZygorGuidesViewerForever, OneForAll x2) | Skin specs | One per skin; OneForAll has two (source-shaped and Forever API); the source-shaped one also covers HUD borders (info bar host, protected tracker marks beside it and following their visibility, HUD Border Off) |
 | `tests/test_*.py` | Tool tests | `read_dump.py` round trip; the docs' Lua examples; scripts compile and `new_skin.py` output passes the suite |
 
 ## `tests/support.lua`
@@ -95,7 +97,9 @@ target does:
 - **Layout fields:** `left` / `right` / `top` / `bottom` (what `GetLeft()` and friends return;
   nil until set, like a frame that hasn't been laid out).
 - **Labels and textures:** `label` (a button's text, as `GetFontString()`), `normal`
-  (`GetNormalTexture()`).
+  (`GetNormalTexture()`), `pushed` (`GetPushedTexture()`), `disabledTexture`
+  (`GetDisabledTexture()`; `disabled` is the enabled flag). A texture's `GetTexCoord()` returns its
+  `crop` as eight values.
 - **Recorded by the frame:** `points` (written by `SetPoint`), `scripts` (hooked and set
   scripts; `f:Show()` / `f:Hide()` run `OnShow` / `OnHide`), `alpha`.
 - **Methods to hook:** add them as fields; `H.Hook` wraps them like `hooksecurefunc`.
@@ -245,6 +249,18 @@ previous build, in and out of combat (a target dummy is enough):
 - [x] Debug Mode on, `/eas perf`: every skin reports pass timings; no Lua errors or taint in
   BugSack.
 
+## OneForAll Buff Reminder (in game)
+
+- [ ] With a watched buff missing, `/reload`: the cards shown about 2 seconds after loading have
+  the EllesmereUI panel fill, accent bar, square icon and HUD border, like cards that show later.
+
+## Button style defaults (in game)
+
+- [ ] On a fresh settings file: other skins' buttons use the Game Menu style; OneForAll and Naowh
+  Forever buttons (Junk List Clear All, Home Open) use EllesmereUI windows.
+- [ ] Naowh Forever's three dots: Button Style switches its buttons live; Default follows the
+  Skins page's default.
+
 ## Performance pass (in game)
 
 - [ ] Button labels look as before in every skin, in both button styles. Hover a button whose
@@ -287,6 +303,53 @@ previous build, in and out of combat (a target dummy is enough):
 - [x] GearQuest Forever tracker: change EllesmereUI's quest tracker font or size. The rows are
   laid out again once, with no overlap or cut-off text.
 
+## Damage Meter Card (in game)
+
+- [ ] Switch **Damage Meter Card** on (no reload): the card shows solo; move it in Unlock Mode and
+  reload: it stays there.
+- [ ] Fight a mob solo: the fight face updates during the fight (DPS, total, duel health) without
+  lag; after it, the enemy line, skills and "Fight over" show, and a fight of 10 s or more sets
+  the record on the gauge.
+- [ ] Click the enemy line: the fight picker lists This Fight, Overall and past fights; picking
+  one shows it; the next fight goes back to the latest.
+- [ ] **Hide EllesmereUI Damage Meters** with Show Solo: EllesmereUI's meter windows hide solo,
+  come back when you join a group (the card hides), hide again when you leave.
+- [ ] Show Everywhere in a group: card shown, EllesmereUI's meters hidden. Switch the card off:
+  they come back and the hide option greys out.
+- [ ] With the meters hidden and your pet out, fight: threat shows under the card; the tab puts it
+  away and brings it back.
+- [ ] Show on Combat on: threat opens in a fight whether it was shown or hidden, and is back as it
+  was after the fight. Off: a fight doesn't open it; only the tab does, and it stays as left.
+- [ ] Show Threat Meter, each Position: Top sits over the card; Left/Right Top line up with the
+  card's top edge and Left/Right Bottom with its bottom edge. The tab sits on the threat meter's
+  outer edge (upright on the sides) and on the card's same edge when threat is put away.
+- [ ] The threat settings are in their own THREAT METER CARD section under the three dots.
+- [ ] When It Shows: In a Fight: the card comes with the fight and fades after the seconds set.
+- [ ] Follow EllesmereUI's Meter on: the skill rows match the meter's row height, text size,
+  texture and colours; off: the card's own settings apply.
+
+## Zygor Guides Viewer (in game)
+
+- [ ] Viewer: EllesmereUI panel colour at Background Opacity, the HUD border, no Zygor title logo
+  or tab art; EllesmereUI's font on steps, tabs, step number and progress text.
+- [ ] Icons: title bar, toolbar and tab buttons show the Font Awesome icons, grey at rest and accent
+  on hover; the share button is green when synced. The selected tab has an accent underline.
+- [ ] Goal rows: unfinished red to gold to green as the count rises, finished green; a completed
+  goal still flashes and then shows our fill.
+- [ ] Change the accent or font in EllesmereUI: the viewer follows once; change the HUD border
+  style: the viewer border follows.
+- [ ] Arrow: EllesmereUI colours (accent ahead, gold to the side, red behind) and Zygor's; each
+  Arrow Design after `/reload`: the picture points the right way (TGA orientation) with no border.
+- [ ] Action buttons: square icons, HUD border, accent highlight; still usable in combat.
+- [ ] Fresh settings (Reset to Defaults): Questward arrow, Zygor's map and auction house buttons
+  hidden.
+- [ ] Hide Map Button: `ZygorWorldMapMenu` gone on the world map, back when switched off.
+  Hide Auction House Button: Zygor's Gold button gone on the auction house, back when off.
+- [ ] Skin off, or Zygor disabled: no errors and Zygor looks as before.
+- [ ] With EllesmereUI older than 10.0: the login line and `/eas` say it is too old and no skin
+  loads. With a skin API older than 4 (`EllesmereUI.RegisterSkin` facade): one chat line, `/eas`
+  says it is too old, and each skin shows "not loaded".
+
 ## Button and footer fixes
 
 - [ ] Open Hunter's Field Guide's first-run pages. Check both choices pages and the footer buttons
@@ -327,11 +390,54 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.8.0 on Forever.
   picks it up.
 - **Benchmarks:**
   - `benchmarks/<name>.lua` builds a synthetic workload and prints one `MEASURE` line.
-  - `python scripts/benchmark.py <name> --before <older copy>` compares medians.
+  - `python scripts/benchmark.py <name> --before <older copy>` compares medians. Any copy works,
+    releases included: `git archive v2.4.0 EUIAdditionalSkinning | tar -x -C <folder>`.
+    `benchmarks/core.lua` gives each copy its own Core helpers and finds its files in either
+    layout (`Engine/`, or 2.3.2's single folder); `bge_combat` loads the copy `--before` names.
+  - Timings vary by up to 25 % between runs of the same code. For a release comparison, alternate
+    the copies trial by trial and compare both the fastest and the median time.
   - `bge_combat` measures existing combat-time target/focus, trinket visibility, and recycled-row paths; border/divider creation and queued work must remain zero.
   - `menus` covers closed bound menus and custom pools; `scan` and `auctionator` cover the shared walker
     and largest integration.
+  - `dbm` covers Deadly Boss Mods timers (40 new bars, then 4000 restyles and pooled reuses);
+    `naowh` covers Naowh Forever's segmented tab switches and HUD backdrops (built, 4000 repaints
+    and tab changes, 20 border style changes); `skins` covers warm work in BugSack, What's
+    Training? and Whisper Messenger. Each also repeats its warm work with the skin off, which is
+    the fake addon's own cost. The mock's `hooksecurefunc` packs a table per hooked call, so warm
+    KB is mostly the mock's.
   - Use it for any change to per-pass code.
+  - Last release comparison (Unreleased against 2.4.0 and 2.3.2, 11 alternating trials, Lua 5.4
+    host; seconds as fastest / median; counts identical unless noted; "-" means the release has
+    no such skin):
+
+    | Workload | 2.3.2 | 2.4.0 | Unreleased |
+    | --- | --- | --- | --- |
+    | `bge_combat` (10,000 updates) | 0.116 / 0.120 (40,000 colour writes) | 0.123 / 0.128 | 0.128 / 0.132 |
+    | `auctionator` refresh x200 | 0.493 / 0.523 | 0.476 / 0.501 | 0.492 / 0.579 (noisy) |
+    | `auctionator` row update x2000 | 0.125 / 0.133 | 0.125 / 0.130 | 0.105 / 0.135 |
+    | `scan` 200 scrolls | 0.020 / 0.021 (748 KB) | 0.021 / 0.021 (687 KB) | 0.021 / 0.021 (687 KB) |
+    | `menus` (reads) | 0 / 0 / 3100 | 0 / 0 / 3100 | 0 / 0 / 3100 |
+    | `dbm` 40 new bars | 0.001 (379 KB) | 0.001 (425 KB) | 0.001 (385 KB) |
+    | `dbm` 4000 restyles (skin off: 0.011) | 0.046 / 0.047 (4766 KB) | 0.060 / 0.062 (5273 KB) | 0.064 / 0.065 (4765 KB) |
+    | `naowh` build 60 switches + 60 HUD | 0.002 (300 borders) | 0.002 (300 borders) | 0.003 (120 borders, 120 dividers) |
+    | `naowh` 4000 repaints/tab changes | 0.001 | 0.002 / 0.003 | 0.017 / 0.018 (1500 divider calls, none redrawn) |
+    | `naowh` 20 border style changes | 0 (no listener) | 0.006 / 0.007 (6000 borders) | 0.015 / 0.016 (1200 borders) |
+    | `skins` BugSack | 0.006 / 0.008 (462 KB) | 0.010 / 0.010 (728 KB) | 0.010 / 0.010 (564 KB) |
+    | `skins` What's Training? 1000 refreshes, one per frame | 0.067 / 0.079 (1276 KB) | 0.093 / 0.096 (2146 KB) | 0.092 / 0.094 (1599 KB) |
+    | `skins` Whisper Messenger | - | 0.002 / 0.002 (293 KB) | 0.004 / 0.004 (420 KB) |
+
+    Naowh Forever's segmented tab switches (one outer border, dividers between tabs) are new since
+    2.4.0: the releases border every tab instead, so their warm numbers are not like for like.
+    Deadly Boss Mods' restyle no longer builds a table per call (about 500 KB less per 4000).
+    What's Training? runs one full pass per frame however often it calls `Refresh` (1000 calls in
+    one frame are one pass); a pass runs about 11 % more Lua than 2.3.2 because of the checks 2.4.0
+    added for its clear X, Filter button, menus and recipe rows.
+    The row update was about 7 % slower from commit `4423fc7` (one skin lifecycle) on: `H.Texture`
+    called `H.Allowed` for missing values too (36,000 calls per 100 updates instead of 6,000; a
+    row's cells mostly have no icon). It returns at once for a missing value again, and the row
+    update is now about 15 % faster than 2.4.0. Before the fix, Battleground Enemies' combat path was 15-20 % slower than 2.4.0 because of this
+    release's `ns.IsShown` / `ns.IsSecret` calls and the version check in `ns.IsEnabled`; it now
+    keeps its inline checks and Core caches the version answer.
   - In game: Debug Mode on, then `/eas perf`.
 - **CI:** `.github/workflows/checks.yml` runs the same `tests/run.py` on Lua 5.1 and 5.4, then
   packages.

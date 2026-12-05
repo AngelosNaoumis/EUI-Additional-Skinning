@@ -4,7 +4,7 @@
 ## Author: AngelosNaoumis
 ## IconTexture: Interface\AddOns\EUIAdditionalSkinning\Media\Icon
 ## X-License: GPL-2.0
-## Version: 2.4.0
+## Version: 3.0.0
 ## Dependencies: EllesmereUI
 ## OptionalDeps: EllesmereUIBlizzardSkin, EllesmereUIActionBars, EllesmereUIBags, SharedMedia_SyntaxErrorUI
 ## SavedVariables: EUIAdditionalSkinningDB
@@ -63,3 +63,10 @@ Skins\BattlegroundEnemiesFixed.lua
 Skins\DeadlyBossMods.lua
 Skins\WhisperMessenger.lua
 Skins\EllesmereUIBags.lua
+Skins\ZygorGuidesViewerForever.lua
+Integrations\DamageMeter\Kit.lua
+Integrations\DamageMeter\Data.lua
+Integrations\DamageMeter\Card.lua
+Integrations\DamageMeter\Threat.lua
+Integrations\DamageMeter\Runtime.lua
+Integrations\DamageMeter\Options.lua

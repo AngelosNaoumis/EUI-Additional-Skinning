@@ -4,19 +4,8 @@ local timers, modules, events, created = {}, {}, {}, 0
 local enabled, combat = true, false
 local ns = {
     IsEnabled = function() return enabled end,
-    PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
 }
--- Core's shared event delivery and own-frame set, which the real TOC loads first.
-function ns.OnEvent(event, callback)
-    local f = CreateFrame('Frame'); f:RegisterEvent(event)
-    f:SetScript('OnEvent', function(_, ...) callback(...) end)
-end
-ns.OwnFrames = {}
-function ns.PanelColor(S, r, g, b) -- Core's, as the TOC loads it
-    local pr, pg, pb, pa = S and S.GetPanelColor and S.GetPanelColor()
-    if type(pr) == 'number' and type(pg) == 'number' and type(pb) == 'number' then return pr, pg, pb, pa end
-    return r, g, b
-end
+dofile('tests/core_stub.lua')(ns) -- Core's helpers, which the real TOC loads first
 function ns.RegisterModule(id, _, available, install) modules[id] = {available = available, install = install} end
 function ns.DefineSkin(_, factory) factory() end -- Core runs it once the target loads
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
@@ -132,7 +121,7 @@ CreateFrame = function(kind, name, parent)
     if not parent then events[#events + 1] = f end
     return f
 end
-local S = {}
+local S = {apiVersion = 4}
 function S.Shell(f) f.shell = true end
 function S.Panel(f, opts) f.panel = true; f.panelOptions = opts end
 function S.Inset(f) f.inset = true end

@@ -10,7 +10,7 @@ Extends **EllesmereUI** styling to supported third-party addons and adds optiona
 | --- | --- |
 | [Angler's Field Guide](docs/skins/AnglersFieldGuide.md) | Journal and export windows, readable spellbook text, grey-edged buttons, bordered catch toast. |
 | [Attune](docs/skins/Attune.md) | Main window, list, chain graph, zoom bar, search, and "Attune: Next" window. |
-| [Auctionator](docs/skins/Auctionator.md) | Modern AH tabs, panels, headers, rows, bag icons, and sell controls; softer legacy `AuctionFrame` style. |
+| [Auctionator](docs/skins/Auctionator.md) | Auction house tabs, panels, headers, rows, bag icons, and sell controls. |
 | [BattlegroundEnemiesFixed](docs/skins/BattlegroundEnemiesFixed.md) | Enemy unit-frame borders, Health/Power dividers, trinket/objective/CC/DR icon borders; native roles and castbars kept. |
 | [BugSack](docs/skins/BugSack.md) | Window shell, bottom tabs, and compact footer buttons. |
 | [Deadly Boss Mods](docs/skins/DeadlyBossMods.md) | Pooled timer bars with unified outer borders and optional icon dividers. |
@@ -22,22 +22,36 @@ Extends **EllesmereUI** styling to supported third-party addons and adds optiona
 | [OneForAll](docs/skins/OneForAll.md) | Main frame, sections, secondary windows, AH "OFA" tab, HUD trackers/alerts/info bar/buff cards, and rarity borders. |
 | [What's Training?](docs/skins/WhatsTraining.md) | Floating/settings/confirmation windows, spellbook controls, squared icons, and dropdown menus. |
 | [Whisper Messenger](docs/skins/WhisperMessenger.md) | Chat sidebar/corner button with unread whisper counter badge. |
+| [Zygor Guides Viewer](docs/skins/ZygorGuidesViewerForever.md) | Guide viewer with panel fill and HUD border, font, accent, goal rows and icons; arrow colours or picture sheets (no border); bordered action buttons; hides its world map and auction house buttons (both options, on by default). |
 
 A skin's code runs only when its addon is enabled and loaded; otherwise it costs nothing.
+
+### Damage Meter Card
+
+A card with your own side of the fight in the look of EllesmereUI's damage meters: your DPS, your
+pet's share, your skills, you against your target, the fight picker and a DPS gauge with your best
+fight. **Show Solo** or **Show Everywhere**; it can hide EllesmereUI's damage meters where it shows
+and show a threat meter under, over or beside itself. Move it in EllesmereUI's Unlock Mode. Off by default. Details:
+[docs/DamageMeter.md](docs/DamageMeter.md).
 
 ## Requirements
 
 - World of Warcraft Forever (interface `16001`).
-- **EllesmereUI** (required). **EllesmereUI Blizzard Skins+** (`EllesmereUIBlizzardSkin`) for window shells; without it, only Naowh Forever colours, fonts, and borders apply.
+- **EllesmereUI** 10.0 or newer with skin API 4 (required; with an older one no skin loads and `/eas` says why). **EllesmereUI Blizzard Skins+** (`EllesmereUIBlizzardSkin`) for window shells; without it, only Naowh Forever colours, fonts, and borders apply.
 
 ## Installation
 
 1. Download the repository or a release ZIP.
 2. Copy the `EUIAdditionalSkinning` folder into `Interface/AddOns`.
 
+### Optional: SyntaxError UI profile
+
+A matching EllesmereUI profile: import it from
+[ellesmereui.com/preset/syntaxerrorui](https://ellesmereui.com/preset/syntaxerrorui).
+
 ### Optional: chat bubble style (`Tooltips.zip`)
 
-`Tooltips.zip` contains three chat bubble styles (`Tooltips-Gray+Dark - Recomended`, `Tooltips-Brown+Dark`, `Tooltips-Brown`):
+[`Tooltips.zip`](https://github.com/AngelosNaoumis/EUI-Additional-Skinning/raw/refs/heads/main/Tooltips.zip) contains three chat bubble styles (`Tooltips-Gray+Dark - Recomended`, `Tooltips-Brown+Dark`, `Tooltips-Brown`):
 
 1. Extract `Tooltips.zip` and copy the `Tooltips` folder from your chosen style into `Interface/` (next to `AddOns/`).
 2. Restart the game (`/reload` does not pick up new texture files). Delete `Interface/Tooltips` to revert.
@@ -46,8 +60,9 @@ A skin's code runs only when its addon is enabled and loaded; otherwise it costs
 
 Open **EllesmereUI > Additional Skinning** (`/eas options`):
 
-- **Global settings:** Master skinning toggle, **Enable Debug Mode**, **Default Window Border** & **Default HUD Border** (cog to pick **EllesmereUI Windows**, customize **Manual** borders, or turn **Off**), **Default button style** (**EllesmereUI windows** or **Game Menu**), and **Border EllesmereUI bags**.
-- **Per-skin settings:** Each addon has an enable toggle (also synced with **Blizzard Skins+ > Window Skins > Third-Party Addons**) and a three-dot cog popup with only its applicable options (**Button Style**, **Window Border**, **HUD Border**, **COMPONENTS**, skin-specific sections, and **Reset to Defaults**). Preferences remain editable even when the target addon is disabled.
+- **Global settings:** Master skinning toggle, **Enable Debug Mode**, **Default Window Border** & **Default HUD Border** (cog to pick **EllesmereUI Windows**, customize **Manual** borders, or turn **Off**), **Default button style** (**Game Menu**, the default, or **EllesmereUI windows**), and **Border EllesmereUI bags**.
+- **Damage meter:** **Damage Meter Card** (its settings under the three dots: Show Solo or Show Everywhere, when it shows, session, width, skills, duel, gauge, Show Threat Meter and its Position, and the row look) and **Hide EllesmereUI Damage Meters** beside it (locked while the card is off). Changes apply at once.
+- **Per-skin settings:** Each addon has an enable toggle (also synced with **Blizzard Skins+ > Window Skins > Third-Party Addons**) and a three-dot cog popup with only its applicable options (**Button Style**: Default, except OneForAll and Naowh Forever, which start on EllesmereUI windows; **Window Border**, **HUD Border**, **COMPONENTS**, skin-specific sections, and **Reset to Defaults**). Preferences remain editable even when the target addon is disabled.
 - **Naowh Forever:** Appearance (font, colours, window shells, item plates, divider/button-border strength), **Window Border** / **HUD Border**, **SKINNED COMPONENTS**, and **Reset to Defaults** all live in its three-dot popup.
 - **Bundled SharedMedia fonts:** Registers **EAS Gilroy Medium**, **EAS Gilroy SemiBold**, **EAS Quicksand SemiBold**, and **SEUI Outfit Semibold** in `LibSharedMedia-3.0` (`SEUI Outfit Semibold` is skipped automatically if `SharedMedia_SyntaxErrorUI` is loaded).
 
@@ -85,4 +100,7 @@ Licensed under **GPL-2.0** ([LICENSE](LICENSE); earlier MIT-licensed portions ke
 
 - **EllesmereUI** provides the look and public skinning API; **Naowh Forever** is by Naowh.
 - **GearQuest Forever** (`Integrations/GearQuest/*`, `Media/GearQuest`) and **Attune** (`Integrations/Attune/*`) include ports from **BeautifulSkins** by HeartOfD2 (MIT).
+- The **Damage Meter Card** (`Integrations/DamageMeter/*`) is ported from the author's own Daylight UI plugin (AUI).
+- The **Zygor Guides Viewer** skin takes its ideas and `goal.tga` from **Zygor Bridge** by riotinprogress (MIT). Its arrow sheets are from **Waypoint Tracker** by sanjaygbhat (MIT, resized) and **Questward** by Odigo (public domain); the Fluent navigation icon is by Microsoft (MIT).
+- The **Font Awesome Free** icons (`Media/Zygor/fontawesome-*.tga`) are by Fonticons, Inc. under **CC BY 4.0**, not the GPL.
 - **Gilroy** Medium and SemiBold (`Media/Fonts/Gilroy-*.ttf`) by Radomir Tinkov are a commercial font, bundled under the author's own licence. They are not covered by the GPL: don't reuse them outside this addon.

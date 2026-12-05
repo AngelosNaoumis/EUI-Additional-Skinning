@@ -34,9 +34,7 @@ function NS.CreateWindowBackdrops(active, createHost)
         return facade and active() and (not facade.IsEnabled or facade.IsEnabled())
     end
 
-    local function PlainNumber(value)
-        return type(value) == "number" and not (issecretvalue and issecretvalue(value))
-    end
+    local PlainNumber = A.PlainNumber
 
     local function FadeNativeEdge(state, edge)
         if state.edgeHidden then return end

@@ -1,13 +1,8 @@
 -- Synthetic UI workload; Lua 5.4 host CPU/heap measurements, not WoW profiling.
 local timers, counters = {}, {}
 local enabled = true
-local ns = {
-    IsEnabled = function() return enabled end,
-    PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
-}
--- What Core provides before these files load (no events fire in this workload).
-ns.OnEvent = function() end
-ns.OwnFrames = {}
+local ns = {IsEnabled = function() return enabled end}
+local Path = dofile('benchmarks/core.lua')(ns, BENCH_ROOT) -- Core's helpers and file lookup
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 geterrorhandler = function() return function(e) error(e) end end
 hooksecurefunc = function(object, key, callback)
@@ -38,11 +33,10 @@ local function frame(kind)
     function f.bg:SetAlpha(v) self.alpha = v; counters.alpha = (counters.alpha or 0) + 1 end
     return f
 end
-for _, f in ipairs({'/Engine/EUI.lua', '/Engine/Palette.lua'}) do if io.open(BENCH_ROOT .. f) then assert(loadfile(BENCH_ROOT .. f))('EUIAdditionalSkinning', ns) end end
-for _, file in ipairs({'FrameWalk', 'Art', 'Controls', 'Widgets', 'Helpers'}) do -- old copies have Widgets/Helpers
-    local path = BENCH_ROOT .. '/Engine/' .. file .. '.lua'
-    local handle = io.open(path)
-    if handle then handle:close(); assert(loadfile(path))('EUIAdditionalSkinning', ns) end
+-- Engine files, in TOC order; a release loads the ones it has (2.3.2: Accent, Helpers, Widgets).
+for _, file in ipairs({'EUI', 'Palette', 'Accent', 'FrameWalk', 'Art', 'Controls', 'Widgets', 'Helpers'}) do
+    local path = Path(file)
+    if path then assert(loadfile(path))('EUIAdditionalSkinning', ns) end
 end
 local S = {Font = function() end}
 local module = {}

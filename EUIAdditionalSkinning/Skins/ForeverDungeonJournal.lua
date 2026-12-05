@@ -22,7 +22,7 @@ local function RunTracker(Ctx, journal)
 
     local function Upper(text)
         local value = text and text:GetText()
-        if type(value) == "string" and not (issecretvalue and issecretvalue(value)) then
+        if type(value) == "string" and ns.IsPlain(value) then
             local upper = value:upper()
             if upper ~= value then text:SetText(upper) end
         end
@@ -129,7 +129,7 @@ local function RunTracker(Ctx, journal)
         for index, name in ipairs(STAT_LABELS) do
             local label = t[name]
             local shown = label and label:IsShown()
-            if issecretvalue and issecretvalue(shown) then return end
+            if ns.IsSecret(shown) then return end
             if shown then key = key + 2 ^ index end
         end
         if key == layout then return end
@@ -139,7 +139,7 @@ local function RunTracker(Ctx, journal)
             local label = t[name]
             if label and label:IsShown() then
                 local _, _, _, x = label:GetPoint(1)
-                if type(x) == "number" and not (issecretvalue and issecretvalue(x)) then
+                if ns.PlainNumber(x) then
                     count = count + 1
                     labels[count] = x
                 end
@@ -193,8 +193,7 @@ local function RunTracker(Ctx, journal)
     local function Paint()
         if not ns.IsEnabled(module) then return end
         local t = _G.ForeverDungeonJournalRunTracker
-        local shown = H.Allowed(t) and t:IsShown()
-        if not shown or (issecretvalue and issecretvalue(shown)) then return end
+        if not (H.Allowed(t) and ns.IsShown(t)) then return end
         if not deco then Decorate(t); Accent() end
         for _, name in ipairs(STAT_LABELS) do Upper(t[name]) end
         Upper(t.raresLabel)
@@ -262,12 +261,12 @@ local function Install(Ctx)
     S.Font = function(text, r, g, b)
         if not H.Allowed(text) or not text.GetFont then return applyFont(text, r, g, b) end
         local path, size, flags = text:GetFont()
-        if issecretvalue and (issecretvalue(path) or issecretvalue(size) or issecretvalue(flags)) then return applyFont(text, r, g, b) end
+        if ns.IsSecret(path) or ns.IsSecret(size) or ns.IsSecret(flags) then return applyFont(text, r, g, b) end
         local old = fontCache[text]
         if not old or old.generation ~= fontGeneration or old.path ~= path or old.size ~= size or old.flags ~= flags then
             applyFont(text, r, g, b)
             path, size, flags = text:GetFont()
-            if issecretvalue and (issecretvalue(path) or issecretvalue(size) or issecretvalue(flags)) then return end
+            if ns.IsSecret(path) or ns.IsSecret(size) or ns.IsSecret(flags) then return end
             fontCache[text] = {path = path, size = size, flags = flags, generation = fontGeneration}
         elseif r then text:SetTextColor(r, g, b or r) end
     end
@@ -884,15 +883,10 @@ local function Install(Ctx)
     for _, name in ipairs({"ToggleJournal", "ShowUpdateNotice", "ToggleSettingsPanel", "ToggleLootFilterWindow",
         "ToggleFavouritesWindow", "ToggleBugReportWindow", "RefreshHomeCards", "GoBackPage",
         "RefreshLootFilterResults", "RebuildLootFilterPage", "RefreshFavouritesWindow",
-        "ShowItemFavouriteMenu", "ShowLootFilterResults", "RelocalizeLootFilter", "RefreshHomeDungeonCards",
-        "ApplyTheme", "ApplyLocale", "ApplyLocalization", "ApplySelectedLanguage"}) do H.Hook(journal, name, refresh) end
-    for _, name in ipairs({"RefreshQuestList", "RefreshQuestDetail", "SelectQuest", "SelectQuestByID", "SetQuestFaction", "SelectPrerequisiteStepByOffset", "SetMode", "ShowDungeonPage", "RefreshAll"}) do H.Hook(journal, name, QuestDone) end
-    -- Current workers finish through exported renderers. Keep the legacy
-    -- one-shot worker fallback only when those exports are unavailable. The worker hides
-    -- itself after rendering, so one refresh on hide is enough (no per-frame OnUpdate hook).
-    if journal.questRefreshWorker and not (type(journal.RefreshQuestList) == "function" and type(journal.RefreshQuestDetail) == "function") then
-        H.Script(journal.questRefreshWorker, "OnHide", refresh)
-    end
+        "ShowItemFavouriteMenu", "ShowLootFilterResults", "RelocalizeLootFilter"}) do H.Hook(journal, name, refresh) end
+    -- The quest list and detail render privately (not on the journal's table) through a one-shot
+    -- worker that renders once and hides: one refresh on hide is enough (no per-frame OnUpdate hook).
+    if journal.questRefreshWorker then H.Script(journal.questRefreshWorker, "OnHide", refresh) end
     Palette()
     RunTracker(Ctx, journal)
     -- New panel colours first; the session's own looks listener then queues the full pass.

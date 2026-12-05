@@ -9,24 +9,28 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | --- | --- | --- |
 | `ns.Print(message)` | - | `Core/Core.lua:11` |
 | `ns.IsSecret(value)` | True when value is a Blizzard secret value that must never be branched on or compared. | `Core/Core.lua:16` |
-| `ns.PlainNumber(value)` | Plain numeric value that is safe to compare and use in arithmetic. | `Core/Core.lua:21` |
-| `ns.PanelColor(S, r, g, b)` | EllesmereUI's panel colour from a skin facade, or r, g, b when it is missing or not plain. The fourth result is its alpha when plain, else nil. | `Core/Core.lua:27` |
-| `ns.ValidFrame(object, allowProtected)` | True when object is a real non-forbidden UI object outside OwnFrames; protected objects pass only with allowProtected. | `Core/Core.lua:40` |
-| `ns.DB()` | - | `Core/Core.lua:53` |
-| `ns.AddOnLoaded(name)` | Returns whether a target folder has finished loading in this session. | `Core/Core.lua:59` |
-| `ns.BagBordersEnabled()` | The optional EllesmereUI Bags outer edge is on by default. | `Core/Core.lua:64` |
-| `ns.DebugMode()` | Debug tools are opt-in. | `Core/Core.lua:70` |
-| `ns.IsSwitchedOn(id)` | An unset value follows the default on state. | `Core/Core.lua:76` |
-| `ns.SkinFeature(id, key)` | A disabled component stores false, leaving unset components on. | `Core/Core.lua:82` |
-| `ns.IsEnabled(module)` | A module, a catalog entry or a skin id. | `Core/Core.lua:89` |
-| `ns.TargetEnabled(entry)` | Enable state is per character, keyed by the character's GUID. | `Core/Core.lua:106` |
-| `ns.TargetLoaded(entry)` | - | `Core/Core.lua:117` |
-| `ns.LoadSkin(entry)` | A queued factory stays eligible until the host facade and target are both ready. | `Core/Core.lua:144` |
-| `ns.DefineSkin(id, factory)` | Store a lazy adapter without running any target-specific code. | `Core/Core.lua:160` |
-| `ns.RegisterModule(id, label, available, install)` | - | `Core/Core.lua:168` |
-| `ns.Apply()` | - | `Core/Core.lua:201` |
-| `ns.OnEvent(event, callback)` | - | `Core/Core.lua:221` |
-| `ns.Status(entry)` | - | `Core/Core.lua:251` |
+| `ns.IsPlain(value)` | True when value is not a secret value: safe to test, compare and format. | `Core/Core.lua:21` |
+| `ns.PlainNumber(value)` | Plain numeric value that is safe to compare and use in arithmetic. | `Core/Core.lua:26` |
+| `ns.IsShown(frame)` | frame:IsShown() read safely: true only for a plain shown answer. No frame, no method, a failing call or a secret answer count as not shown. | `Core/Core.lua:32` |
+| `ns.IsVisible(frame)` | frame:IsVisible() (shown with every parent) read the same way as ns.IsShown. | `Core/Core.lua:40` |
+| `ns.Clamp(value, minimum, maximum)` | The value held between minimum and maximum. | `Core/Core.lua:48` |
+| `ns.PanelColor(S, r, g, b)` | EllesmereUI's panel colour from a skin facade, or r, g, b when it is missing or not plain. The fourth result is its alpha when plain, else nil. | `Core/Core.lua:54` |
+| `ns.ValidFrame(object, allowProtected)` | True when object is a real non-forbidden UI object outside OwnFrames; protected objects pass only with allowProtected. | `Core/Core.lua:67` |
+| `ns.DB()` | - | `Core/Core.lua:80` |
+| `ns.AddOnLoaded(name)` | Returns whether a target folder has finished loading in this session. | `Core/Core.lua:86` |
+| `ns.BagBordersEnabled()` | The optional EllesmereUI Bags outer edge is on by default. | `Core/Core.lua:91` |
+| `ns.DebugMode()` | Debug tools are opt-in. | `Core/Core.lua:97` |
+| `ns.IsSwitchedOn(id)` | An unset value follows the default on state. | `Core/Core.lua:103` |
+| `ns.SkinFeature(id, key)` | A disabled component stores false, leaving unset components on. | `Core/Core.lua:109` |
+| `ns.IsEnabled(module)` | - | `Core/Core.lua:120` |
+| `ns.TargetEnabled(entry)` | Enable state is per character, keyed by the character's GUID. | `Core/Core.lua:139` |
+| `ns.TargetLoaded(entry)` | - | `Core/Core.lua:150` |
+| `ns.LoadSkin(entry)` | A queued factory stays eligible until the host facade and target are both ready. | `Core/Core.lua:177` |
+| `ns.DefineSkin(id, factory)` | Store a lazy adapter without running any target-specific code. | `Core/Core.lua:193` |
+| `ns.RegisterModule(id, label, available, install)` | - | `Core/Core.lua:201` |
+| `ns.Apply()` | - | `Core/Core.lua:250` |
+| `ns.OnEvent(event, callback)` | - | `Core/Core.lua:270` |
+| `ns.Status(entry)` | - | `Core/Core.lua:311` |
 
 ## Core/Settings.lua
 
@@ -36,60 +40,60 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `ns.SkinSetting(id, key, default)` | Read one typed setting and use its default if the stored value is absent or invalid. | `Core/Settings.lua:37` |
 | `ns.SetSkinSetting(id, key, value, default)` | Persist only an override. False is a valid override for a default-on setting. | `Core/Settings.lua:45` |
 | `ns.ResetSkinSettings(id)` | Reset just this skin's preferences: switch, button style, features, settings and borders. | `Core/Settings.lua:61` |
-| `ns.ManualBorderRows(spec)` | The manual border rows in EllesmereUI's row format (text, getValue, setValue). spec: get() reads the config, edit() returns it for writing, changed() after an edit, picked() after a style pick (default changed), decorate(row, textured) adds the page's lock, text[id] and tooltip[id] override a row's label and tooltip (ids: style, size, thickness, shiftX, shiftY, color, classColor, behind), thicknessFallback adds a Thickness dropdown when EllesmereUI's size slider is missing. | `Core/Settings.lua:121` |
+| `ns.ManualBorderRows(spec)` | The manual border rows in EllesmereUI's row format (text, getValue, setValue). spec: get() reads the config, edit() returns it for writing, changed() after an edit, picked() after a style pick (default changed), decorate(row, textured) adds the page's lock, text[id] and tooltip[id] override a row's label and tooltip (ids: style, size, thickness, shiftX, shiftY, color, classColor, behind), thicknessFallback adds a Thickness dropdown when EllesmereUI's size slider is missing. | `Core/Settings.lua:113` |
 
 ## Engine/Borders.lua
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.SetNativeButtonBorderAlpha(button, alpha)` | Change only the host's decorative button edge. The native fill and hover stay visible. | `Engine/Borders.lua:46` |
-| `ns.SetNativeButtonPartsShown(button, show)` | Toggle native EUI button background, hover, and borders. | `Engine/Borders.lua:56` |
-| `ns.NativeWindowBorder(frame)` | The frame holding the native window border drawn for frame, or nil. | `Engine/Borders.lua:69` |
-| `ns.HighestFrameLevel(frame, depth)` | - | `Engine/Borders.lua:89` |
-| `ns.CreateLayerHost(parent, offset, maxLevel)` | Build a non-interactive overlay host parented to `parent` and tracked in ns.OwnFrames. | `Engine/Borders.lua:96` |
-| `ns.PlaceBelowBorder(dividerFrame, borderOwner, minLevel)` | Place `dividerFrame` at matching strata and strictly below `borderOwner`'s rendered border hosts. | `Engine/Borders.lua:108` |
-| `ns.GetOrCreateClipHost(frame)` | Provide a sibling border host when a frame clips its children (`SetClipsChildren`). | `Engine/Borders.lua:143` |
-| `ns.BorderMode()` | Configured global Default Window Border ("blizzWin", "manual", or "off"). | `Engine/Borders.lua:230` |
-| `ns.HudBorderMode()` | Configured global Default HUD Border ("blizzWin", "manual", or "off"), independent from Default Window Border. | `Engine/Borders.lua:237` |
-| `ns.SkinBorderSetting(id, kind)` | Configured per-skin border setting ("default", "blizzWin", "manual", or "off") for a domain ("window" or "hud"). | `Engine/Borders.lua:244` |
-| `ns.ResolvedBorderMode(id, kind)` | Effective border mode ("blizzWin", "manual", or "off") resolved through per-domain override -> global domain default. | `Engine/Borders.lua:256` |
-| `ns.GetBorderConfig(id, kind)` | Return the read-only border configuration for nil (global window), "hud" (global HUD), or (id, kind). | `Engine/Borders.lua:267` |
-| `ns.EditBorderConfig(id, kind)` | Return a writable border config table inside EUIAdditionalSkinningDB.borders for nil/"hud" or (id, kind). | `Engine/Borders.lua:287` |
-| `ns.ResetSkinBorderConfig(id, kind)` | Clear a border override so the domain/skin inherits its global default again (or resets global defaults). | `Engine/Borders.lua:307` |
-| `ns.SetSkinBorderMode(id, mode, kind)` | - | `Engine/Borders.lua:337` |
-| `ns.InvalidateBorderStyle()` | - | `Engine/Borders.lua:359` |
-| `ns.AfterCombat(fn)` | Run fn once when combat ends. Only Skins/EllesmereUIBags.lua uses it (it has no skin session); skins use the session's C.Defer instead. | `Engine/Borders.lua:461` |
-| `ns.GetConfiguredBorderStyle(id, kind)` | The border style for a skin and domain from the Window/HUD border settings, or nil when off. | `Engine/Borders.lua:478` |
-| `ns.HasConfiguredBorder(id, kind)` | Whether a configured border style is set (ns.ApplyConfiguredBorder can draw one). | `Engine/Borders.lua:484` |
-| `ns.DrawConfiguredBorder(frame, style)` | Render the resolved configured style and record the decorative children as owned. | `Engine/Borders.lua:507` |
-| `ns.ApplyConfiguredBorder(frame, id, kind)` | Apply one edge in place. The host renderer may show its owner, so restore hidden owners. | `Engine/Borders.lua:535` |
-| `ns.SetConfiguredBorderColor(frame, r, g, b, a)` | Tint an existing edge or divider, or restore its configured color when called without a tint. | `Engine/Borders.lua:579` |
-| `ns.RefreshConfiguredBorders(targetId, onlyMode, targetKind)` | Refresh already-owned borders and seams when their host style is edited. onlyMode limits it to borders that resolve to that border source; targetKind isolates window vs hud updates. | `Engine/Borders.lua:652` |
-| `ns.OnBorderStyleChanged(fn)` | - | `Engine/Borders.lua:688` |
-| `ns.ApplyConfiguredDividerV(frame, iconOnRight, id, kind)` | - | `Engine/Borders.lua:694` |
-| `ns.ApplyConfiguredDividerH(frame, atTop, id, kind)` | - | `Engine/Borders.lua:698` |
+| `ns.SetNativeButtonBorderAlpha(button, alpha)` | Change only the host's decorative button edge. The native fill and hover stay visible. | `Engine/Borders.lua:42` |
+| `ns.SetNativeButtonPartsShown(button, show)` | Toggle native EUI button background, hover, and borders. | `Engine/Borders.lua:52` |
+| `ns.NativeWindowBorder(frame)` | The frame holding the native window border drawn for frame, or nil. | `Engine/Borders.lua:65` |
+| `ns.HighestFrameLevel(frame, depth)` | - | `Engine/Borders.lua:85` |
+| `ns.CreateLayerHost(parent, offset, maxLevel)` | Build a non-interactive overlay host parented to `parent` and tracked in ns.OwnFrames. | `Engine/Borders.lua:92` |
+| `ns.PlaceBelowBorder(dividerFrame, borderOwner, minLevel)` | Place `dividerFrame` at matching strata and strictly below `borderOwner`'s rendered border hosts. | `Engine/Borders.lua:104` |
+| `ns.GetOrCreateClipHost(frame)` | Provide a sibling border host when a frame clips its children (`SetClipsChildren`). | `Engine/Borders.lua:139` |
+| `ns.BorderMode()` | Configured global Default Window Border ("blizzWin", "manual", or "off"). | `Engine/Borders.lua:226` |
+| `ns.HudBorderMode()` | Configured global Default HUD Border ("blizzWin", "manual", or "off"), independent from Default Window Border. | `Engine/Borders.lua:233` |
+| `ns.SkinBorderSetting(id, kind)` | Configured per-skin border setting ("default", "blizzWin", "manual", or "off") for a domain ("window" or "hud"). | `Engine/Borders.lua:240` |
+| `ns.ResolvedBorderMode(id, kind)` | Effective border mode ("blizzWin", "manual", or "off") resolved through per-domain override -> global domain default. | `Engine/Borders.lua:252` |
+| `ns.GetBorderConfig(id, kind)` | Return the read-only border configuration for nil (global window), "hud" (global HUD), or (id, kind). | `Engine/Borders.lua:263` |
+| `ns.EditBorderConfig(id, kind)` | Return a writable border config table inside EUIAdditionalSkinningDB.borders for nil/"hud" or (id, kind). | `Engine/Borders.lua:283` |
+| `ns.ResetSkinBorderConfig(id, kind)` | Clear a border override so the domain/skin inherits its global default again (or resets global defaults). | `Engine/Borders.lua:303` |
+| `ns.SetSkinBorderMode(id, mode, kind)` | - | `Engine/Borders.lua:333` |
+| `ns.InvalidateBorderStyle()` | - | `Engine/Borders.lua:355` |
+| `ns.AfterCombat(fn)` | Run fn once when combat ends. Only Skins/EllesmereUIBags.lua uses it (it has no skin session); skins use the session's C.Defer instead. | `Engine/Borders.lua:457` |
+| `ns.GetConfiguredBorderStyle(id, kind)` | The border style for a skin and domain from the Window/HUD border settings, or nil when off. | `Engine/Borders.lua:474` |
+| `ns.HasConfiguredBorder(id, kind)` | Whether a configured border style is set (ns.ApplyConfiguredBorder can draw one). | `Engine/Borders.lua:480` |
+| `ns.DrawConfiguredBorder(frame, style)` | Render the resolved configured style and record the decorative children as owned. | `Engine/Borders.lua:503` |
+| `ns.ApplyConfiguredBorder(frame, id, kind)` | Apply one edge in place. The host renderer may show its owner, so restore hidden owners. | `Engine/Borders.lua:528` |
+| `ns.SetConfiguredBorderColor(frame, r, g, b, a)` | Tint an existing edge or divider, or restore its configured color when called without a tint. | `Engine/Borders.lua:571` |
+| `ns.RefreshConfiguredBorders(targetId, onlyMode, targetKind)` | Refresh already-owned borders and seams when their host style is edited. onlyMode limits it to borders that resolve to that border source; targetKind isolates window vs hud updates. | `Engine/Borders.lua:638` |
+| `ns.OnBorderStyleChanged(fn)` | - | `Engine/Borders.lua:671` |
+| `ns.ApplyConfiguredDividerV(frame, iconOnRight, id, kind)` | - | `Engine/Borders.lua:677` |
+| `ns.ApplyConfiguredDividerH(frame, atTop, id, kind)` | - | `Engine/Borders.lua:681` |
 
 ## Engine/Skin.lua
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.StartSkinSession(id, S, module, define)` | Start one rendering session: a coalesced queue, combat deferral, looks changes and pass timing. Every skin runs on one (ns.Skin for window walks, ns.SkinModule for hook-driven skins). | `Engine/Skin.lua:50` |
-| `ns.Skin(id, spec)` | Register an addon skin using shared root, control, panel, and lifecycle handling. | `Engine/Skin.lua:283` |
-| `ns.SkinModule(id, spec)` | Register a hook-driven skin on the shared session. spec: available(), install(C) once (hooks and listeners), refresh(C) for a full pass (queued by C.refresh; held through combat unless runInCombat, for skins that only touch unprotected frames), events and event as in ns.Skin, style(S, module) to wrap the facade first (C.S and C.H use the wrapped one), and looks(C) to repaint new colours and fonts in place of a full pass. | `Engine/Skin.lua:297` |
-| `ns.SkinRoots(names, options)` | Build a roots list from global frame names paired with optional S.Shell options. | `Engine/Skin.lua:315` |
+| `ns.StartSkinSession(id, S, module, define)` | Start one rendering session: a coalesced queue, combat deferral, looks changes and pass timing. Every skin runs on one (ns.Skin for window walks, ns.SkinModule for hook-driven skins). | `Engine/Skin.lua:49` |
+| `ns.Skin(id, spec)` | Register an addon skin using shared root, control, panel, and lifecycle handling. | `Engine/Skin.lua:292` |
+| `ns.SkinModule(id, spec)` | Register a hook-driven skin on the shared session. spec: available(), install(C) once (hooks and listeners), refresh(C) for a full pass (queued by C.refresh; held through combat unless runInCombat, for skins that only touch unprotected frames), events and event as in ns.Skin, style(S, module) to wrap the facade first (C.S and C.H use the wrapped one), and looks(C) to repaint new colours and fonts in place of a full pass. | `Engine/Skin.lua:304` |
+| `ns.SkinRoots(names, options)` | Build a roots list from global frame names paired with optional S.Shell options. | `Engine/Skin.lua:320` |
 
 ## Engine/FrameWalk.lua
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.CreateSkinHelper(S, module)` | Helper surface H given to every skin: safe calls, hooks, the coalesced queue and the scoped walk; Engine/Art.lua and Engine/Controls.lua add the art and control helpers. | `Engine/FrameWalk.lua:41` |
-| `H.Texture(value)` | Reads H.Allowed late: a skin may replace it (OneForAll handles inherited protection). | `Engine/FrameWalk.lua:50` |
-| `H.Safe(fn, ...)` | Execute fn, reporting each distinct error once through WoW's error handler. | `Engine/FrameWalk.lua:55` |
-| `H.Hook(object, name, callback)` | Post-hook object.name once; executes only while module is enabled. | `Engine/FrameWalk.lua:64` |
-| `H.Script(f, name, callback)` | Post-hook a frame script once (HookScript, never SetScript); enabled-only, errors isolated. | `Engine/FrameWalk.lua:77` |
-| `H.Queue(key, callback)` | Coalesce callbacks under key onto the next frame. | `Engine/FrameWalk.lua:91` |
-| `H.Once(f, key)` | True the first time key is seen for f. | `Engine/FrameWalk.lua:107` |
-| `H.Scan(root, refresh, visit, exclude)` | Walk only the supplied frame subtree; never scans UIParent. | `Engine/FrameWalk.lua:239` |
+| `ns.CreateSkinHelper(S, module)` | Helper surface H given to every skin: safe calls, hooks, the coalesced queue and the scoped walk; Engine/Art.lua and Engine/Controls.lua add the art and control helpers. | `Engine/FrameWalk.lua:40` |
+| `H.Texture(value)` | Reads H.Allowed late: a skin may replace it (OneForAll handles inherited protection). | `Engine/FrameWalk.lua:49` |
+| `H.Safe(fn, ...)` | Execute fn, reporting each distinct error once through WoW's error handler. | `Engine/FrameWalk.lua:54` |
+| `H.Hook(object, name, callback)` | Post-hook object.name once; executes only while module is enabled. | `Engine/FrameWalk.lua:63` |
+| `H.Script(f, name, callback)` | Post-hook a frame script once (HookScript, never SetScript); enabled-only, errors isolated. | `Engine/FrameWalk.lua:76` |
+| `H.Queue(key, callback)` | Coalesce callbacks under key onto the next frame. | `Engine/FrameWalk.lua:90` |
+| `H.Once(f, key)` | True the first time key is seen for f. | `Engine/FrameWalk.lua:106` |
+| `H.Scan(root, refresh, visit, exclude)` | Walk only the supplied frame subtree; never scans UIParent. | `Engine/FrameWalk.lua:238` |
 
 ## Engine/Art.lua
 
@@ -127,21 +131,21 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `H.Toggle(f, expanded)` | - | `Engine/Controls.lua:155` |
 | `H.Resize(f, force)` | - | `Engine/Controls.lua:173` |
 | `ns.CreateSoftSkin(S, module, borderless)` | Wrap S so borderless(f) controls suppress decorative pixel borders while keeping EUI fills and hovers. A thin proxy over S: it keeps only the border edges it repaints, no helper set of its own. | `Engine/Controls.lua:194` |
-| `ns.ButtonStyle(id)` | Effective button style ("window" or "gamemenu") for a skin id, or the global default. | `Engine/Controls.lua:308` |
-| `ns.SkinButtonSetting(id)` | Configured per-skin override ("gamemenu", "window", or "default"). | `Engine/Controls.lua:316` |
-| `ns.SkipButtonBorder(button)` | Suppress our game-menu inset border when an adapter renders its own selection frame. | `Engine/Controls.lua:330` |
-| `ns.StyledFacade(S, id)` | Wrap skin's S facade so S.Shell tracks EUI window border frames and S.Button enforces button style & contrast. | `Engine/Controls.lua:624` |
-| `ns.RefreshButtonStyle(id)` | Re-apply the active button style for skin id (or all styled buttons when id is nil). | `Engine/Controls.lua:660` |
+| `ns.SkinButtonSetting(id)` | Configured per-skin choice ("gamemenu", "window", or "default"). A stored "default" overrides the skin's own catalog default; nothing stored means that catalog default. | `Engine/Controls.lua:302` |
+| `ns.ButtonStyle(id)` | Effective button style ("window" or "gamemenu") for a skin id, or the global default (Game Menu unless EllesmereUI windows is chosen). | `Engine/Controls.lua:311` |
+| `ns.SkipButtonBorder(button)` | Suppress our game-menu inset border when an adapter renders its own selection frame. | `Engine/Controls.lua:326` |
+| `ns.StyledFacade(S, id)` | Wrap skin's S facade so S.Shell tracks EUI window border frames and S.Button enforces button style & contrast. | `Engine/Controls.lua:620` |
+| `ns.RefreshButtonStyle(id)` | Re-apply the active button style for skin id (or all styled buttons when id is nil). | `Engine/Controls.lua:656` |
 
 ## Engine/Menus.lua
 
 | Function | What it does | Where |
 | --- | --- | --- |
 | `ns.StyleTextureDialog(S, module, frame, active)` | - | `Engine/Menus.lua:17` |
-| `ns.RefreshPopupMenusNow()` | - | `Engine/Menus.lua:395` |
-| `ns.RefreshPopupMenus()` | - | `Engine/Menus.lua:408` |
-| `ns.BindPopupOwner(S, module, owner)` | - | `Engine/Menus.lua:415` |
-| `ns.BindPopupList(S, module, owner, list)` | - | `Engine/Menus.lua:428` |
+| `ns.RefreshPopupMenusNow()` | - | `Engine/Menus.lua:391` |
+| `ns.RefreshPopupMenus()` | - | `Engine/Menus.lua:404` |
+| `ns.BindPopupOwner(S, module, owner)` | - | `Engine/Menus.lua:411` |
+| `ns.BindPopupList(S, module, owner, list)` | - | `Engine/Menus.lua:424` |
 
 ## Engine/Dev.lua
 

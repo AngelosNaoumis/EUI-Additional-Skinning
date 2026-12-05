@@ -31,11 +31,12 @@ ToggleDropDownMenu = function() end
 UIDropDownMenu_AddButton = function() end
 
 local ns = {IsEnabled = function() return true end}
--- What Core provides before these files load (no events fire in this workload).
-ns.OnEvent = function() end
-ns.OwnFrames = {}
-for _, f in ipairs({'/Engine/EUI.lua', '/Engine/Palette.lua'}) do if io.open(root .. f) then assert(loadfile(root .. f))('EUIAdditionalSkinning', ns) end end
-assert(loadfile(root .. '/Engine/Menus.lua'))('EUIAdditionalSkinning', ns)
+local Path = dofile('benchmarks/core.lua')(ns, root) -- Core's helpers and file lookup
+for _, file in ipairs({'EUI', 'Palette', 'Accent'}) do
+    local path = Path(file)
+    if path then assert(loadfile(path))('EUIAdditionalSkinning', ns) end
+end
+assert(loadfile(Path('Menus')))('EUIAdditionalSkinning', ns)
 local function Workload()
     reads = 0
     local started = os.clock()

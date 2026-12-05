@@ -1,6 +1,8 @@
 -- GearQuest Forever window (BeautifulSkins port): the side-tab rail sits 3px further right than GearQuest puts it and one strata under the window, after every GearQuest layout and when GearQuest drops the window to MEDIUM; the window gets EllesmereUI's window border instead of the 1px black edge, kept out of the walk; buttons are a flat fill with 1px black lines on their own edges (the Game Menu style uses the facade), and a button style change offers a reload; GearQuest's building/refreshing methods queue one pass (tooltip and scroll methods do not) and still run; a watch timer runs only while the window is shown; the chrome loses its metal frame, portrait and backgrounds and gets a flat panel; the title keeps its size in the EUI font; the X, template buttons, checkboxes, edit boxes and scroll bars go through the facade; parchment and fills become our greys and stay so; dark and gold text become light and accent and stay so; backdrops become flat with mapped colours; the portrait setting keeps the portrait; popups are walked when shown; nothing runs while the skin is off.
 local T = dofile('tests/support.lua')
 local ns = T.Load('Skins/GearQuestForever.lua')
+-- These checks start on the EllesmereUI windows button style (the default is Game Menu); Game Menu is checked below.
+EUIAdditionalSkinningDB = {buttonStyle = 'window'}
 
 local calls = {}
 local function Method(name) return function() calls[name] = (calls[name] or 0) + 1 end end

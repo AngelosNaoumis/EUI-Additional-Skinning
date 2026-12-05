@@ -85,30 +85,22 @@ local THICKNESS_ORDER = {"none", "thin", "normal", "heavy", "strong"}
 
 -- The style's own shifts for the config's size, shown while no override is set.
 local function ShiftDefaults(cfg)
-    local E = ns.EUI.Host()
-    if not (E and E.GetBorderDefaults) then return 0, 0 end
-    local ok, _, _, sx, sy = pcall(E.GetBorderDefaults, "blizzardSkin", cfg.texture or "solid", cfg.thickness or "thin")
-    if not ok then return 0, 0 end
+    local _, _, sx, sy = ns.EUI.Call("GetBorderDefaults", "blizzardSkin", cfg.texture or "solid", cfg.thickness or "thin")
     return sx or 0, sy or 0
 end
 
 -- A style pick resets what EllesmereUI's action bar page resets (offsets, shifts, exact size)
 -- and takes the style's default size, colour and Show Behind.
 local function PickBorderStyle(cfg, texture)
-    local E = ns.EUI.Host()
     cfg.texture = texture
     cfg.offX, cfg.offY, cfg.shiftX, cfg.shiftY, cfg.px = nil, nil, nil, nil, false
-    if E and E.GetBorderDefaultSize then
-        local ok, size = pcall(E.GetBorderDefaultSize, "blizzardSkin", texture)
-        if ok and type(size) == "number" then size = ns.BORDER_LABEL_OF_STEP[size] end
-        if ok and ns.BORDER_STEP_OF[size] then cfg.thickness = size end
-    end
-    if E and E.GetBorderStyleSelectDefaults then
-        local ok, color, behind = pcall(E.GetBorderStyleSelectDefaults, texture)
-        if ok and type(color) == "table" then
-            cfg.r, cfg.g, cfg.b, cfg.a, cfg.classColor = color.r or 0, color.g or 0, color.b or 0, 1, false
-            cfg.behind = behind == true
-        end
+    local size = ns.EUI.Call("GetBorderDefaultSize", "blizzardSkin", texture)
+    if type(size) == "number" then size = ns.BORDER_LABEL_OF_STEP[size] end
+    if ns.BORDER_STEP_OF[size] then cfg.thickness = size end
+    local color, behind = ns.EUI.Call("GetBorderStyleSelectDefaults", texture)
+    if type(color) == "table" then
+        cfg.r, cfg.g, cfg.b, cfg.a, cfg.classColor = color.r or 0, color.g or 0, color.b or 0, 1, false
+        cfg.behind = behind == true
     end
 end
 
@@ -119,7 +111,7 @@ end
 -- thickness, shiftX, shiftY, color, classColor, behind), thicknessFallback adds a
 -- Thickness dropdown when EllesmereUI's size slider is missing.
 function ns.ManualBorderRows(spec)
-    local E = ns.EUI.Host()
+    local Call = ns.EUI.Call
     local Cfg, Edit, Changed = spec.get, spec.edit or spec.get, spec.changed
     local text, tooltip = spec.text or {}, spec.tooltip or {}
     local rows = {}
@@ -132,30 +124,31 @@ function ns.ManualBorderRows(spec)
     local function Step() return ns.BORDER_STEP_OF[Cfg().thickness or "thin"] or 1 end
     local function Texture() return Cfg().texture or "solid" end
 
-    local values, order
-    if E and E.GetBorderTextureDropdown then values, order = E.GetBorderTextureDropdown() end
+    local values, order = Call("GetBorderTextureDropdown")
     Add("style", {type = "dropdown", text = "Border Style", values = values or {solid = "Solid"},
         order = order or {"solid"}, getValue = Texture,
         setValue = function(texture)
             PickBorderStyle(Edit(), texture)
             ;(spec.picked or Changed)()
         end})
-    if E and E.BorderPxSliderCfg then
-        Add("size", E.BorderPxSliderCfg({text = "Border Size", getStep = Step,
-            setStep = function(step) Edit().thickness = ns.BORDER_LABEL_OF_STEP[step] or "thin" end,
-            getTex = Texture, getPx = function() return Cfg().px end,
-            setPx = function(v) Edit().px = v end, apply = Changed}))
+    -- EllesmereUI's size slider and offset rows (EllesmereUIOptions; EUI.INTERNALS).
+    local size = Call("BorderPxSliderCfg", {text = "Border Size", getStep = Step,
+        setStep = function(step) Edit().thickness = ns.BORDER_LABEL_OF_STEP[step] or "thin" end,
+        getTex = Texture, getPx = function() return Cfg().px end,
+        setPx = function(v) Edit().px = v end, apply = Changed})
+    if size then
+        Add("size", size)
     elseif spec.thicknessFallback then
         Add("thickness", {type = "dropdown", text = "Thickness", values = THICKNESS_NAMES, order = THICKNESS_ORDER,
             getValue = function() return Cfg().thickness or "thin" end,
             setValue = function(value) Edit().thickness = value; Changed() end})
     end
-    if E and E.BorderOffsetRowCfgs then
-        local width, height = E.BorderOffsetRowCfgs({addonKey = "blizzardSkin", getTex = Texture, getStep = Step,
-            getSizeKey = function() return Cfg().thickness or "thin" end, getPx = function() return Cfg().px end,
-            getX = function() return Cfg().offX end, setX = function(v) Edit().offX = v end,
-            getY = function() return Cfg().offY end, setY = function(v) Edit().offY = v end,
-            apply = Changed})
+    local width, height = Call("BorderOffsetRowCfgs", {addonKey = "blizzardSkin", getTex = Texture, getStep = Step,
+        getSizeKey = function() return Cfg().thickness or "thin" end, getPx = function() return Cfg().px end,
+        getX = function() return Cfg().offX end, setX = function(v) Edit().offX = v end,
+        getY = function() return Cfg().offY end, setY = function(v) Edit().offY = v end,
+        apply = Changed})
+    if width and height then
         Add("width", width, true)
         Add("height", height, true)
     end

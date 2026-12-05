@@ -96,6 +96,13 @@ function Texture:GetPoint(i) return table.unpack((self.points or {})[i or 1] or 
 function Texture:Show() self.shown = true end
 function Texture:Hide() self.shown = false end
 function Texture:SetTexCoord(...) self.crop = {...} end
+-- The corners as WoW returns them (UL, LL, UR, LR), from a 4- or 8-value SetTexCoord.
+function Texture:GetTexCoord()
+    local c = self.crop
+    if not c then return 0, 0, 0, 1, 1, 0, 1, 1 end
+    if #c == 4 then return c[1], c[3], c[1], c[4], c[2], c[3], c[2], c[4] end
+    return table.unpack(c)
+end
 function Texture:SetRotation(angle) self.rotation = angle end
 function Texture:GetNumMaskTextures() return #(self.masks or {}) end
 function Texture:GetMaskTexture(i) return (self.masks or {})[i] end
@@ -118,6 +125,7 @@ function Texture:SetAllPoints(rel) self.all = rel or true end
 -- FontString extras.
 function Texture:GetText() return self.text end
 function Texture:SetText(text) self.text = text end
+function Texture:SetFormattedText(format, ...) self.text = string.format(format, ...) end
 function Texture:GetFont() return self.font, self.size or 12, self.flags end
 function Texture:SetFont(font, size, flags) self.font, self.size, self.flags = font, size, flags; self.fontWrites = (self.fontWrites or 0) + 1 end
 function Texture:SetFontObject(font) self.font = font end
@@ -205,6 +213,10 @@ function Frame:CreateTexture(_, layer) return T.Texture(self, layer) end
 function Frame:CreateFontString(_, layer) return T.FontString(self) end
 function Frame:GetFontString() return self.label end
 function Frame:GetNormalTexture() return self.normal end
+function Frame:GetPushedTexture() return self.pushed end
+function Frame:GetDisabledTexture() return self.disabledTexture end
+function Frame:SetNormalTexture(path) self.normal = self.normal or T.Texture(self, 'ARTWORK'); self.normal.path = path end
+function Frame:SetPushedTexture(path) self.pushed = self.pushed or T.Texture(self, 'ARTWORK'); self.pushed.path = path end
 function Frame:GetHighlightTexture() return self.highlight end
 function Frame:GetCheckedTexture() return self.checkedTexture end
 function Frame:SetNormalFontObject(v) self.normalFont = v end
@@ -226,6 +238,7 @@ function Frame:GetLeft() return self.left end
 function Frame:GetRight() return self.right end
 function Frame:GetTop() return self.top end
 function Frame:GetBottom() return self.bottom end
+function Frame:GetCenter() return self.centerX, self.centerY end
 function Frame:GetFrameLevel() return self.level or 1 end
 function Frame:GetFrameStrata() return self.strata or 'MEDIUM' end
 function Frame:GetRect() if self.rect then return table.unpack(self.rect) end end
@@ -283,19 +296,36 @@ function Frame:GetValue() return self.val or 0 end
 function Frame:SetValue(v) self.val = v end
 function Frame:CreateMaskTexture() return T.Texture(self, 'ARTWORK', 'MaskTexture') end
 function Frame:CreateAnimationGroup()
-    local ag = {playing = false}
+    local ag = {playing = false, scripts = {}}
     function ag:SetLooping(v) self.looping = v end
+    function ag:SetToFinalAlpha(v) self.finalAlpha = v end
+    function ag:SetScript(key, fn) self.scripts[key] = fn end
     function ag:Play() self.playing = true end
     function ag:Stop() self.playing = false end
+    function ag:IsPlaying() return self.playing end
+    -- Specs end a playing group with ag:Finish(), as the client does when it runs out.
+    function ag:Finish() self.playing = false; if self.scripts.OnFinished then self.scripts.OnFinished(self) end end
     function ag:CreateAnimation()
         local a = {}
         function a:SetFromAlpha() end
         function a:SetToAlpha() end
-        function a:SetDuration() end
+        function a:SetDuration(v) self.duration = v end
+        function a:SetStartDelay(v) self.delay = v end
+        ag.animation = a
         return a
     end
     return ag
 end
+-- Status bars.
+function Frame:SetStatusBarTexture(path) self:GetStatusBarTexture().path = path end
+function Frame:GetStatusBarTexture()
+    self.barFill = self.barFill or T.Texture(self, 'ARTWORK')
+    return self.barFill
+end
+function Frame:SetStatusBarColor(...) self.barColor = {...} end
+function Frame:SetMinMaxValues(low, high) self.minVal, self.maxVal = low, high end
+function Frame:SetReverseFill(v) self.reverseFill = v end
+function Frame:UnregisterAllEvents() self.registered = {} end
 -- Movable frames.
 function Frame:SetClampedToScreen(v) self.clamped = v end
 function Frame:SetMovable(v) self.movable = v end

@@ -1,6 +1,8 @@
 -- Existing BGE combat update hot path: colour/visibility changes and row recycling must allocate no
 -- new decoration or queue work. This is a mock-host measurement, not WoW CPU/FPS profiling.
 local T = dofile('tests/support.lua')
+-- Measure the copy BENCH_ROOT names (scripts/benchmark.py sets it; this repository's addon otherwise).
+if BENCH_ROOT then T.DIR = BENCH_ROOT .. '/'; T.TOC = T.DIR .. 'EUIAdditionalSkinning.toc' end
 hooksecurefunc = function(object, key, callback)
     local original = object[key]
     object[key] = function(...)

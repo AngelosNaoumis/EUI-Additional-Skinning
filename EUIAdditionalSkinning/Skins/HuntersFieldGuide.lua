@@ -19,8 +19,7 @@ local function Layout(C)
         local action = welcome[key]
         if H.Allowed(action) then
             ns.GuideActionButton(C, action, "HuntersFieldGuide")
-            local visible = action:IsVisible()
-            if not (issecretvalue and issecretvalue(visible)) and visible then
+            if ns.IsVisible(action) then
                 local bottom = action:GetBottom()
                 if PlainNumber(bottom) then lowest = math.min(lowest or bottom, bottom) end
             end
@@ -28,8 +27,7 @@ local function Layout(C)
     end
 
     local oldShift = welcomeShift[welcome] or 0
-    local visible = welcome:IsVisible()
-    if not (lowest or (oldShift > 0 and not (issecretvalue and issecretvalue(visible)) and visible)) then return end
+    if not (lowest or (oldShift > 0 and ns.IsVisible(welcome))) then return end
     local bottom, top, welcomeTop = journal:GetBottom(), journal:GetTop(), welcome:GetTop()
     if not (PlainNumber(bottom) and PlainNumber(top) and PlainNumber(welcomeTop)) then return end
     local shift = 0
@@ -40,8 +38,8 @@ local function Layout(C)
     end
     if math.abs(shift - oldShift) < 0.5 or welcome:GetNumPoints() ~= 1 then return end
     local point, parent, anchor, x, y = welcome:GetPoint(1)
-    if issecretvalue and (issecretvalue(point) or issecretvalue(parent) or issecretvalue(anchor)
-        or issecretvalue(x) or issecretvalue(y)) then return end
+    if ns.IsSecret(point) or ns.IsSecret(parent) or ns.IsSecret(anchor)
+        or ns.IsSecret(x) or ns.IsSecret(y) then return end
     if point ~= "TOPLEFT" or (parent and parent ~= journal) or (anchor and anchor ~= point)
         or not PlainNumber(y) then return end
     welcome:ClearAllPoints()

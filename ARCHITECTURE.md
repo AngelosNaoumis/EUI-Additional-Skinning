@@ -16,10 +16,12 @@ FontObjects `Engine/Menus.lua` creates on first use. Nothing else.
 | Borders & Menus | `Engine/Borders.lua`, `Engine/Menus.lua` | Unified border inheritance (`db.borders` + per-skin overrides) and popup/dropdown menu skinning |
 | Skins & Guides | `Skins/*.lua`, `Engine/FieldGuides.lua` | Source-verified frame mapping, target-specific layout and lifecycle hooks |
 | Integrations | `Integrations/Attune/*`, `Integrations/GearQuest/*`, `Integrations/NaowhForever/*.lua` | Attune, GearQuest Forever kits & Naowh Forever theme/border bridges |
+| Damage meter card | `Integrations/DamageMeter/*.lua` | `ns.Meter`: a card of our own with your side of the fight, its threat rows, Unlock Mode, and EllesmereUI's damage meters hidden through their own toggle ([docs/DamageMeter.md](docs/DamageMeter.md)) |
 | Options and tools | `Core/Options.lua`, `Engine/Dev.lua` | The EUI options section; `/eas dump`, `/eas probe`, `/eas perf` (only in Debug Mode, `db.debug`) |
 
 Load order is the TOC's: catalog, the EllesmereUI gateway and palette, core, helpers, shapes, menus, dev tools, the Naowh
-integration, options, then the skins. A skin file only *defines* its factory.
+integration, options, then the skins, then the damage meter card. A skin file only *defines* its factory;
+the card builds only when it is switched on.
 
 ## Lifecycle of a skin
 
@@ -53,7 +55,7 @@ session               -> hooks + events; every later change arrives through them
 | Shape | Used by | What it gives |
 | --- | --- | --- |
 | `ns.Skin(id, spec)` | Auctionator, BugSack, What's Training?, Field Guides, new skins | Roots by mode, `before`/`visit`/`after` passes, optional `autoControls`/`softBorders`/`immediateShow`/`panels`/`hooks`, `C.Panel`, `C.MenuOwner`, coalesced pass per frame, combat deferral, `ace`, timing for `/eas perf` |
-| `ns.SkinModule(id, spec)` | Attune, Deadly Boss Mods, Whisper Messenger, BattlegroundEnemiesFixed, GearQuest Forever, Forever Dungeon Journal, OneForAll | Hook-driven skins that own their own frame trees: `install(C)` once, `refresh(C)` as the coalesced pass, optional `events`, `runInCombat`, `looks(C)`, `style(S, module)` (wrap the facade first) |
+| `ns.SkinModule(id, spec)` | Attune, Deadly Boss Mods, Whisper Messenger, BattlegroundEnemiesFixed, GearQuest Forever, Forever Dungeon Journal, OneForAll, Zygor Guides Viewer | Hook-driven skins that own their own frame trees: `install(C)` once, `refresh(C)` as the coalesced pass, optional `events`, `runInCombat`, `looks(C)`, `style(S, module)` (wrap the facade first) |
 
 Both entry points use `ns.StartSkinSession` (on `ns.RegisterModule`), so every skin gets the same
 queue, combat hold, `C.Defer`, looks handling and `/eas perf` timing. `ns.Skin` keeps its root and
@@ -121,6 +123,7 @@ skin is off or in combat. `oneforall_spec.lua` reproduces the nil quality and ch
 
 `EUIAdditionalSkinningDB`: `disabled`, `skins[id]`, `borders` (global Window `mode` = `"blizzWin"`/`"manual"`/`"off"`, independent global HUD `hudMode`/`hud`, per-skin Window overrides `skins[id]`, and per-skin HUD overrides `hudSkins[id]`),
 `naowh` (the Naowh appearance/component keys, validated by `Integrations/NaowhForever/Config.lua`), `euiBags`,
+`meter` (the damage meter card: `on`, its options, `pos` and `record`; only values that differ from the defaults),
 `debug` (Debug Mode), `buttonStyle` (`"gamemenu"`; unset = EllesmereUI windows), `buttonStyles[id]`
 (per skin; unset = the default), `skinSettings[id]` (declarative values) and `dumps` (dev tools).
 There are no migrations: a saved value is read as it is, a missing one gets its default, and keys
@@ -139,12 +142,15 @@ popup alongside the unified **Window Border** and **HUD Border** sections.
 ## Button style
 
 Core wraps the facade EllesmereUI hands each skin (`ns.StyledFacade`, `Engine/Controls.lua`): after
-`S.Button` styles a button, the Game Menu style (opt-in; the default is the window style) adds an inset 2px inside it with the
+`S.Button` styles a button, the Game Menu style (the default; EllesmereUI windows is the other) adds an inset 2px inside it with the
 Popup Menu button colour (EllesmereUI's `popupMenuButtonBackgroundColor` setting) and EllesmereUI's
 configured `popupMenuButton` border, and hides the window fill, border and the window engine's
 dark button edge frame (`btnBorder`, hidden, its alpha untouched); the window style shows them
-again. Field Guide buttons hide their own 1px black lines in the Game Menu style too. The style is the skin's own (`buttonStyles[id]`, the facade knows its skin) or the
-default (`buttonStyle`). Per button the applied style is remembered, so passes repeat nothing; a
+again. Field Guide buttons hide their own 1px black lines in the Game Menu style too. The style is the skin's own (`buttonStyles[id]`, the facade knows its skin), else the skin's
+catalog default (`buttonStyle = "window"` for OneForAll and Naowh Forever), else the main page's
+default (`buttonStyle`: unset is Game Menu, `"window"` is EllesmereUI windows). A stored
+`"default"` makes a skin with a catalog default follow the main page. Naowh Forever's buttons get
+the style through the same facade (its `ns.Button` wrapper calls `S.Button`). Per button the applied style is remembered, so passes repeat nothing; a
 changed setting repaints only the owning skin's styled buttons. The inset is in `ns.OwnFrames`.
 
 Buttons keep their own fonts and sizes: the facade changes no label font, size or wrapping.
@@ -191,6 +197,8 @@ shown or one of ours needs restoring.
   walk and hook primitives go in `Engine/FrameWalk.lua`. Document it by its comment (`api_index.py`).
 - Per-skin options: `ns.RegisterSkinSettings(id, sections, options)`; prefer the three-dot popup to
   a separate page.
+- A feature of our own (not a skin): its own folder under `Integrations/`, its own switch in `db`, a row
+  (and cog) in its own section of `Core/Options.lua`, no frames or events while off. The damage meter card is the example.
 - A slash subcommand: `ns.SlashCommands[name] = function(argument, Print)`.
 - A non-frame integration: its own folder under `Integrations/`, a catalog entry with
   `integration = true`, `entry.onSkin` / `entry.active`, gated like `NS.Live()`.

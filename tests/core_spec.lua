@@ -145,5 +145,18 @@ panelFacade.GetPanelColor = function() return 0.1, secret, 0.3, 1 end
 assert(ns.PanelColor(panelFacade, 1, 1, 1) == 1, 'a secret panel colour was used')
 panelFacade.GetPanelColor = function() return 0.1, 0.2, 0.3, secret end
 assert(select(4, ns.PanelColor(panelFacade)) == nil, 'a secret panel alpha was returned')
+-- The shared secret checks and clamp (Engine, Naowh Forever and the meter card use them).
+assert(ns.IsSecret(secret) and not ns.IsPlain(secret) and ns.IsPlain('text') and ns.IsPlain(nil)
+    and not ns.PlainNumber(secret) and ns.PlainNumber(2), 'secret checks wrong')
+-- Shown and visible reads: plain true only; no frame, no method, a failing call or a secret answer is false.
+local function Reader(answer) return {IsShown = function() return answer end, IsVisible = function() return answer end} end
+assert(ns.IsShown(Reader(true)) == true and ns.IsVisible(Reader(1)) == true, 'a shown frame read as hidden')
+assert(ns.IsShown(Reader(false)) == false and ns.IsVisible(Reader(nil)) == false and ns.IsShown(nil) == false
+    and ns.IsVisible({}) == false, 'a hidden or missing frame read as shown')
+assert(ns.IsShown(Reader(secret)) == false and ns.IsVisible(Reader(secret)) == false, 'a secret answer read as shown')
+local failing = {IsShown = function() error('restricted') end, IsVisible = function() error('restricted') end}
+assert(ns.IsShown(failing) == false and ns.IsVisible(failing) == false, 'a failing read leaked or read as shown')
 issecretvalue = nil
+assert(ns.IsPlain(secret) and not ns.IsSecret(secret), 'a client without secret values treated a value as secret')
+assert(ns.Clamp(5, 0, 4) == 4 and ns.Clamp(-1, 0, 4) == 0 and ns.Clamp(2, 0, 4) == 2, 'Clamp wrong')
 print('PASS: TOC order and versions, lazy activation, EUI toggles for enabled targets, GUID enable state, single install, per-skin switch, slash commands, no old-addon guard or import, combat-end pass only after a deferral')

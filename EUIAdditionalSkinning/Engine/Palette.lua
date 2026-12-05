@@ -42,6 +42,20 @@ P.GREYS = {
     menuUnchecked = {0.3, 0.3, 0.3}, -- an unchecked menu entry's marker
 }
 
+-- Fixed colours that carry a meaning on the damage meter card (EllesmereUI has none of its own).
+P.TONES = {
+    good = {0.3, 0.9, 0.4},  -- your health, the damage you do
+    bad = {1, 0.3, 0.3},     -- enemies, the damage you take
+    gold = {1, 0.85, 0.3},   -- your best fight
+    pet = {1, 0.7, 0.2},     -- your pet's share
+}
+
+-- A meaning colour from P.TONES: r, g, b. No table is created.
+function P.Tone(name)
+    local c = P.TONES[name]
+    return c[1], c[2], c[3]
+end
+
 -- A fixed grey from P.GREYS: r, g, b. No table is created.
 function P.Grey(name)
     local c = P.GREYS[name]

@@ -3,16 +3,10 @@ local ADDON, A = ...
 -- small colour helpers. Runtime.lua is the styling engine; Auras.lua the aura-icon borders;
 -- Options.lua its page in EUI's options. Settings live in EUIAdditionalSkinningDB.naowh and
 -- apply after a /reload.
-local NS = {Modules = {}}
+local NS = {}
 A.Naowh = NS
 NS.NAOWH = "NaowhForever"
 NS.NAOWH_COMBAT = "NaowhForever_Combat"
-
-function NS:RegisterModule(name, module)
-    assert(type(name) == "string" and type(module) == "table", "invalid module registration")
-    assert(not self.Modules[name], "duplicate module: " .. name)
-    self.Modules[name] = module
-end
 
 function NS:Print(text)
     A.Print("Naowh Forever: " .. tostring(text))
@@ -59,11 +53,6 @@ NS.Config = Config
 
 Config.EDGE_MAX = 4
 Config.PERCENT = 100
-Config.FEATURE_KEYS = {
-    "useFont", "useColors", "useShell", "itemPlates", "windowBorders",
-    "genericBorders", "itemBorders", "hudBorders", "auraBorders", "focusCastBorder",
-    "gcdBorders", "topBarBorders",
-}
 
 Config.DEFAULTS = {
     useFont = true,
@@ -82,9 +71,7 @@ Config.DEFAULTS = {
     buttonBorderAlpha = 30,
 }
 
-local function Clamp(value, minimum, maximum)
-    return math.max(minimum, math.min(maximum, value))
-end
+local Clamp = A.Clamp
 
 -- The validated settings table: missing or wrongly typed values get their default, numbers clamp.
 function Config:Load()
@@ -105,10 +92,6 @@ end
 function Config:Get()
     return self.db or self:Load()
 end
-
--- Border size steps (Engine/Borders.lua).
-Config.LABEL_OF_STEP = A.BORDER_LABEL_OF_STEP
-Config.STEP_OF = A.BORDER_STEP_OF
 
 function Config:Reset()
     local db = self:Get()

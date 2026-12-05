@@ -124,7 +124,7 @@ function ns.DefineFieldGuide(id, target)
                     if frame.text and parent and parent.header == frame and H.Once(frame, "plate") then
                         for _, region in ipairs(H.Regions(frame)) do
                             local atlas = region.GetAtlas and region:GetAtlas()
-                            if not (issecretvalue and issecretvalue(atlas)) and atlas == SPELLBOOK_PLATE then
+                            if ns.IsPlain(atlas) and atlas == SPELLBOOK_PLATE then
                                 H.Fade(region)
                             end
                         end

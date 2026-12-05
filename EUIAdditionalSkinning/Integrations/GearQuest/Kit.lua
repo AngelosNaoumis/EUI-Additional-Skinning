@@ -63,9 +63,7 @@ end
 
 local Luminance = Palette.Luminance
 
-local function IsSecret(value)
-    return issecretvalue ~= nil and issecretvalue(value) and true or false
-end
+local IsSecret = ns.IsSecret
 
 local function Weak() return setmetatable({}, {__mode = "k"}) end
 

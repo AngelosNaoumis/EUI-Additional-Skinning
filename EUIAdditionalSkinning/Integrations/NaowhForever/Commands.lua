@@ -61,7 +61,7 @@ local function ApplyEdgeDomain(domain, mode, size)
     local cfg = A.EditBorderConfig and A.EditBorderConfig("NaowhForever", domain)
     if cfg then
         cfg.texture = "solid"
-        cfg.thickness = Config.LABEL_OF_STEP[size] or "thin"
+        cfg.thickness = A.BORDER_LABEL_OF_STEP[size] or "thin"
         cfg.px = false
         cfg.offX, cfg.offY, cfg.shiftX, cfg.shiftY = nil, nil, nil, nil
     end
@@ -93,7 +93,7 @@ local function Edge(argument)
         return
     end
     size = math.floor(size + 0.5)
-    local thickness = Config.LABEL_OF_STEP[size] or "thin"
+    local thickness = A.BORDER_LABEL_OF_STEP[size] or "thin"
     for _, d in ipairs(domains) do ApplyEdgeDomain(d, "manual", size) end
     RefreshNaowhBorders(domain)
     Print(size == 0 and (label .. " set to none.") or ("%s set to solid (%s)."):format(label, thickness))

@@ -206,7 +206,7 @@ local function ModernFont(r, text, S)
     if not text or not text.GetFont or not text.GetFontObject or not text.SetFontObject or not CreateFont then return end
     local _, size = text:GetFont()
     local path, flags = S.GetFont(); size, flags = size or 12, flags or ""
-    if issecretvalue and issecretvalue(size) then return end
+    if ns.IsSecret(size) then return end
     local key = path .. "\031" .. tostring(size) .. "\031" .. flags
     local font = menuFonts[key]
     if not font then
@@ -355,11 +355,7 @@ end
 local LEGACY_MENU_PREFIXES = {"DropDownList", "L_DropDownList", "L_DropDownListQuestie"}
 local CHAIN_DEPTH = 8
 
-local function Shown(menu)
-    if not (menu and menu.IsShown) then return false end
-    local ok, visible = pcall(menu.IsShown, menu)
-    return ok and not (issecretvalue and issecretvalue(visible)) and visible
-end
+local Shown = ns.IsShown
 
 local function Launcher(list)
     local owner
@@ -367,9 +363,9 @@ local function Launcher(list)
         local ok, region = pcall(list.GetOwnerRegion, list)
         if ok then owner = region end
     end
-    if issecretvalue and issecretvalue(owner) then return end
+    if ns.IsSecret(owner) then return end
     owner = owner or list.dropdown
-    if not (issecretvalue and issecretvalue(owner)) then return owner end
+    if ns.IsPlain(owner) then return owner end
 end
 
 local function RenderMenus()
@@ -381,7 +377,7 @@ local function RenderMenus()
     for _, prefix in ipairs(LEGACY_MENU_PREFIXES) do
         local root = _G[prefix .. "1"]
         local owner = root and root.dropdown
-        local binding = not (issecretvalue and issecretvalue(owner)) and owner and Shown(root) and owners[owner]
+        local binding = ns.IsPlain(owner) and owner and Shown(root) and owners[owner]
         local enabled = Enabled(binding)
         for level = 1, CHAIN_DEPTH do
             local menu = _G[prefix .. level]
@@ -440,7 +436,7 @@ local function Needed()
     for _, prefix in ipairs(LEGACY_MENU_PREFIXES) do
         local root = _G[prefix .. "1"]
         local owner = root and root.dropdown
-        if not (issecretvalue and issecretvalue(owner)) and owner and owners[owner] and Shown(root) then return true end
+        if ns.IsPlain(owner) and owner and owners[owner] and Shown(root) then return true end
     end
     for _, record in pairs(records) do
         if record.active then return true end

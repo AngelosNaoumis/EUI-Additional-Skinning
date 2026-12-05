@@ -1,4 +1,4 @@
--- Forever Dungeon Journal: waits for its namespace, installs once, post-hooks its exports (originals still run), the legacy quest worker repaints on hide instead of every frame, and no worker hook when the renderers are exported.
+-- Forever Dungeon Journal: waits for its namespace, installs once, post-hooks its exports (originals still run), the quest worker repaints on hide instead of every frame, and only the journal methods 3.0.0 has are hooked.
 local T = dofile('tests/support.lua')
 local ns = T.Load('Skins/ForeverDungeonJournal.lua')
 
@@ -9,7 +9,7 @@ T.Fire('ADDON_LOADED', 'ForeverDungeonJournal')
 T.registered[T.PREFIX .. entry.label](T.S); T.Flush()
 assert(#ns.modules == 1 and not ns.modules[1].attempted, 'installed before its namespace existed')
 
--- An older journal: no exported quest renderers, a one-shot worker frame instead.
+-- The journal renders quests privately through a one-shot worker frame.
 local toggles = 0
 local worker = T.Frame('Frame')
 ForeverDungeonJournal_NS = {ToggleJournal = function() toggles = toggles + 1 end, questRefreshWorker = worker}
@@ -23,7 +23,7 @@ T.Flush()
 worker:Hide()
 assert(#T.timers > 0, 'worker hide queued no refresh'); T.Flush()
 
--- A current journal exports its renderers: no worker hook at all.
+-- A second session: the run tracker, header icons and looks.
 local T2 = dofile('tests/support.lua')
 local ns2 = T2.Load('Skins/ForeverDungeonJournal.lua')
 local worker2 = T2.Frame('Frame')
@@ -52,7 +52,6 @@ local function BuildTracker()
     return t
 end
 ForeverDungeonJournal_NS = {ToggleJournal = function() end, questRefreshWorker = worker2, THEMES = {current = {}},
-    RefreshQuestList = function() end, RefreshQuestDetail = function() end,
     UpdateRunTracker = function() updates = updates + 1; tracker = tracker or BuildTracker(); tracker:Show() end,
     TrackerLootToggle = function() end}
 local journal = T2.Frame('Frame', nil, 'ForeverDungeonJournalFrame')
@@ -101,8 +100,8 @@ assert(after == regions, 'repeat tracker passes created regions')
 local fill
 for _, region in ipairs(tracker.regions) do if region.height == 2 and region ~= tracker.line then fill = region end end
 assert(fill and fill:IsShown() and fill.width and fill.width > 0, 'boss progress not shown on the divider')
-assert(T2.Module('ForeverDungeonJournal').active and not worker2.scripts.OnHide and not worker2.scripts.OnUpdate,
-    'worker hooked although the renderers are exported')
+assert(T2.Module('ForeverDungeonJournal').active and worker2.scripts.OnHide and not worker2.scripts.OnUpdate,
+    'worker not hooked on hide, or hooked per frame')
 T2.S.GetPanelColor = function() return 0.12, 0.09, 0.07, 0.85 end
 for _, callback in ipairs(T2.looks) do callback() end
 local content = ForeverDungeonJournal_NS.THEMES.current.content
@@ -121,4 +120,4 @@ T2.combat = false
 T2.Fire('PLAYER_REGEN_ENABLED'); T2.Flush()
 assert(late.skin and late.skin.EditBox, 'journal pass did not resume after combat')
 
-print('PASS: Forever Dungeon Journal namespace wait, single install, post-hooked exports, worker repaint on hide only for legacy journals, header icons without the square edge, run tracker look, pass held through combat')
+print('PASS: Forever Dungeon Journal namespace wait, single install, post-hooked exports, worker repaint on hide, header icons without the square edge, run tracker look, pass held through combat')

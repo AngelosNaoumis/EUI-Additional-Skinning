@@ -190,8 +190,8 @@ for _, module in ipairs(optionState.pages) do
     assert(module.key ~= 'NaowhForever', 'obsolete standalone Naowh page is still registered')
 end
 local config = A.Naowh.Config
-for _, key in ipairs(config.FEATURE_KEYS) do
-    local found
+for key, default in pairs(config.DEFAULTS) do
+    local found = type(default) ~= 'boolean' -- the on/off components; numbers are sliders
     for _, row in pairs(texts) do
         if row.get and row.type == 'toggle' then
             local before = config:Get()[key]
@@ -319,7 +319,16 @@ local function Render(db)
     -- EllesmereUIBlizzardSkin's WSkin: RefreshBorders runs after a window border setting changes.
     local windowEngine = {RefreshBorders = function() end, RegisterWindowBorder = function() end, FFD = {}}
     E._ModuleNS = {EllesmereUIBlizzardSkin = {WSkin = windowEngine}}
-    E.HideBorderStyle = function(target) styled[target] = nil end
+    local hidden, tinted = {}, {}
+    E.HideBorderStyle = function(target) styled[target] = nil; hidden[target] = true end
+    E.SetBorderStyleColor = function(target, r, g, b, a) tinted[#tinted + 1] = {r = r, a = a} end
+    -- The focus cast bar, its icon on the right: one hull with the style's divider between them.
+    local castBar = T.Frame('Frame'); castBar.left, castBar.right = 0, 100
+    castBar.icon = T.Frame('Frame', castBar); castBar.icon.shown = true; castBar.icon.centerX = 110
+    NaowhForeverFocusCastBar = castBar
+    local divided = {}
+    E.GetBorderCompanion = function(texture, kind) return texture == 'pixels' and kind == 'sepV' and 'art' or nil end
+    E.PlaceBorderDividerV = function(texture, _, near) divided[#divided + 1] = {texture = texture, near = near} end
     local naowh = Naowh()
     function naowh.Border(frame) local edge = T.Frame('Frame', frame); edge.shown = true; return {_frame = edge, SetColor = function() end} end
     NaowhForever = naowh
@@ -334,9 +343,15 @@ local function Render(db)
     item.ppBorder = T.Frame('Frame', item)
     naowh.Shared.ItemBar = nil
     -- An outlined element: the generic border path.
-    naowh.Border(item, naowh.THEME.line)
-    T.Flush()
+    local edge = naowh.Border(item, naowh.THEME.line)
+    T.Flush(); T.Flush()
+    NaowhForeverFocusCastBar = nil
     local initial, level = styled[item], item.ppBorder.level
+    -- Naowh asking its edge for the accent (an equipped set, a hovered button) tints the border.
+    local accent = naowh.THEME.accent
+    edge:SetColor(accent.r, accent.g, accent.b, 0.5)
+    local tint = tinted[#tinted]
+    assert(not initial or (tint and tint.r == accent.r and tint.a == 0.5), 'accent edge colour did not tint the border')
     EllesmereUIDB.blizzWinBorderColor.r = 0.7
     T.combat = true
     windowEngine.RefreshBorders()
@@ -355,19 +370,35 @@ local function Render(db)
     else
         assert(styled[item] == initial, 'window border style overrode the manual border')
     end
-    return initial, level, LoadedA
+    return initial, level, LoadedA, hidden, divided, castBar
+end
+-- The flat divider line: a colour texture somewhere in the cast bar's hull.
+local function FlatDivider(frame)
+    for _, region in ipairs(frame.regions or {}) do if region.color then return region end end
+    for _, child in ipairs(frame.children or {}) do
+        local found = FlatDivider(child)
+        if found then return found end
+    end
 end
 local manual = {borders = {hudSkins = {NaowhForever = {mode = 'manual', texture = 'pixels', thickness = 'strong', px = '6px',
     r = 0.9, g = 0.8, b = 0.7, a = 0.6, offX = 3, offY = -1, shiftX = 2, behind = false}}}}
-local drawn, level = Render(manual)
+local drawn, level, _, _, divided = Render(manual)
+-- A textured style draws the cast bar divider with EllesmereUI's art, on the icon's (right) side.
+local last = divided[#divided]
+assert(last and last.near == true and last.texture.vertex, 'textured cast bar divider not drawn with the style art')
 assert(drawn and drawn.texture == 'pixels' and drawn.size == 4 and drawn.px == 6 and drawn.r == 0.9 and drawn.a == 0.6
     and drawn.offX == 3 and drawn.offY == -1 and drawn.shiftX == 2 and drawn.sizeKey == 'strong', 'manual border not drawn as set')
 assert(level == 10, 'border not raised above the element by default')
 manual.borders.hudSkins.NaowhForever.behind = true
 drawn, level = Render(manual)
 assert(level ~= 10, 'Show Behind still raised the border above the content')
-drawn = Render({})
+local castBar
+drawn, _, _, _, divided, castBar = Render({})
 assert(drawn and drawn.texture == 'win-tex' and drawn.size == 3, 'default mode does not inherit EllesmereUI Windows border')
+assert(#divided == 0 and FlatDivider(castBar), 'a style without divider art did not get a flat divider')
+-- A manual border of no thickness removes EllesmereUI's border instead of drawing one.
+local _, _, _, hidden = Render({borders = {hudSkins = {NaowhForever = {mode = 'manual', thickness = 'none'}}}})
+assert(next(hidden) ~= nil, 'a border of no thickness left the old border in place')
 
 -- 6. In-game issues A-D (Phase 3), on mirrors of the real frames.
 T = dofile('tests/support.lua'); Setup(T)
@@ -726,6 +757,28 @@ assert(search.border._frame:GetAlpha() == 0, 'Junk List search focus border stay
 assert(clear.nativeButton and not close.nativeButton and close.nativeClose and close.label:GetAlpha() == 0
     and clear._border._frame:GetAlpha() == 0 and close._border._frame:GetAlpha() == 0,
     'Junk List buttons did not use native controls')
+-- Naowh's buttons follow its own Button Style: EllesmereUI windows by default (whatever the main
+-- page's default), Game Menu live once chosen for it.
+local function MenuInset(button)
+    for _, child in ipairs(button.children or {}) do if child.bg and A.OwnFrames[child] then return child end end
+end
+local applyBorder = EllesmereUI._applyBlizzardConfiguredBorder
+EllesmereUI._applyBlizzardConfiguredBorder = function() end
+A.RefreshButtonStyle('NaowhForever')
+assert(A.ButtonStyle('NaowhForever') == 'window' and not MenuInset(clear), 'Naowh buttons not EllesmereUI windows by default')
+EUIAdditionalSkinningDB.buttonStyles = {NaowhForever = 'gamemenu'}
+A.RefreshButtonStyle('NaowhForever')
+assert(MenuInset(clear) and MenuInset(clear).shown and not MenuInset(close), 'Naowh Button Style Game Menu not applied to its buttons')
+EUIAdditionalSkinningDB.buttonStyles = nil
+A.RefreshButtonStyle('NaowhForever')
+assert(not MenuInset(clear).shown, 'Naowh buttons did not go back to EllesmereUI windows')
+EllesmereUI._applyBlizzardConfiguredBorder = applyBorder
+-- PvP and Raid aura icons: NaowhForever_Combat loading after the integration hooks their factories.
+original.PvP = {Icon = {New = function() return {} end}}
+T.loaded.NaowhForever_Combat = true
+T.Fire('ADDON_LOADED', 'NaowhForever_Combat')
+assert(A.Naowh.Auras:IsHooked(), 'PvP aura icons not hooked once NaowhForever_Combat loaded')
+original.PvP = nil
 search:GetScript('OnTextChanged')()
 clear:GetScript('OnClick')()
 assert(searchRan and clearRan, 'Junk List actions changed')
@@ -1037,7 +1090,7 @@ do
     T = dofile('tests/support.lua'); Setup(T)
     OtherNaowhSkinDB = nil
     EUIAdditionalSkinningDB = nil
-    local styledTargets, divTargets = {}, {}
+    local styledTargets, divTargets, hideSecond = {}, {}, false
     EllesmereUI.ApplyBorderStyle = function(target) styledTargets[target] = true end
     local naowh = Naowh()
     function naowh.Border(frame)
@@ -1053,6 +1106,7 @@ do
             local b1, b2 = T.Frame('Button', bar), T.Frame('Button', bar)
             b1.width, b1.height = 90, 26; b2.width, b2.height = 90, 26
             b1.border = naowh.Border(b1); b2.border = naowh.Border(b2)
+            if hideSecond then b2.shown = false end
             bar.border = naowh.Border(bar)
             bar.buttons = {b1, b2}
             return bar
@@ -1082,6 +1136,13 @@ do
         if divTargets[child] then sepDivided = sepDivided + 1 end
     end
     assert(hostStyled == 1 and sepDivided == 1, 'expected one outer border host and one vertical divider, got ' .. hostStyled .. ' / ' .. sepDivided)
+    -- A hidden button gets no divider: only shown buttons are counted.
+    hideSecond = true
+    local oneShown = naowh.Shared.Parts.Tabs(charHost)
+    T.Flush()
+    local hiddenDivided = 0
+    for _, child in ipairs(oneShown.children) do if divTargets[child] then hiddenDivided = hiddenDivided + 1 end end
+    assert(hiddenDivided == 0, 'a hidden segment got a divider')
 end
 
 print('PASS: Naowh load order, factory wrappers, saved settings, unified cog, manual borders, HUD/window cases, EUI borders, commands and scoped bulk actions')

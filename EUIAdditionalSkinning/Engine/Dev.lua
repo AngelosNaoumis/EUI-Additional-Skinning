@@ -5,7 +5,7 @@ local ADDON, ns = ...
 -- and the frame's own methods (mixin functions: what a skin can hook).
 local MAX_DEPTH, MAX_LINES, TEXT, METHODS = 10, 600, 40, 10
 
-local function Plain(value) return not (issecretvalue and issecretvalue(value)) end
+local Plain = ns.IsPlain
 
 -- Restricted frames return secret values (12.x): testing, comparing, formatting or doing
 -- arithmetic on one is an error that taints. The dev tools read frames only through Read().

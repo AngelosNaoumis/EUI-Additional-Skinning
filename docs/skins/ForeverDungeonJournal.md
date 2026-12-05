@@ -32,7 +32,7 @@ Inspected against the installed Forever Dungeon Journal 3.0.0 source. In-game vi
 
 ## Fixes
 
-- **Quest worker:** hooking the worker frame's `OnUpdate` would queue a refresh every frame it was shown. The worker is one-shot and hides itself after rendering, so this hooks `OnHide` instead: one refresh, after rendering. Only reached on journals that do not export `RefreshQuestList`/`RefreshQuestDetail`.
+- **Quest worker:** Forever Dungeon Journal 3.0.0 renders its quest list and detail privately (not on its table), through a one-shot worker frame. Hooking the worker's `OnUpdate` would queue a refresh every frame it was shown; it hides itself after rendering, so this hooks `OnHide` instead: one refresh, after rendering. Only methods 3.0.0 has are hooked (the quest-list, mode, theme and locale names an earlier version of this skin listed are not on its table).
 - **Combat-retry frame:** lint exceptions tagged on its own event frame (not a target frame).
 
 ## Known limits

@@ -60,14 +60,6 @@ function A.Version()
     return nil
 end
 
-function A.IsTestedVersion()
-    local version = A.Version()
-    for _, tested in ipairs(Compat.testedVersions) do
-        if tested == version then return true end
-    end
-    return false
-end
-
 local aliases = {
     Tree = function() return A.Tree() end,
     Graph = function() return A.GraphScroll() end,

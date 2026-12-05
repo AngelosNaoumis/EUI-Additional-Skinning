@@ -17,8 +17,7 @@ end
 
 local function Visible(frame)
     if not frame.IsVisible then return true end
-    local ok, shown = pcall(frame.IsVisible, frame)
-    return ok and not (issecretvalue and issecretvalue(shown)) and shown
+    return ns.IsVisible(frame)
 end
 
 local function WrapFacade(S, module, spec)
@@ -279,11 +278,19 @@ local function BuildWindowSkin(id, C, spec)
     }
 end
 
--- Register an addon skin using shared root, control, panel, and lifecycle handling.
-function ns.Skin(id, spec)
+-- Both entry points: register the module under its catalog label, wrap the facade with
+-- spec.style, then start(S, module) the shared session.
+local function Register(id, spec, start)
     local entry = ns.skinCatalogByID and ns.skinCatalogByID[id]
     ns.RegisterModule(id, spec.label or (entry and entry.label) or id, spec.available, function(S, module)
         if spec.style then S = spec.style(S, module) or S end
+        start(S, module)
+    end)
+end
+
+-- Register an addon skin using shared root, control, panel, and lifecycle handling.
+function ns.Skin(id, spec)
+    Register(id, spec, function(S, module)
         S = WrapFacade(S, module, spec)
         ns.StartSkinSession(id, S, module, function(C) return BuildWindowSkin(id, C, spec) end)
     end)
@@ -295,9 +302,7 @@ end
 -- style(S, module) to wrap the facade first (C.S and C.H use the wrapped one), and looks(C) to
 -- repaint new colours and fonts in place of a full pass.
 function ns.SkinModule(id, spec)
-    local entry = ns.skinCatalogByID and ns.skinCatalogByID[id]
-    ns.RegisterModule(id, spec.label or (entry and entry.label) or id, spec.available, function(S, module)
-        if spec.style then S = spec.style(S, module) or S end
+    Register(id, spec, function(S, module)
         ns.StartSkinSession(id, S, module, function(C)
             return {
                 setup = spec.install,

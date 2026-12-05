@@ -6,8 +6,6 @@ local ns = root.AttunePort
 local Compat = {}
 ns.AttuneCompat = Compat
 
-Compat.testedVersions = { "16001-32", "16001-34", "16001-35", "16001-37", "16001-39", "16001-43", "16001-46" }
-
 Compat.contract = {
     { cap = "Data", kind = "global", name = "Attune_Data", when = "load" },
     { cap = "Data", kind = "field", name = "Attune_Data.attunes", when = "load" },

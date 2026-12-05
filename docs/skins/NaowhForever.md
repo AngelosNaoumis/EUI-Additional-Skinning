@@ -62,6 +62,9 @@ Reference sources checked on Forever with Naowh Forever 1.8.0 and EllesmereUI 10
 - **Hidden frames stay hidden:** applying a border never shows a frame Naowh built hidden.
 - Integration switches and manual border settings apply after `/reload`. Live EllesmereUI
   appearance changes update native shells, controls and tracked theme colors during the session.
+- **Button Style** (APPEARANCE, first row): EllesmereUI windows by default (catalog
+  `buttonStyle`), Game Menu, or Default (the Skins page's default). Live, no reload. Naowh's
+  buttons get it through the styled facade its `ns.Button` wrapper calls.
 - **One settings popup:** appearance (including **Divider strength** and **Button-border strength** sliders), component switches, **Window Border** / **HUD Border** settings,
   and a confirmed **Reset to Defaults** action are registered through `A.RegisterSkinSettings` and rendered by the Naowh row's
   three-dot control. The old standalone page and expanded border sections were removed. Settings

@@ -193,8 +193,9 @@ Don't register `PLAYER_REGEN_ENABLED` in a skin: use the session's hold or `C.De
 
 Also in `ns`:
 
-- `ns.CreateSoftSkin(S, module, borderless)` (`Engine/Controls.lua`): a thin proxy over `S` for the
-  softer, borderless control variant; `borderless(f)` hides the soft edge on chosen controls.
+- `ns.CreateSoftSkin(S, module, borderless)` (`Engine/Controls.lua`): a thin proxy over `S`;
+  `borderless(f)` clears the 1px edges EllesmereUI draws on chosen buttons, dropdowns, check boxes
+  and page buttons (and keeps them cleared). Other controls pass straight to `S`.
 - `ns.BindPopupOwner(S, module, owner)` / `ns.BindPopupList(...)` (`Engine/Menus.lua`): skin the
   dropdown menus a target opens from `owner`. The shared menu hooks install on first use.
 

@@ -27,9 +27,7 @@ Search.GROUP_LIMIT, Search.EXPANDED_LIMIT = GROUP_LIMIT, EXPANDED_LIMIT
 local stats = { builds = 0, buildMs = 0, entries = 0, queries = 0, lastMs = 0, maxMs = 0, lastHits = 0 }
 Search.stats = stats
 
-local function Clock()
-    return type(debugprofilestop) == "function" and debugprofilestop() or nil
-end
+local Clock = ns.Clock
 
 ---------------------------------------------------------------------------
 -- Normalising

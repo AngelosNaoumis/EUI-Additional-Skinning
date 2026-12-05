@@ -2,7 +2,6 @@ local ADDON, ns = ...
 local HEADER_STRIP_ALPHA = 0.5 -- the column header strip over a results list
 -- Auctionator. What is skinned, the frame map and the reasoning: docs/skins/Auctionator.md.
 local RELEVANT_LOADS = {
-    Blizzard_AuctionUI = true,
     Blizzard_AuctionHouseUI = true,
     Blizzard_CraftingOrders = true,
     Blizzard_ObjectiveTracker = true,
@@ -13,13 +12,9 @@ local function DefineSkin()
 ns.Skin("Auctionator", {
     available = function() return _G.Auctionator and _G.Auctionator.Tabs and _G.Auctionator.Tabs.State end,
     events = {"AUCTION_HOUSE_SHOW", "ADDON_LOADED"},
-    -- Bordered controls inside the modern auction house, soft ones on AuctionFrame.
-    style = function(S, module)
-        local raw, soft = S, ns.CreateSoftSkin(S, module)
-        -- Auctionator chooses the header primitive after inspecting the list's own layout.
-        return setmetatable({SortHeaderBar = false, NativeSortHeaderBar = raw.SortHeaderBar,
-            RefreshSoftBorders = soft.RefreshSoftBorders},
-            {__index = function(_, key) if _G.AuctionHouseFrame then return raw[key] end return soft[key] end})
+    -- Auctionator chooses the header primitive after inspecting the list's own layout.
+    style = function(S)
+        return setmetatable({SortHeaderBar = false, NativeSortHeaderBar = S.SortHeaderBar}, {__index = S})
     end,
     build = function(C)
         local S, H, refresh = C.S, C.H, C.refresh
@@ -78,8 +73,8 @@ ns.Skin("Auctionator", {
 
         local function HorizontalAnchor(area, index, list)
             local point, parent, relative, x = area:GetPoint(index)
-            if issecretvalue and (issecretvalue(point) or issecretvalue(parent) or issecretvalue(relative)
-                or issecretvalue(x)) then return end
+            if ns.IsSecret(point) or ns.IsSecret(parent) or ns.IsSecret(relative)
+                or ns.IsSecret(x) then return end
             if parent == list and point == relative and (x or 0) == 0 then return point end
         end
 
@@ -469,31 +464,6 @@ ns.Skin("Auctionator", {
                 previous = button
             end
         end
-        -- Legacy AuctionFrame: one search row, lists below it.
-        local function SearchLayout(f)
-            local options = f.SearchOptions
-            if not _G.AuctionFrame or not options or not options.SearchLabel or not options.SearchString
-                or not options.SearchButton or not options.SearchLabel.ClearAllPoints or not H.Once(f, "layout") then return end
-            options.SearchLabel:ClearAllPoints(); options.SearchLabel:SetPoint("TOPLEFT", options, "TOPLEFT", 12, -10)
-            options.SearchString:ClearAllPoints(); options.SearchString:SetPoint("LEFT", options.SearchLabel, "RIGHT", 12, 0)
-            local previous = options.SearchString
-            for _, key in ipairs({"ResetSearchStringButton", "SearchButton", "MoreButton", "AddToListButton", "FullScanButton"}) do
-                local button = options[key]
-                if H.Allowed(button) and button.ClearAllPoints then
-                    button:ClearAllPoints(); button:SetPoint("LEFT", previous, "RIGHT", 6, 0); previous = button
-                end
-            end
-            for _, key in ipairs({"ListsContainer", "RecentsContainer"}) do
-                local list = f[key]
-                if H.Allowed(list) and list.ClearAllPoints then
-                    list:ClearAllPoints(); list:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -84)
-                    list:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, key == "ListsContainer" and 35 or 10)
-                end
-            end
-            if H.Allowed(f.ContainerTabs) and f.ListsContainer then
-                f.ContainerTabs:ClearAllPoints(); f.ContainerTabs:SetPoint("BOTTOMLEFT", f.ListsContainer, "TOPLEFT", 0, 4)
-            end
-        end
 
         -- 7. Refresh buttons: by icon name, or as icon-only buttons on a known panel
         local REFRESH_HOSTS = {"AuctionatorCancellingFrame", "AuctionatorBuyItemFrame", "AuctionatorBuyCommodityFrame"}
@@ -573,8 +543,7 @@ ns.Skin("Auctionator", {
             for _, tab in ipairs(container.Tabs) do
                 if H.Allowed(tab) then
                     local view = tab.frameRef
-                    local shown = H.Allowed(view) and view.IsVisible and view:IsVisible()
-                    local selected = not active and not (issecretvalue and issecretvalue(shown)) and shown == true
+                    local selected = not active and H.Allowed(view) and ns.IsVisible(view) or false
                     if selected then active = true end
                     H.Tab(tab, selected)
                     if previous and H.Once(tab, "chain") then
@@ -664,7 +633,6 @@ ns.Skin("Auctionator", {
                     end
                 end
             end
-            SearchLayout(f)
             if modern then
                 -- Let the native window backdrop show through every Auctionator pane.
                 for _, key in ipairs(CLEAR_INSETS) do H.Strip(f[key]) end
@@ -694,7 +662,6 @@ ns.Skin("Auctionator", {
         end
 
         -- 10. Passes and install
-        local TAB_METHODS = {"Selected", "DeselectTab"}
         local DIALOGS = {"AuctionatorShoppingTabItemFrame", "AuctionatorExportListFrame", "AuctionatorImportListFrame", "AuctionatorItemHistoryFrame"}
         local CRAFTING = {"AuctionatorCraftingInfo", "AuctionatorCraftingInfoObjectiveTrackerFrame", "AuctionatorCraftingInfoProfessionsFrame",
             "AuctionatorCraftingInfoProfessionsOrderFrame", "AuctionatorEnchantInfoFrame", "AuctionatorTradeSkillSearch"}
@@ -721,12 +688,9 @@ ns.Skin("Auctionator", {
         local function Roots()
             if Stock() then return nil end
             local ahRoots = {}
-            local modern = Modern()
             for _, details in ipairs(A.Tabs.State.knownTabs or {}) do
                 local f = _G[details.tabFrameName]
                 if f then ahRoots[#ahRoots + 1] = {frame = f, mode = ContentMode()} end
-                local tab = not modern and _G["AuctionatorTabs_" .. details.name]
-                if tab and tab.wrapperFrame then ahRoots[#ahRoots + 1] = {frame = tab.wrapperFrame, mode = ContentMode()} end
             end
             for _, name in ipairs(REFRESH_HOSTS) do
                 if _G[name] then ahRoots[#ahRoots + 1] = {frame = _G[name], mode = "controls"} end
@@ -742,19 +706,6 @@ ns.Skin("Auctionator", {
             if stock then
                 if suppressedZone then RestoreZone() end
             else
-                local modern = Modern()
-                for _, details in ipairs(A.Tabs.State.knownTabs or {}) do
-                    local f = _G[details.tabFrameName]
-                    local tab = not modern and _G["AuctionatorTabs_" .. details.name]
-                    if H.Allowed(tab) then
-                        local visible = f and f.IsShown and f:IsShown()
-                            and (not tab.wrapperFrame or not tab.wrapperFrame.IsShown or tab.wrapperFrame:IsShown()) or false
-                        H.Tab(tab, visible)
-                        for _, method in ipairs(TAB_METHODS) do H.Hook(tab, method, refresh) end
-                        H.Script(tab, "OnClick", refresh)
-                        if f then H.Script(f, "OnHide", refresh); H.Script(f, "OnShow", refresh) end
-                    end
-                end
                 ModernTabs()
                 local selling = _G.AuctionatorSellingFrame
                 for _, name in ipairs(REFRESH_HOSTS) do RefreshHost(_G[name]) end

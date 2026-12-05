@@ -7,8 +7,10 @@ local _, ns = ...
 local EUI = {}
 ns.EUI = EUI
 
--- EllesmereUI versions these internals were checked against.
-EUI.TESTED_VERSIONS = {"10.0.7"}
+-- The oldest EllesmereUI this addon runs with (major, minor). Its internals were checked on 10.0.7.
+EUI.MIN_VERSION = {10, 0}
+-- The oldest skin API (the facade's apiVersion) the skins are written for; 10.0.7 offers 4.
+EUI.MIN_SKIN_API = 4
 
 local ICONS = "Interface\\AddOns\\EllesmereUI\\media\\icons\\"
 
@@ -58,6 +60,49 @@ function EUI.PixelScale()
     return pp and type(pp.mult) == "number" and pp.mult or 1
 end
 
+-- EllesmereUI's border step for a thickness label (its BORDER_STEP_OF_LABEL), or nil.
+function EUI.BorderStepOfLabel(label)
+    local host = EUI.Host()
+    local steps = host and host.BORDER_STEP_OF_LABEL
+    local step = type(steps) == "table" and steps[label]
+    if type(step) == "number" then return step end
+end
+
+-- EllesmereUI's own accent green ({r, g, b}), or nil.
+function EUI.BrandAccent()
+    local host = EUI.Host()
+    local color = host and host.ELLESMERE_GREEN
+    if type(color) == "table" then return color end
+end
+
+-- Remove EllesmereUI's border from a frame. False when HideBorderStyle is missing or fails.
+function EUI.HideBorder(frame)
+    local host = EUI.Host()
+    local hide = host and host.HideBorderStyle
+    if type(hide) ~= "function" then return false end
+    return (pcall(hide, frame))
+end
+
+-- The window reskin's default border opacity (RESKIN.BRD_ALPHA), or nil.
+function EUI.ReskinBorderAlpha()
+    local host = EUI.Host()
+    local reskin = host and host.RESKIN
+    local alpha = type(reskin) == "table" and reskin.BRD_ALPHA
+    if type(alpha) == "number" then return alpha end
+end
+
+-- Draw a vertical divider in a textured border style with EllesmereUI's own art (the style's
+-- "sepV" companion). near: the side it hugs (true: left edge). False when the style has no such
+-- art or the call is missing or fails; the caller then draws a flat line.
+function EUI.PlaceNativeDividerV(texture, frame, near, style, scale)
+    local host = EUI.Host()
+    if not (host and type(host.GetBorderCompanion) == "function"
+        and type(host.PlaceBorderDividerV) == "function") then return false end
+    local ok, art = pcall(host.GetBorderCompanion, style.texture, "sepV")
+    if not (ok and art) then return false end
+    return (pcall(host.PlaceBorderDividerV, texture, frame, near, true, style.texture, style.size, style.px, scale))
+end
+
 -- Show or hide EllesmereUI's stock pixel border on a frame. onlyExisting: leave frames without
 -- one alone. Returns false when nothing was done.
 function EUI.SetPixelBorderShown(frame, show, onlyExisting)
@@ -66,13 +111,6 @@ function EUI.SetPixelBorderShown(frame, show, onlyExisting)
     local fn = show and pp.ShowBorder or pp.HideBorder
     if fn then fn(frame) end
     return true
-end
-
--- Draw EllesmereUI's legacy pixel border (only when ApplyBorderStyle is missing).
-function EUI.CreatePixelBorder(frame, r, g, b, a, size)
-    local pp = PixelHelpers()
-    if not (pp and pp.CreateBorder) then return false end
-    return pcall(pp.CreateBorder, frame, r, g, b, a, size, "OVERLAY", 7)
 end
 
 ------------------------------------------------------------------------------------------------
@@ -198,33 +236,112 @@ function EUI.ChatSettings()
     return profile and type(profile.chat) == "table" and profile.chat or nil
 end
 
--- Every internal this file reads, with a test for whether it is still there.
+-- EllesmereUI Damage Meters' module table, or nil.
+local function DamageMeters()
+    local host = EUI.Host()
+    local modules = host and host._ModuleNS
+    local meters = type(modules) == "table" and modules.EllesmereUIDamageMeters
+    if type(meters) == "table" then return meters end
+end
+
+-- True when the damage meters' hide-all toggle (the one its hotkey flips) can be used.
+function EUI.HasDamageMeterToggle()
+    local meters = DamageMeters()
+    return meters ~= nil and type(meters.ToggleDMWindows) == "function" and type(meters._toggleHidden) == "boolean"
+end
+
+-- Hide or show every EllesmereUI damage meter window with its own toggle: runtime only, never
+-- saved. Returns false when it cannot.
+function EUI.SetDamageMetersHidden(hidden)
+    if not EUI.HasDamageMeterToggle() then return false end
+    local meters = DamageMeters()
+    if meters._toggleHidden ~= (hidden == true) then return (pcall(meters.ToggleDMWindows)) end
+    return true
+end
+
+-- The damage meters' active profile settings (read only), or nil.
+function EUI.DamageMeterSettings()
+    local meters = DamageMeters()
+    local store = meters and meters.EDM
+    if not (type(store) == "table" and type(store.DB) == "function") then return nil end
+    local ok, settings = pcall(store.DB)
+    if ok and type(settings) == "table" then return settings end
+end
+
+-- The damage meters' bar texture path, or nil.
+function EUI.DamageMeterBarTexture()
+    local meters = DamageMeters()
+    local internals = meters and meters._dmInternals
+    local get = type(internals) == "table" and internals.GetBarTexturePath
+    if type(get) ~= "function" then return nil end
+    local ok, path = pcall(get)
+    if ok and (type(path) == "string" or type(path) == "number") then return path end
+end
+
+-- Register a frame of ours in EllesmereUI's Unlock Mode (public API). opts are
+-- EllesmereUI.MakeUnlockElement's. Returns true when registered.
+function EUI.RegisterUnlockElement(opts)
+    local host = EUI.Host()
+    if not (host and type(host.MakeUnlockElement) == "function" and type(host.RegisterUnlockElements) == "function") then
+        return false
+    end
+    local ok, element = pcall(host.MakeUnlockElement, opts)
+    if not (ok and type(element) == "table") then return false end
+    return (pcall(host.RegisterUnlockElements, host, {element}))
+end
+
+-- Every internal this file reads, with a test for whether it is still there, and the addon that
+-- must be loaded before its absence counts.
 EUI.INTERNALS = {
-    {"EllesmereUIBlizzardSkin WSkin", function() return Engine() ~= nil end},
-    {"WSkin.FFD", function() local e = Engine(); return e and type(e.FFD) == "table" end},
-    {"WSkin.AtlasBorder", EUI.CanDrawAtlasBorder},
-    {"WSkin.RefreshBorders", function() local e = Engine(); return e and type(e.RefreshBorders) == "function" end},
-    {"WSkin.ButtonBorder", function() local e = Engine(); return e and type(e.ButtonBorder) == "function" end},
+    {"EllesmereUIBlizzardSkin WSkin", function() return Engine() ~= nil end, "EllesmereUIBlizzardSkin"},
+    {"WSkin.FFD", function() local e = Engine(); return e and type(e.FFD) == "table" end, "EllesmereUIBlizzardSkin"},
+    {"WSkin.AtlasBorder", EUI.CanDrawAtlasBorder, "EllesmereUIBlizzardSkin"},
+    {"WSkin.RefreshBorders", function() local e = Engine(); return e and type(e.RefreshBorders) == "function" end,
+        "EllesmereUIBlizzardSkin"},
+    {"WSkin.ButtonBorder", function() local e = Engine(); return e and type(e.ButtonBorder) == "function" end,
+        "EllesmereUIBlizzardSkin"},
     {"_applyBlizzardConfiguredBorder", EUI.HasGameMenuBorder},
     {"_bdBorderData", function() local h = EUI.Host(); return h and type(h._bdBorderData) == "table" end},
+    {"PP.GetBorders", function() local pp = PixelHelpers(); return pp ~= nil and type(pp.GetBorders) == "function" end},
+    {"BorderPxSliderCfg, BorderOffsetRowCfgs", function()
+        local h = EUI.Host()
+        return h ~= nil and type(h.BorderPxSliderCfg) == "function" and type(h.BorderOffsetRowCfgs) == "function"
+    end, "EllesmereUIOptions"},
+    {"DamageMeters ToggleDMWindows, _toggleHidden", EUI.HasDamageMeterToggle, "EllesmereUIDamageMeters"},
+    {"DamageMeters EDM.DB", function() return EUI.DamageMeterSettings() ~= nil end, "EllesmereUIDamageMeters"},
+    {"DamageMeters _dmInternals.GetBarTexturePath", function() return EUI.DamageMeterBarTexture() ~= nil end,
+        "EllesmereUIDamageMeters"},
 }
 
 -- Names of internals that are gone (only those whose module is loaded), for /eas.
 function EUI.MissingInternals()
     local missing = {}
     if not EUI.Host() then return missing end
-    local skins = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("EllesmereUIBlizzardSkin")
+    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded
     for _, item in ipairs(EUI.INTERNALS) do
-        local engineItem = item[1]:find("WSkin", 1, true)
-        if (skins or not engineItem) and not item[2]() then missing[#missing + 1] = item[1] end
+        local needs = item[3]
+        if (not needs or (loaded and loaded(needs))) and not item[2]() then missing[#missing + 1] = item[1] end
     end
     return missing
 end
 
-function EUI.IsTestedVersion()
-    local version = EUI.Version()
-    for _, tested in ipairs(EUI.TESTED_VERSIONS) do
-        if tested == version then return true end
-    end
-    return false
+-- True when a facade from EllesmereUI.RegisterSkin offers at least EUI.MIN_SKIN_API. A facade
+-- without an apiVersion predates the field and counts as too old.
+function EUI.IsSupportedSkinAPI(facade)
+    local version = type(facade) == "table" and facade.apiVersion
+    return type(version) == "number" and version >= EUI.MIN_SKIN_API
+end
+
+-- False when EllesmereUI's version is known and older than EUI.MIN_VERSION. An unknown version
+-- (no metadata) or one that doesn't parse passes; each facade's skin API is checked on its own
+-- (EUI.IsSupportedSkinAPI). EllesmereUI loads first and its version can't change during a session,
+-- so the first answer is kept (ns.IsEnabled asks on every hooked call).
+local supported
+function EUI.IsSupportedVersion()
+    if supported ~= nil then return supported end
+    local major, minor = (EUI.Version() or ""):match("^v?(%d+)%.?(%d*)")
+    major, minor = tonumber(major), tonumber(minor) or 0
+    local need = EUI.MIN_VERSION
+    supported = not major or major > need[1] or (major == need[1] and minor >= need[2])
+    return supported
 end

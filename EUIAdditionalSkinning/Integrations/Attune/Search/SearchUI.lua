@@ -32,9 +32,7 @@ local function Cfg()
     }
 end
 
-local function Clock()
-    return type(debugprofilestop) == "function" and debugprofilestop() or nil
-end
+local Clock = ns.Clock
 
 ---------------------------------------------------------------------------
 -- Words

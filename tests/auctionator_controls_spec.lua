@@ -1,20 +1,10 @@
--- Auctionator on the legacy AuctionFrame: wrappers, controls, pooled inventory rows and accents.
+-- Auctionator panels skinned without the auction house window loaded: shells, controls, pooled
+-- inventory rows and accents.
 local enabled, combat, accent, timers, events = true, false, 0.4, {}, {}
 local ns = {
     IsEnabled = function() return enabled end,
-    PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
 }
--- Core's shared event delivery and own-frame set, which the real TOC loads first.
-function ns.OnEvent(event, callback)
-    local f = CreateFrame('Frame'); f:RegisterEvent(event)
-    f:SetScript('OnEvent', function(_, ...) callback(...) end)
-end
-ns.OwnFrames = {}
-function ns.PanelColor(S, r, g, b) -- Core's, as the TOC loads it
-    local pr, pg, pb, pa = S and S.GetPanelColor and S.GetPanelColor()
-    if type(pr) == 'number' and type(pg) == 'number' and type(pb) == 'number' then return pr, pg, pb, pa end
-    return r, g, b
-end
+dofile('tests/core_stub.lua')(ns) -- Core's helpers, which the real TOC loads first
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return combat end
 geterrorhandler = function() return function(e) error(e) end end
@@ -93,7 +83,7 @@ local function frame(kind, name, parent)
     return f
 end
 CreateFrame = function(kind, name, parent) local f = frame(kind, name, parent); events[#events + 1] = f; return f end
-local S = {GetAccentColor = function() return accent, 0.6, 0.7 end}
+local S = {apiVersion = 4, GetAccentColor = function() return accent, 0.6, 0.7 end}
 function S.Font(t, r, g, b) t:SetFont('eui'); if r then t:SetTextColor(r, g, b) end end
 function S.Button(f, keys)
     local keep = {}; for _, key in ipairs(keys or {}) do keep[f[key] or false] = true end
@@ -122,17 +112,10 @@ end
 local modules = {}
 function ns.RegisterModule(id, _, available, install) modules[id] = {available = available, install = install} end
 function ns.DefineSkin(_, factory) factory() end -- Core runs it once the target loads
--- Auctionator legacy templates: wrappers, controls and pooled inventory rows.
 assert(loadfile('EUIAdditionalSkinning/Engine/Skin.lua'))('EUIAdditionalSkinning', ns)
 assert(loadfile('EUIAdditionalSkinning/Skins/Auctionator.lua'))('EUIAdditionalSkinning', ns)
-AuctionFrame = frame(); AuctionFrame.selectedTab = 1
-AuctionFrameTab1 = frame('Button'); AuctionFrameTab2 = frame('Button'); AuctionFrameTab3 = frame('Button')
 Auctionator = {Tabs = {State = {knownTabs = {{name = 'Shopping', tabFrameName = 'AuctionatorShoppingFrame'}}}}}
 AuctionatorShoppingFrame = frame(); local shopping = AuctionatorShoppingFrame
-AuctionatorTabs_Shopping = frame('Button'); local tab = AuctionatorTabs_Shopping
-local wrapper = frame(); tab.wrapperFrame = wrapper
-wrapper.Title = wrapper:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-tab.Selected = function() wrapper.hidden = false end; tab.DeselectTab = function() wrapper.hidden = true end
 shopping.SearchOptions = frame('Frame', nil, shopping); local options = shopping.SearchOptions
 options.SearchLabel = options:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
 options.SearchString = frame('EditBox', nil, options); options.SearchButton = frame('Button', nil, options)
@@ -156,22 +139,22 @@ local prices = frame('Frame', nil, shopping); prices.CurrentPrices = frame('Fram
 prices.HistoryPrices = frame('Frame', nil, prices); prices.HistoryPrices.hidden = true
 prices.HistoryButton = frame('Button', nil, prices)
 modules.Auctionator.install(S, modules.Auctionator); flush()
-assert(shopping.shellOptions.noBorder and shopping.ListsContainer.panelOptions.noBorder and shopping.ListsContainer.panelOptions.inset)
-assert(options.SearchString.inputOptions.noBorder and options.SearchString.inputOptions.padInput)
+-- EllesmereUI's own bordered shell, panel and input (skin API 4).
+assert(shopping.shell and shopping.shellOptions.noTopBar and not shopping.shellOptions.noBorder
+    and shopping.ListsContainer.panel and not (shopping.ListsContainer.panelOptions or {}).noBorder)
+assert(options.SearchString.inputOptions.padInput and not options.SearchString.inputOptions.noBorder)
 assert(shopping.Refresh() == 'native-refresh-result')
-assert(tab.selected and AuctionFrameTab1.selected == nil and AuctionFrame.selectedTab == 1)
-assert(options.SearchButton.points[1][1] == 'LEFT' and shopping.ListsContainer.points[1][5] == -84)
 assert(mini.RecentsTab.selected and not mini.ListsTab.selected and cap.alpha == 0 and results.ScrollBar.scroll)
 assert(radio.RadioButton.checkbox and radio.RadioButton.regions[1].shown and radio.RadioButton.action() == 'native-duration')
 assert(item.Icon.path == 'item-art' and item.Icon.crop and item.IconBorder.alpha == 0 and item.Text.text == '34')
 assert(item.euiQualityTop.color[3] == 1 and item.IconSelectedHighlight.alpha == 1 and item.action() == 'native-item-drag')
 item.IconBorder:SetVertexColor(1, 0.5, 0, 1); assert(item.euiQualityTop.color[1] == 1 and item.euiQualityTop.color[2] == 0.5)
 radio.RadioButton:SetChecked(false); assert(not radio.RadioButton.regions[1].shown)
-mini:SetView(1); tab:DeselectTab(); flush()
-assert(not tab.selected and AuctionFrameTab1.selected == nil and mini.ListsTab.selected and not mini.RecentsTab.selected)
+mini:SetView(1); flush()
+assert(mini.ListsTab.selected and not mini.RecentsTab.selected)
 assert(not prices.HistoryButton.selected)
 prices.HistoryPrices.hidden = false; modules.Auctionator.refresh(); flush(); assert(prices.HistoryButton.selected)
 local count = #item.regions + #radio.RadioButton.regions
 accent = 0.2; spinner:SetAlpha(0); modules.Auctionator.refresh(); flush()
 assert(spinner.alpha == 1 and radio.RadioButton.regions[1].color[1] == accent)
-print('PASS: Auctionator legacy wrappers, search layout, radios, item quality borders, price tabs, accents and warm reuse')
+print('PASS: Auctionator panels without the auction house window: shells, inputs, radios, item quality borders, price and list tabs, accents and warm reuse')

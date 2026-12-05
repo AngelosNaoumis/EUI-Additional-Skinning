@@ -37,9 +37,7 @@ local function Px(base, zoom, minimum)
     return math.max(minimum or 1, math.floor(base * zoom * Skin.Density() + 0.5))
 end
 
-local function Clock()
-    return type(debugprofilestop) == "function" and debugprofilestop() or nil
-end
+local Clock = ns.Clock
 
 ---------------------------------------------------------------------------
 -- Words of the type line

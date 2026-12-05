@@ -194,25 +194,12 @@ end
 function ns.CreateSoftSkin(S, module, borderless)
     local proxy, paints = {}, {}
     local inspected = setmetatable({}, {__mode = "k"})
-    local native = (S.apiVersion or 0) >= 4
-    local function Options(options, inset)
-        local out = {}
-        for k, v in pairs(options or {}) do out[k] = v end
-        out.noBorder = true
-        if inset and out.inset == nil then out.inset = true end
-        return out
-    end
-    for _, name in ipairs({"Shell", "Panel", "EditBox"}) do
-        if S[name] and not native then
-            proxy[name] = function(f, options) return S[name](f, Options(options, name == "Panel")) end
-        end
-    end
     for _, name in ipairs({"Button", "Dropdown", "Checkbox", "SoftPageButton"}) do
         local method = name == "SoftPageButton" and "PageButton" or name
         if S[method] then
             proxy[name] = function(f, ...)
                 if not Allowed(f) then return end
-                if native and not (borderless and borderless(f)) then return S[method](f, ...) end
+                if not (borderless and borderless(f)) then return S[method](f, ...) end
                 local before
                 if not inspected[f] then
                     before = {}
@@ -304,19 +291,28 @@ local HOVER_SCRIPTS = {"OnEnter", "OnLeave"}
 
 local function ValidStyle(style) return style == "gamemenu" or style == "window" end
 
--- Effective button style ("window" or "gamemenu") for a skin id, or the global default.
-function ns.ButtonStyle(id)
-    local db = EUIAdditionalSkinningDB
-    local own = id and db and type(db.buttonStyles) == "table" and db.buttonStyles[id]
-    if ValidStyle(own) then return own end
-    return db and db.buttonStyle == "gamemenu" and "gamemenu" or "window"
+-- The style a skin starts with (its catalog `buttonStyle`), or nil to follow the global default.
+local function SkinDefault(id)
+    local entry = id and ns.skinCatalogByID and ns.skinCatalogByID[id]
+    return entry and ValidStyle(entry.buttonStyle) and entry.buttonStyle or nil
 end
 
--- Configured per-skin override ("gamemenu", "window", or "default").
+-- Configured per-skin choice ("gamemenu", "window", or "default"). A stored "default" overrides
+-- the skin's own catalog default; nothing stored means that catalog default.
 function ns.SkinButtonSetting(id)
     local db = EUIAdditionalSkinningDB
     local own = db and type(db.buttonStyles) == "table" and db.buttonStyles[id]
-    return ValidStyle(own) and own or "default"
+    if ValidStyle(own) or own == "default" then return own end
+    return SkinDefault(id) or "default"
+end
+
+-- Effective button style ("window" or "gamemenu") for a skin id, or the global default
+-- (Game Menu unless EllesmereUI windows is chosen).
+function ns.ButtonStyle(id)
+    local own = id and ns.SkinButtonSetting(id)
+    if ValidStyle(own) then return own end
+    local db = EUIAdditionalSkinningDB
+    return db and db.buttonStyle == "window" and "window" or "gamemenu"
 end
 
 -- EllesmereUI's Popup Menu button fill until the player picks one.
@@ -403,7 +399,7 @@ local function SyncOverlayGeometry(entry, source, btn)
     if custom then
         for i = 1, count do
             local point, rel, relPoint, x, y = source:GetPoint(i)
-            if point and not (issecretvalue and (issecretvalue(point) or issecretvalue(x) or issecretvalue(y))) then
+            if point and not (ns.IsSecret(point) or ns.IsSecret(x) or ns.IsSecret(y)) then
                 x, y = x or 0, y or 0
                 if last[n + 1] ~= point or last[n + 2] ~= rel or last[n + 3] ~= relPoint
                     or last[n + 4] ~= x or last[n + 5] ~= y then
@@ -495,7 +491,7 @@ local function SyncButtonOverlay(btn, source, S, r, g, b)
     SyncOverlayFont(entry.fs, source, S)
     local fs = entry.fs
     local text = (source.GetText and source:GetText()) or (btn.GetText and btn:GetText())
-    if text ~= nil and not (issecretvalue and issecretvalue(text)) and fs.SetText
+    if text ~= nil and ns.IsPlain(text) and fs.SetText
         and (not fs.GetText or fs:GetText() ~= text) then
         fs:SetText(text)
     end
@@ -533,7 +529,7 @@ local function EnsureButtonContrast(btn, S, id)
                     -- left the overlay on an old colour (BugSack's Previous stayed yellow when disabled).
                     a = ns.PlainNumber(a) and a > 0 and a or 1
                     local enabled = not btn.IsEnabled or btn:IsEnabled()
-                    if issecretvalue and issecretvalue(enabled) then return end
+                    if ns.IsSecret(enabled) then return end
                     local nr, ng, nb = Palette.ButtonText(r, g, b, a, enabled)
                     if not nr then
                         nr, ng, nb = r, g, b
@@ -624,7 +620,7 @@ end
 function ns.StyledFacade(S, id)
     if type(S) ~= "table" or type(S.Button) ~= "function" then return S end
     local button = S.Button
-    local shell = (S.apiVersion or 0) >= 4 and S.Shell or nil
+    local shell = S.Shell
     return setmetatable({
         Shell = shell and function(frame, opts)
             local result = shell(frame, opts)

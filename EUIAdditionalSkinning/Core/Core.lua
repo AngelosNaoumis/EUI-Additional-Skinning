@@ -1,5 +1,5 @@
 local ADDON, ns = ...
-ns.VERSION = "2.4.0"
+ns.VERSION = "3.0.0"
 ns.OwnFrames = setmetatable({}, {__mode = "k"})
 ns.modules = {}
 ns.SlashCommands = ns.SlashCommands or {}
@@ -17,9 +17,36 @@ function ns.IsSecret(value)
     return issecretvalue ~= nil and issecretvalue(value) and true or false
 end
 
+-- True when value is not a secret value: safe to test, compare and format.
+function ns.IsPlain(value)
+    return not (issecretvalue and issecretvalue(value))
+end
+
 -- Plain numeric value that is safe to compare and use in arithmetic.
 function ns.PlainNumber(value)
     return type(value) == "number" and not (issecretvalue and issecretvalue(value))
+end
+
+-- frame:IsShown() read safely: true only for a plain shown answer. No frame, no method, a
+-- failing call or a secret answer count as not shown.
+function ns.IsShown(frame)
+    local method = frame and frame.IsShown
+    if type(method) ~= "function" then return false end
+    local ok, shown = pcall(method, frame)
+    return ok and not (issecretvalue and issecretvalue(shown)) and shown and true or false
+end
+
+-- frame:IsVisible() (shown with every parent) read the same way as ns.IsShown.
+function ns.IsVisible(frame)
+    local method = frame and frame.IsVisible
+    if type(method) ~= "function" then return false end
+    local ok, visible = pcall(method, frame)
+    return ok and not (issecretvalue and issecretvalue(visible)) and visible and true or false
+end
+
+-- The value held between minimum and maximum.
+function ns.Clamp(value, minimum, maximum)
+    return math.max(minimum, math.min(maximum, value))
 end
 
 -- EllesmereUI's panel colour from a skin facade, or r, g, b when it is missing or not plain.
@@ -86,10 +113,16 @@ function ns.SkinFeature(id, key)
 end
 
 -- A module, a catalog entry or a skin id.
+-- EllesmereUI's version answer, read once: it can't change during a session, and this runs on
+-- every hooked call.
+local supportedVersion
+
 function ns.IsEnabled(module)
     if type(module) == "string" then return ns.IsEnabled(ns.skinCatalogByID[module]) end
     local db = EUIAdditionalSkinningDB
     if db and db.disabled then return false end
+    if supportedVersion == nil then supportedVersion = ns.EUI.IsSupportedVersion() end
+    if not supportedVersion then return false end
     if not module then return true end
     local facade = module.skin
     return facade ~= nil and ns.IsSwitchedOn(module.id) and (not facade.IsEnabled or facade.IsEnabled())
@@ -175,7 +208,23 @@ function ns.RegisterModule(id, label, available, install)
     StartModule(module)
 end
 
+-- The facade's apiVersion as text once EllesmereUI handed over a skin API older than
+-- EUI.MIN_SKIN_API; then no skin loads.
+local oldSkinAPI
+
+local function SkinAPITooOld()
+    return "EllesmereUI's skin API " .. oldSkinAPI .. " is too old: skinning needs skin API "
+        .. ns.EUI.MIN_SKIN_API .. " or newer. Update EllesmereUI."
+end
+
 local function ConnectFacade(entry, facade)
+    if not ns.EUI.IsSupportedSkinAPI(facade) then
+        if not oldSkinAPI then
+            oldSkinAPI = tostring(type(facade) == "table" and facade.apiVersion or "(none)")
+            ns.Print(SkinAPITooOld())
+        end
+        return
+    end
     if ns.StyledFacade then facade = ns.StyledFacade(facade, entry.id) end
     entry.skin = facade
     local module = modulesByID[entry.id]
@@ -228,8 +277,19 @@ function ns.OnEvent(event, callback)
     list[#list + 1] = callback
 end
 
+local function TooOld()
+    local need = ns.EUI.MIN_VERSION
+    return "EllesmereUI " .. (ns.EUI.Version() or "?") .. " is too old: skinning needs EllesmereUI "
+        .. need[1] .. "." .. need[2] .. " or newer."
+end
+
 local function LoadTargets(event)
     ns.DB()
+    -- An EllesmereUI older than the minimum: no skin loads (ns.IsEnabled is false too).
+    if not ns.EUI.IsSupportedVersion() then
+        if event == "PLAYER_LOGIN" then ns.Print(TooOld()) end
+        return
+    end
     if event == "PLAYER_LOGIN" and not (ns.EUI.Host() and ns.EUI.Host().RegisterSkin) then
         ns.Print("Skin API unavailable. Update EllesmereUI.")
     end
@@ -250,6 +310,7 @@ end)
 
 function ns.Status(entry)
     if not ns.IsSwitchedOn(entry.id) then return "switched off" end
+    if oldSkinAPI then return "not loaded (EllesmereUI's skin API is too old)" end
     if entry.failed then return "failed to load (error reported)" end
     local module = modulesByID[entry.id]
     if module and module.attempted and not module.active then return "failed to install (error reported)" end
@@ -269,9 +330,12 @@ local function ShowStatus()
     if ns.DebugMode() then ns.Print("Debug Mode: /eas dump <frame|mouse|clear>, probe <frame|mouse>, perf [off|reset]") end
     if not ns.IsEnabled() then ns.Print("Skinning disabled. Enable it and run /reload.") end
     local missing = ns.EUI.MissingInternals()
-    if #missing > 0 or (ns.EUI.Host() and not ns.EUI.IsTestedVersion()) then
-        ns.Print("EllesmereUI " .. (ns.EUI.Version() or "?") .. " is untested"
-            .. (#missing > 0 and ("; missing: " .. table.concat(missing, ", ")) or "") .. ".")
+    if not ns.EUI.IsSupportedVersion() then
+        ns.Print(TooOld())
+    elseif oldSkinAPI then
+        ns.Print(SkinAPITooOld())
+    elseif #missing > 0 then
+        ns.Print("EllesmereUI " .. (ns.EUI.Version() or "?") .. " is missing: " .. table.concat(missing, ", ") .. ".")
     end
     for _, entry in ipairs(ns.skinCatalog) do ns.Print(entry.label .. ": " .. ns.Status(entry)) end
 end

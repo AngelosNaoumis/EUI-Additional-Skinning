@@ -1,6 +1,8 @@
 -- Attune: flat window shell, header (Attunes/Results switch, options, close), status strip and survey menu, list rows and thin scrollbar, graph cards/connectors/OR pills/side boxes/chain header, detail panel, results table, Next window, live looks, combat deferral and off switch.
 local T = dofile('tests/support.lua')
 local ns = T.Load('Skins/Attune.lua')
+-- These checks start on the EllesmereUI windows button style (the default is Game Menu); Game Menu is checked below.
+EUIAdditionalSkinningDB = {buttonStyle = 'window'}
 -- Before EllesmereUI's panel colour is read, Attune's panel tokens are the palette's default panel
 -- and its shades, not colours of its own.
 do

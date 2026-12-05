@@ -3,19 +3,8 @@ local timers, errors, modules, looks, events = {}, {}, {}, {}, {}
 local enabled, combat = true, false
 local ns = {
     IsEnabled = function() return enabled end,
-    PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
 }
--- Core's shared event delivery and own-frame set, which the real TOC loads first.
-function ns.OnEvent(event, callback)
-    local f = CreateFrame('Frame'); f:RegisterEvent(event)
-    f:SetScript('OnEvent', function(_, ...) callback(...) end)
-end
-ns.OwnFrames = {}
-function ns.PanelColor(S, r, g, b) -- Core's, as the TOC loads it
-    local pr, pg, pb, pa = S and S.GetPanelColor and S.GetPanelColor()
-    if type(pr) == 'number' and type(pg) == 'number' and type(pb) == 'number' then return pr, pg, pb, pa end
-    return r, g, b
-end
+dofile('tests/core_stub.lua')(ns) -- Core's helpers, which the real TOC loads first
 function ns.RegisterModule(id, _, available, install, options) modules[id] = {available = available, install = install} end
 function ns.DefineSkin(_, factory) factory() end -- Core runs it once the target loads
 C_Timer = {}
@@ -64,7 +53,7 @@ CreateFrame = function(kind, name, parent)
 end
 local config = {OpenFrames = {}, FeedGroup = function() end}
 LibStub = function() return config end
-local S = {OnLooksChanged = function(fn) looks[#looks + 1] = fn end}
+local S = {apiVersion = 4, OnLooksChanged = function(fn) looks[#looks + 1] = fn end}
 function S.Shell(f, opts) assert(not combat); f.shell = true; f.shellOptions = opts end
 function S.Panel(f) assert(not f.protected); f.panel = true end
 function S.Tab(f) assert(not f.protected); f.tab = true end
@@ -105,9 +94,9 @@ AuctionatorTabs_Shopping.Selected = function() return 19 end
 AuctionatorTabs_Shopping.DeselectTab = function() AuctionatorShoppingFrame.shown = false end
 assert(AuctionatorTabContainerMixin.OnLoad(frame()) == 'constructor-result'); flush()
 assert(AuctionatorShoppingFrame.shell and input.padded and AuctionatorShoppingFrame.ScrollBar.scroll)
-assert(AuctionatorTabs_Shopping.tab and AuctionatorTabs_Shopping.selected)
-assert(AuctionatorTabs_Shopping:Selected() == 19)
-AuctionatorTabs_Shopping:DeselectTab(); flush(); assert(not AuctionatorTabs_Shopping.selected)
+-- The legacy auction house's tab buttons (AuctionatorTabs_<name>) are left alone: WoW Forever
+-- has only AuctionHouseFrame.
+assert(not AuctionatorTabs_Shopping.tab and AuctionatorTabs_Shopping:Selected() == 19)
 assert(Auctionator.Dialogs.ShowConfirm() == 17); flush()
 assert(AuctionatorDialog1.shell and AuctionatorDialog1.callback() == 'purchase-original')
 local export = frame(); AuctionatorExportTextFrameMixin.OnLoad(export); flush(); assert(export.shell)

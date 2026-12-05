@@ -1,20 +1,10 @@
 -- Synthetic modern auction house with Auctionator; Lua 5.4 host CPU/heap, not WoW profiling.
 -- BENCH_ROOT points at the addon directory to measure.
 local timers, modules = {}, {}
-local ns = {
-    IsEnabled = function() return true end,
-    PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
-}
+local ns = {IsEnabled = function() return true end}
+local Path = dofile('benchmarks/core.lua')(ns, BENCH_ROOT) -- Core's helpers and file lookup
 function ns.RegisterModule(id, _, available, install) modules[id] = {available = available, install = install} end
 function ns.DefineSkin(_, factory) factory() end
--- What Core provides before these files load (no events fire in this workload).
-ns.OnEvent = function() end
-ns.OwnFrames = {}
-function ns.PanelColor(S, r, g, b) -- Core's, as the TOC loads it
-    local pr, pg, pb, pa = S and S.GetPanelColor and S.GetPanelColor()
-    if type(pr) == 'number' and type(pg) == 'number' and type(pb) == 'number' then return pr, pg, pb, pa end
-    return r, g, b
-end
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return false end
 geterrorhandler = function() return function(e) error(e) end end
@@ -109,13 +99,15 @@ for _, key in ipairs({'Shell', 'Panel', 'Inset', 'SetTabSelection', 'EditBox', '
 end
 function S.Tab(f) if not f.tabbed then f.tabbed = true; f:CreateTexture(nil, 'BACKGROUND') end end
 function S.GetAccentColor() return 0.1, 0.8, 0.6 end
-for _, f in ipairs({'/Engine/EUI.lua', '/Engine/Palette.lua'}) do if io.open(BENCH_ROOT .. f) then assert(loadfile(BENCH_ROOT .. f))('EUIAdditionalSkinning', ns) end end
-for _, file in ipairs({'FrameWalk', 'Art', 'Controls', 'Widgets', 'Helpers'}) do -- old copies have Widgets/Helpers
-    local path = BENCH_ROOT .. '/Engine/' .. file .. '.lua'
-    local handle = io.open(path)
-    if handle then handle:close(); assert(loadfile(path))('EUIAdditionalSkinning', ns) end
+-- Engine files, in TOC order; a release loads the ones it has (2.3.2: Accent, Helpers, Widgets).
+for _, file in ipairs({'EUI', 'Palette', 'Accent', 'FrameWalk', 'Art', 'Controls', 'Widgets', 'Helpers'}) do
+    local path = Path(file)
+    if path then assert(loadfile(path))('EUIAdditionalSkinning', ns) end
 end
-if io.open(BENCH_ROOT .. '/Engine/Skin.lua') then assert(loadfile(BENCH_ROOT .. '/Engine/Skin.lua'))('EUIAdditionalSkinning', ns) end
+for _, file in ipairs({'Scoped', 'Skin'}) do
+    local path = Path(file)
+    if path then assert(loadfile(path))('EUIAdditionalSkinning', ns) end
+end
 assert(loadfile(BENCH_ROOT .. '/Skins/Auctionator.lua'))('EUIAdditionalSkinning', ns)
 
 -- Host, two Auctionator panels (Selling open, Shopping hidden): 10 groups of 30 controls,

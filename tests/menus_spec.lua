@@ -2,6 +2,7 @@
 local timers, errors, looks = {}, {}, {}
 local combat, accent = false, 0.4
 local ns = {IsEnabled = function(module) return module and module.enabled end}
+dofile('tests/core_stub.lua')(ns) -- Core's helpers, which the real TOC loads first (its OnEvent is replaced below)
 -- Core's shared event delivery and own-frame set, which the real TOC loads first.
 local listeners = {}
 function ns.OnEvent(event, callback)
@@ -123,6 +124,9 @@ accent = 0.9; for _, fn in ipairs(looks) do fn() end; flush(); assert(arrow.colo
 DropDownList1:Hide(); DropDownList2:Hide()
 assert(layer.alpha == 0 and DropDownList1.MenuBackdrop.alpha == 1 and text.font[1] == 'native-font')
 assert(arrow.color[2] == 0.82 and highlight.color[4] == 1)
+-- A refresh while the menu is hidden leaves it native.
+ns.RefreshPopupMenusNow()
+assert(DropDownList1.MenuBackdrop.alpha == 1 and text.font[1] == 'native-font', 'a hidden menu was styled again')
 -- Reuse for an unrelated addon must not inherit our overlay or font.
 DropDownList1.dropdown, DropDownList1.shown = unrelated, true
 ToggleDropDownMenu(); flush()

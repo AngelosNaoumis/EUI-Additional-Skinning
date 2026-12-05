@@ -121,7 +121,7 @@ assert(ns.HudBorderMode() == 'manual' and ns.BorderMode() == 'blizzWin', 'Defaul
 hudBorderRow.setValue('blizzWin')
 assert(not byText['Default Button Font Size'] and not byText['Disable Button Text Wrapping'],
     'removed font settings still on the Skins page')
-assert(styleRow.getValue() == 'window', 'Button style not EllesmereUI windows by default')
+assert(styleRow.getValue() == 'gamemenu' and styleRow.order[1] == 'gamemenu', 'Button style not Game Menu by default')
 local function FindInset(frame)
     for _, child in ipairs(frame.children) do
         if child.bg then return child end
@@ -132,11 +132,13 @@ EllesmereUI._applyBlizzardConfiguredBorder = function(owner, prefix, legacy) bor
 EllesmereUI.PP = {HideBorder = function(f) f.ppHidden = true end, ShowBorder = function(f) f.ppHidden = false end}
 EllesmereUI._ModuleNS = {EllesmereUIBlizzardSkin = {WSkin = {GetFFD = function(f) ffd[f] = ffd[f] or {}; return ffd[f] end}}}
 EllesmereUIDB = {popupMenuButtonBackgroundColor = {r = 0.54, g = 0, b = 0, a = 0.4}}
+styleRow.setValue('window'); T.Flush()
+assert(EUIAdditionalSkinningDB.buttonStyle == 'window' and styleRow.getValue() == 'window', 'choosing EllesmereUI windows not saved')
 local early = T.Frame('Button', T.Frame('Frame')); ffd[early] = {bg = T.Texture(early, 'BACKGROUND')}
 ns.StyledFacade(T.S).Button(early)
-assert(#early.children == 0 and #borders == 0 and ffd[early].bg.alpha == 1, 'a button changed in the default (window) style')
+assert(#early.children == 0 and #borders == 0 and ffd[early].bg.alpha == 1, 'a button changed in the EllesmereUI windows style')
 styleRow.setValue('gamemenu'); T.Flush()
-assert(EUIAdditionalSkinningDB.buttonStyle == 'gamemenu' and styleRow.getValue() == 'gamemenu' and #early.children == 1,
+assert(EUIAdditionalSkinningDB.buttonStyle == nil and styleRow.getValue() == 'gamemenu' and #early.children == 1,
     'choosing Game Menu as the default not saved or not applied live')
 borders = {}
 local facade = ns.StyledFacade(T.S)
@@ -157,11 +159,11 @@ facade.Button(btn)
 assert(#btn.children == 2 and #borders == 1, 'a second pass rebuilt the inset, overlay host or border')
 before = #popups
 styleRow.setValue('window'); T.Flush()
-assert(EUIAdditionalSkinningDB.buttonStyle == nil and not inset.shown and ffd[btn].bg.alpha == 1 and btn.ppHidden == false
+assert(EUIAdditionalSkinningDB.buttonStyle == 'window' and not inset.shown and ffd[btn].bg.alpha == 1 and btn.ppHidden == false
     and ffd[btn].hover.all == btn and #popups == before, 'switching to the window style is not live')
 assert(ffd[btn].btnBorder.shown and ffd[btn].btnBorder.alpha == 0.5, 'button edge not back in the window style')
 styleRow.setValue('gamemenu'); T.Flush()
-assert(EUIAdditionalSkinningDB.buttonStyle == 'gamemenu' and inset.shown and ffd[btn].bg.alpha == 0 and btn.ppHidden == true
+assert(EUIAdditionalSkinningDB.buttonStyle == nil and inset.shown and ffd[btn].bg.alpha == 0 and btn.ppHidden == true
     and ffd[btn].hover.all == inset and #btn.children == 2, 'switching back to the Game Menu style is not live')
 assert(not ffd[btn].btnBorder.shown, 'button edge back in the Game Menu style')
 -- A Popup Menu colour missing some fields takes them from EllesmereUI's default fill (0.1 grey, 0.8).
@@ -186,22 +188,24 @@ for _, entry in ipairs(ns.skinCatalog) do
     assert(mainRow and mainRow[2] == nil and mainRow.frame._leftRegion.cog,
         entry.label .. ' main row contains inline settings or has no cog')
 end
--- One cog per skin, plus Default Window Border Settings and Default HUD Border Settings.
-assert(#cogs == #ns.skinCatalog + 2, 'a skin or global border created missing or duplicate cogs')
+-- One cog per skin, plus Default Window Border Settings, Default HUD Border Settings and Damage
+-- Meter Card Settings.
+assert(#cogs == #ns.skinCatalog + 3, 'a skin, global border or the meter card created missing or duplicate cogs')
 -- EllesmereUI's hidden search pre-build gets the rows but no cogs (no side effects).
 local cogCount, rowCount = #cogs, #rows
 EllesmereUI.IsSearchPrebuild = function() return true end
 page.buildPage('Skins', {}, -10)
 EllesmereUI.IsSearchPrebuild = nil
 assert(#cogs == cogCount and #rows > rowCount, 'cogs built during the search pre-build')
--- Per button-bearing frame skin: "Default" until set; a skin's own choice wins over the default,
+-- Per button-bearing skin: "Default" until set (OneForAll and Naowh Forever start on EllesmereUI
+-- windows); a skin's own choice wins over the default,
 -- live; "Default" again clears it. Every skin exposes only its applicable Window Border and/or
 -- HUD Border sections (set to Default initially); Whisper Messenger exposes neither.
 for _, entry in ipairs(ns.skinCatalog) do
     local popup, _, sections = CogRows(entry.id)
     local row = popup['Button Style']
-    if entry.buttons and not entry.integration then
-        assert(row and row.get() == 'default', entry.label .. ' has no popup button style set to Default')
+    if entry.buttons then
+        assert(row and row.get() == (entry.buttonStyle or 'default'), entry.label .. ' has no popup button style at its default')
     else assert(not row, entry.label .. ' exposes a meaningless button style') end
     local winSec, hudSec = sections['WINDOW BORDER'], sections['HUD BORDER']
     if entry.noBorders then
@@ -239,6 +243,20 @@ styleRow.setValue('window'); styleRow.setValue('gamemenu'); T.Flush()
 assert(not sackInset.shown, 'the default overrode a skin\'s own choice')
 sackRow.set('default'); T.Flush()
 assert(EUIAdditionalSkinningDB.buttonStyles == nil and sackInset.shown, '"Default" did not hand the skin back to the default')
+-- OneForAll and Naowh Forever start on EllesmereUI windows; "Default" hands them to the main page.
+assert(ns.skinCatalogByID.OneForAll.buttonStyle == 'window' and ns.skinCatalogByID.NaowhForever.buttonStyle == 'window',
+    'OneForAll or Naowh Forever lost their EllesmereUI windows default')
+local ofaRow = CogRows('OneForAll', 'APPEARANCE')['Button Style']
+local naowhRow = CogRows('NaowhForever', 'APPEARANCE')['Button Style']
+assert(naowhRow and naowhRow.get() == 'window', 'Naowh Forever has no Button Style at EllesmereUI windows')
+local ofa = T.Frame('Button', T.Frame('Frame')); ffd[ofa] = {bg = T.Texture(ofa, 'BACKGROUND')}
+ns.StyledFacade(T.S, 'OneForAll').Button(ofa)
+assert(ofaRow.get() == 'window' and ns.ButtonStyle('OneForAll') == 'window' and not FindInset(ofa), 'OneForAll not EllesmereUI windows by default')
+ofaRow.set('default'); T.Flush()
+assert(EUIAdditionalSkinningDB.buttonStyles.OneForAll == 'default' and ofaRow.get() == 'default'
+    and ns.ButtonStyle('OneForAll') == 'gamemenu' and FindInset(ofa).shown, 'OneForAll Default did not follow the main page')
+ofaRow.set('window'); T.Flush()
+assert(EUIAdditionalSkinningDB.buttonStyles == nil and not FindInset(ofa).shown, 'OneForAll back to its default kept a stored choice')
 sackBorderRow.set('manual'); T.Flush()
 assert(ns.SkinBorderSetting('BugSack', 'window') == 'manual' and ns.ResolvedBorderMode('BugSack', 'window') == 'manual', 'per-skin window border override failed')
 -- The manual rows (shared with Naowh Forever) keep this page's labels, show only with Manual

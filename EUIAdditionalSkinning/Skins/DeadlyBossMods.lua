@@ -13,20 +13,22 @@ local function Read(frame, key)
     local method = frame and frame[key]
     if type(method) ~= "function" then return end
     local ok, value = pcall(method, frame)
-    if ok and not (issecretvalue and issecretvalue(value)) then return value end
+    if ok and ns.IsPlain(value) then return value end
 end
 
 local function AddLayer(parent, offset)
     return ns.CreateLayerHost(parent, offset ~= nil and offset or BORDER_LIFT, MAX_LEVEL)
 end
 
-local function ContentLevel(frame, bar, left, right)
-    local level = Read(frame, "GetFrameLevel") or 1
-    for _, region in ipairs({bar, left, right}) do
-        local regionLevel = Read(region, "GetFrameLevel")
-        if type(regionLevel) == "number" and regionLevel > level then level = regionLevel end
-    end
+local function Higher(level, region)
+    local regionLevel = Read(region, "GetFrameLevel")
+    if type(regionLevel) == "number" and regionLevel > level then return regionLevel end
     return level
+end
+
+-- No temporary table: this runs on every DBM ApplyStyle (benchmarks/dbm.lua).
+local function ContentLevel(frame, bar, left, right)
+    return Higher(Higher(Higher(Read(frame, "GetFrameLevel") or 1, bar), left), right)
 end
 
 local function PlaceHull(data, left, right, vertical)
@@ -138,7 +140,7 @@ local function Attach(C)
     end
 
     H.Hook(timers, "CreateBar", function(_, _, id)
-        if not (issecretvalue and issecretvalue(id)) then Watch(timers:GetBar(id)) end
+        if ns.IsPlain(id) then Watch(timers:GetBar(id)) end
     end)
     if ns.OnBorderStyleChanged then
         ns.OnBorderStyleChanged(function(targetId, _, kind)

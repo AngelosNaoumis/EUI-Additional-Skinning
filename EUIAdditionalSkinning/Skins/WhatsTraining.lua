@@ -118,7 +118,7 @@ local function DefineSkin()
                 H.Fade(frame.Background)
                 if IsFloatingProfessions(owner, frame) and H.Once(frame, "profFilterLayout") then
                     local width = frame.Text.GetStringWidth and frame.Text:GetStringWidth() or 32
-                    if type(width) ~= "number" or (issecretvalue and issecretvalue(width)) then width = 32 end
+                    if type(width) ~= "number" or ns.IsSecret(width) then width = 32 end
                     frame:SetSize(math.max(62, math.ceil(width + 22)), 16)
                     frame:ClearAllPoints()
                     frame:SetPoint("TOPRIGHT", owner, "TOPRIGHT", -40, -10)

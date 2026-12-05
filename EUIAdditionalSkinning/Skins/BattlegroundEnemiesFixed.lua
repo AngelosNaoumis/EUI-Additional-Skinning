@@ -151,6 +151,8 @@ local function Install(C)
         end)
     end
 
+    -- Combat hot path (every enemy frame update): plain reads with inline secret checks, not
+    -- ns.IsShown / ns.IsSecret. Their pcall and extra call cost 15-20% here (benchmarks/bge_combat).
     local function SafeShown(region)
         if not region then return false end
         local shown

@@ -48,7 +48,7 @@ do
     EllesmereUI={RegisterSkin=function(name,fn)
         assert(name=='EUI Additional Skinning - OneForAll' and not callbacks[name])
         callbacks[name]=fn
-        fn({IsEnabled=function() return skinEnabled end})
+        fn({apiVersion=4,IsEnabled=function() return skinEnabled end})
     end}
     skinEnabled=false; event('PLAYER_LOGIN')
     loaded.OneForAll=true; event('ADDON_LOADED'); assert(not entry.loaded)

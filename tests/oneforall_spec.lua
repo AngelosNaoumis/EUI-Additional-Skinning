@@ -17,7 +17,6 @@ end
 local unpack = table.unpack
 local ns={
     IsEnabled=function()return enabled end,
-    PlainNumber=function(v)return type(v)=='number' and not (issecretvalue and issecretvalue(v)) end,
     ValidFrame=function(f, allowProtected)
         local k=type(f)
         if (k~='table' and k~='userdata') or type(f.GetObjectType)~='function' then return false end
@@ -26,12 +25,7 @@ local ns={
         return true
     end,
 }
--- Core's shared event delivery and own-frame set, which the real TOC loads first.
-function ns.OnEvent(event, callback)
-    local f = CreateFrame('Frame'); f:RegisterEvent(event)
-    f:SetScript('OnEvent', function(_, ...) callback(...) end)
-end
-ns.OwnFrames = {}
+dofile('tests/core_stub.lua')(ns) -- Core's helpers, which the real TOC loads first
 function ns.RegisterModule(id,_,available,install) modules[id]={available=available,install=install} end
 function ns.DefineSkin(_,fn) fn() end
 InCombatLockdown=function()return combat end
@@ -211,7 +205,7 @@ CreateFrame=function(kind,name,parent,template)
     if not parent then events[#events+1]=f end
     return f
 end
-local S={}
+local S={apiVersion=4}
 local primitiveButtons={}
 local shells={}
 function S.GetFont()return face,''end
@@ -918,6 +912,20 @@ hudBorderOn=false;for _,fn in ipairs(borderListeners)do fn('OneForAll',nil,'hud'
 assert(not bandHost:IsShown() and not marksHost:IsShown(),'HUD Border Off left OneForAll border hosts shown')
 hudBorderOn=true;for _,fn in ipairs(borderListeners)do fn('OneForAll',nil,'hud')end
 assert(bandHost:IsShown() and marksHost:IsShown(),'HUD border did not return when switched back on')
+-- Buff Reminder cards built at login by OneForAll's own local check (2 s after entering the world;
+-- no hooked A.QoL call): the card's RoundRect queues the card skin and its NewFS calls queue the
+-- factory flush in the same frame. Both must run; the cards present at load get the panel fill.
+local buffHolder=CreateFrame('Frame','OneForAllBuffReminder',UIParent)
+local buffCard=CreateFrame('Frame',nil,buffHolder)
+buffCard.back=buffCard:CreateTexture(nil,'BACKGROUND');buffCard.back:SetColorTexture(.04,.04,.05,.78)
+buffCard.icon=buffCard:CreateTexture(nil,'ARTWORK')
+local buffRing=CreateFrame('Frame',nil,buffCard)
+UI.RoundRect(buffCard,buffRing,'OVERLAY',0,6,0,.62,.48,.26,.9,UI.ASSET_ROOT..'window_ring')
+buffCard.title=A.NewFS(buffCard,nil,'OVERLAY','GameFontNormalLarge')
+buffCard.bar=buffCard:CreateTexture(nil,'OVERLAY');buffCard.bar:SetColorTexture(.58,.51,.79,1)
+flush()
+assert(buffCard.back.base[4]==.85 and buffCard.bar.base[4]==.95,'Buff Reminder card present at load not skinned')
+OneForAllBuffReminder=nil -- the next client run builds its own
 -- Optional target absent and the pre-existing Forever Companion namespace stay independent.
 OneForAll=nil;assert(not m.available());OneForAll=A
 print('PASS: OneForAll '..client..' '..(source and 'external Widgets.lua' or 'source-shaped')..': eight lazy sections, native actions/returns, rarity/art/model ownership, pooled state, theme/opacity/toggle/combat')

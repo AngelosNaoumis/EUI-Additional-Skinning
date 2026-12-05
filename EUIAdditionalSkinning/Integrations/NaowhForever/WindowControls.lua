@@ -282,9 +282,7 @@ function NS.CreateWindowControls(GetSkin)
         end
     end
 
-    local function PlainChannel(value)
-        return type(value) == "number" and not (issecretvalue and issecretvalue(value))
-    end
+    local PlainChannel = A.PlainNumber
 
     local function TrackFill(region, theme, role, alpha)
         local state = {role = role, r = theme[role].r, g = theme[role].g, b = theme[role].b, a = alpha or 1}
@@ -292,7 +290,7 @@ function NS.CreateWindowControls(GetSkin)
         hooksecurefunc(region, "SetColorTexture", function(_, r, g, b, a)
             if state.painting or fills[region] ~= state then return end
             if not (PlainChannel(r) and PlainChannel(g) and PlainChannel(b)
-                    and (PlainChannel(a) or (not (issecretvalue and issecretvalue(a)) and a == nil))) then return end
+                    and (PlainChannel(a) or (A.IsPlain(a) and a == nil))) then return end
             local color = theme[role]
             if r ~= color.r or g ~= color.g or b ~= color.b then
                 fills[region] = nil

@@ -25,6 +25,12 @@ Tab construction was inspected in the installed OneForAll 6.7.1 source. In-game 
 
 ## Decisions
 
+- **Button Style** starts on EllesmereUI windows (catalog `buttonStyle`); its **Default** follows
+  the Skins page's default button style (Game Menu unless changed).
+- Buff Reminder cards queue their skin under their own key (`"buffReminder"`), not the shared
+  `module` key: a card's `NewFS` calls queue the factory flush under `module` in the same frame and
+  replaced it, so the cards OneForAll builds at login (its local check, 2 s after entering the
+  world, no hooked `A.QoL` call) stayed unskinned.
 - Main navigation tabs retain the native icons, hover and active underline. The shared button style suppresses the extra outline on these tabs.
 
 - Constructors are observed once; pooled widgets repaint through their own setters, so warm reopen/selection cycles create nothing and read no hierarchy (mock benchmark in `oneforall_spec`: 0 new objects, 0 discovery reads over 1000 cycles).

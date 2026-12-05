@@ -2,14 +2,8 @@
 local timers, enabled, visits, hooks, painted = {}, true, {}, 0, 0
 local ns = {
     IsEnabled = function() return enabled end,
-    PlainNumber = function(v) return type(v) == 'number' and not (issecretvalue and issecretvalue(v)) end,
 }
--- Core's shared event delivery and own-frame set, which the real TOC loads first.
-function ns.OnEvent(event, callback)
-    local f = CreateFrame('Frame'); f:RegisterEvent(event)
-    f:SetScript('OnEvent', function(_, ...) callback(...) end)
-end
-ns.OwnFrames = {}
+dofile('tests/core_stub.lua')(ns) -- Core's helpers, which the real TOC loads first
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 geterrorhandler = function() return function(e) error(e) end end
 hooksecurefunc = function(o, key, fn)
@@ -37,7 +31,7 @@ end
 for _, file in ipairs({'Palette', 'FrameWalk', 'Art', 'Controls'}) do
     assert(loadfile('EUIAdditionalSkinning/Engine/' .. file .. '.lua'))('EUIAdditionalSkinning', ns)
 end
-local S = {Font = function() end, EditBox = function(f) f.skinned = true; painted = painted + 1 end}
+local S = {apiVersion = 4, Font = function() end, EditBox = function(f) f.skinned = true; painted = painted + 1 end}
 local module, exclude = {}, nil
 local H = ns.CreateSkinHelper(S, module)
 -- UI fields can be functions or asset IDs, not just frames.

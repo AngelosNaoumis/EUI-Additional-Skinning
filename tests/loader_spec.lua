@@ -29,7 +29,7 @@ installed.ForeverDungeonJournal, loaded.ForeverDungeonJournal = true, true
 installed.LagBuddy, loaded.LagBuddy = true, true
 local euiAPI = {RegisterSkin = function(name, fn)
     assert(not entries[name]); entries[name] = fn
-    fn({IsEnabled = function() return name ~= 'EUI Additional Skinning - Forever Dungeon Journal' end})
+    fn({apiVersion = 4, IsEnabled = function() return name ~= 'EUI Additional Skinning - Forever Dungeon Journal' end})
 end}
 EllesmereUI = nil
 assert(loadfile('EUIAdditionalSkinning/Core/Catalog.lua'))('EUIAdditionalSkinning', ns)
@@ -62,7 +62,7 @@ assert(attempts.Attune == 1 and attempts.WhatsTraining == 1, 'deferred targets a
 for _ = 1, 25 do event('ADDON_LOADED', 'Unrelated') end
 assert(attempts.BugSack == 1 and attempts.Attune == 1 and attempts.OneForAll == 1 and attempts.WhatsTraining == 1, 'reactivated')
 -- The EUI toggle for Forever Dungeon Journal was off; turning it on hands a new facade over.
-entries['EUI Additional Skinning - Forever Dungeon Journal']({IsEnabled = function() return true end})
+entries['EUI Additional Skinning - Forever Dungeon Journal']({apiVersion = 4, IsEnabled = function() return true end})
 assert(attempts.ForeverDungeonJournal == 1, 'EUI toggle on did not activate')
 assert(not ns.skinCatalogByID.BugSack.factory and ns.skinCatalogByID.HuntersFieldGuide.factory, 'factory lifecycle incorrect')
 -- Replay an account/name mismatch: only the player's GUID decides.

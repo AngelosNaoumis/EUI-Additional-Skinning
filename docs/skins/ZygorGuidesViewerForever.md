@@ -1,0 +1,100 @@
+# Zygor Guides Viewer
+
+`Skins/ZygorGuidesViewerForever.lua` · tests: `zygorguidesviewerforever_spec` · media: `Media/Zygor/`
+
+Zygor Guides Viewer (Forever edition) in EllesmereUI's look: the guide viewer (Zygor's "tracker")
+on EllesmereUI's panel colour with the HUD border, the player's font and accent, goal rows in our
+tones, Font Awesome icons on its buttons, the navigation arrow in our colours (or one of two
+picture sheets), and Zygor's action buttons squared with the HUD border. Zygor's settings windows
+and guide menu are left as they are. The ideas and media come from **Zygor Bridge**, a Daylight UI
+plugin by riotinprogress (MIT); see "Credits" below.
+
+## Scope
+
+| Part | Look |
+| --- | --- |
+| Guide viewer | Panel colour fill (Background Opacity, 80 % by default) and the **HUD Border**; Zygor's window, toolbar and tab backdrops clear; no title logo or tab art; step backdrop without its art. |
+| Text | EllesmereUI's font on step lines (through `ZGV.Font`), step number, tab titles, progress text and the arrow's two lines. |
+| Accent | Zygor's orange style keys (accent, accent buttons, notification bubble, guide marks) in the EllesmereUI accent; an accent line under the selected tab. |
+| Buttons | Font Awesome / Fluent icons on the title bar, toolbar and tab buttons; grey at rest, accent on hover, Zygor's glow off. The share button keeps Zygor's sync meaning (green synced, grey alone). |
+| Goal rows | `goal.tga` fill: unfinished in the "bad" tone blending through gold to green as the count goes up (Zygor's own blend), finished in the "good" tone. Other states (impossible, warning) stay Zygor's. |
+| Progress bar | `goal.tga` as its fill, shown whole; Zygor's mode colours kept. |
+| Arrow | **Arrow Colors**: accent ahead, gold to the side, red behind (EllesmereUI, default) or Zygor's. **Arrow Design**: Questward (default), Waypoint Tracker or Zygor's. No border. |
+| Action buttons | Icons cropped square, the **HUD Border**, an accent highlight; the bar's backdrop clear; its close button in our xmark. |
+| Map button | **Hide Map Button** (on by default) hides Zygor's world map button (`ZygorWorldMapMenu`). |
+| Auction house button | **Hide Auction House Button** (on by default) hides Zygor's Gold button on the auction house window. |
+
+Settings are in the skin's three-dot popup: TRACKER, ARROW, BUTTONS. All apply at once except
+Arrow Design, which needs a `/reload`.
+
+## Frame map
+
+From Zygor's source (GPL, read for names only). The skin reaches all of it through `_G.ZGV`.
+
+| What | Where |
+| --- | --- |
+| Look | `ZGV.CurrentSkinStyle`, the active style table (`Skins.lua` `SetSkin`); `Transparent` is its clear colour. |
+| Repaint | `ZGV.Frame:ApplySkin()` (viewer); message `SKIN_UPDATED` before Zygor repaints with a new style. |
+| Viewer | `ZGV.Frame` (`ZygorGuidesViewerFrame`), its `Border`; `Border.TitleBar.CloseButton`, `Border.MenuSettingsButton`, `Border.TabContainer.TabsAddButton/TabsMoreButton`, `Border.Toolbar.PrevButton/NextButton/ReportStep/MenuAdditionalButton/GuideShareButton` (`Skins\Default\ViewerFrame.xml`). |
+| Step lines | `ZGV.Frame.stepFramePools` → step `.lines` → `line.back`, `line.goal:GetStatus()`, `line:SetFadeAnimRGBA()`, `line.anim_fade`; redrawn by `ZGV:DoUpdateFrame()` (hooked). |
+| Tabs | `ZGV.Tabs.Pool[i]`: `.Button`, `.Text`, `.Icon`, `.Close`, `.isActive`, `.guide`. |
+| Progress bar | `ZGV.ProgressBar.Texture`, `.Text`. |
+| Arrow | `ZGV.Pointer.ArrowSkins[id].options` (`color_gradient`, read by `SetupColors`) and `.frame` (`title`, `desc`, `arrow.arr` sprite, `arrow.arrspecular`, `ShowTraveling(elapsed, angle)` each update). |
+| Action buttons | `ZGV.ActionBar.Frame` (secure, left alone), `.ButtonOverlayPool` (plain overlay buttons with `.icon`), `:ReanchorButtons()` after each refill (hooked). |
+| Map button | `ZygorWorldMapMenu` = `ZGV.MapCoords.MapButtonFrame`, made by `MapCoords:SetupMapButtons()` (hooked). |
+| AH button | `ZGV.Gold.Appraiser.AuctionButtonFrame` (no name), made by `Appraiser:MakeOptionsButton()` on the auction house's first display mode change (hooked). |
+
+## Decisions
+
+- **Style keys, not frame edits.** Zygor reads its whole look from the active style table on every
+  repaint, so writing our values there (once, compared first) holds through resizes, its opacity
+  toggle and new windows with no per-frame hooks. Nothing reaches Zygor's saved settings. The
+  colour tables are ours and change in place, so Zygor's references stay valid; a colour change
+  repaints the viewer once.
+- **The shell sits under Zygor's `Border`**, one level below the viewer, so it shows and hides with
+  Zygor's chrome; the border host sits above, so steps never cover it.
+- **Goal rows**: Zygor colours them on every redraw and sends no message, so `DoUpdateFrame` is
+  post-hooked and the rows are dressed before the frame is drawn. Zygor's own colour layer is
+  made clear with its `SetFadeAnimRGBA`, so its flashes still play; our fill steps aside while
+  one plays and comes back when it ends.
+- **Action buttons**: the buttons that act are secure (`SecureActionButtonTemplate`); the icons
+  Zygor shows over them are plain overlays, so only those are dressed. A sheet icon (Zygor's own
+  "script" icons) keeps its crop.
+- **Hiding the map and auction house buttons** is the one place the skin hides another addon's
+  frames, on the player's request: `Hide()` plus an `OnShow` post-hook. Hiding also stops the
+  `OnUpdate` scripts Zygor runs on them every frame.
+- **Not taken from Zygor Bridge**: moving the tabs into the title bar (a layout change), its
+  per-frame fade driver for gradient bars, wrapping Zygor's `info` text function (would replace
+  a callback), recolouring the arrow text every update, the guide menu and settings windows.
+- **Media**: the PNG icons are 64 px TGA files (the package ships only TGA); the Waypoint Tracker
+  sheet is halved to 1152 x 1536 (128 px a frame, like Questward) to keep the download small.
+
+## Performance
+
+- Off or without Zygor: nothing loads (catalog factory).
+- Per pass: style-key and colour comparisons, nine icon buttons, the tab pool, the shown step
+  lines, the arrow frames and the active action overlays; every write is compared first, and
+  borders are drawn again only when the HUD border style changes.
+- Per Zygor redraw (`DoUpdateFrame`): one walk of the shown step lines.
+- Per frame: while a picture **Arrow Design** is chosen (the default), each arrow update picks the
+  sheet frame for the angle (texture coordinates only change when the frame does).
+
+## Known limits
+
+- Zygor's dropdown menus, guide menu, settings and other windows keep Zygor's look.
+- The arrow text keeps Zygor's colour codes.
+- Arrow Design applies after a `/reload`.
+
+## Credits
+
+- Zygor Bridge (Daylight UI plugin) by riotinprogress, MIT: ideas and `goal.tga`.
+- Font Awesome Free icons by Fonticons, Inc., CC BY 4.0 (converted to 64 px white TGA).
+- Fluent UI System Icons by Microsoft, MIT (`fluent-navigation`).
+- Waypoint Tracker arrow sheet by sanjaygbhat (mythrandir), MIT (resized).
+- Questward arrow sheet by Odigo, public domain.
+
+The full notices are in `LICENSE`.
+
+## History
+
+- First version: viewer, arrow, action buttons, map and auction house button options.

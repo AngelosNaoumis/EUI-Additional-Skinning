@@ -6,7 +6,7 @@ local Auras = {
     hooked = setmetatable({}, { __mode = "k" }),
     hosts = setmetatable({}, { __mode = "k" }),
 }
-NS:RegisterModule("Auras", Auras)
+NS.Auras = Auras
 
 local function HideGroundRegions(...)
     for index = 1, select("#", ...) do

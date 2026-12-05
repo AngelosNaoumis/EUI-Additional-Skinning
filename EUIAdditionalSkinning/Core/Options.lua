@@ -14,6 +14,8 @@ local function RefreshOptions()
     EUI:RefreshPage()
 end
 
+ns.RefreshOptions = RefreshOptions
+
 local function MasterOff() return ns.DB().disabled and true or false end
 
 local generation = 0
@@ -82,11 +84,11 @@ local STYLE_NAMES = {gamemenu = "Game Menu", window = "EllesmereUI windows"}
 local function ButtonDefaultRow()
     return {
         type = "dropdown", text = "Default button style",
-        tooltip = "How buttons in the skinned addons look, unless a skin below has its own choice. EllesmereUI windows (default): the window skins' dark grey button. Game Menu: your EllesmereUI Popup Menu button colour and border, like the Game Menu.",
-        values = STYLE_NAMES, order = {"window", "gamemenu"},
+        tooltip = "How buttons in the skinned addons look, unless a skin below has its own choice. Game Menu (default): your EllesmereUI Popup Menu button colour and border, like the Game Menu. EllesmereUI windows: the window skins' dark grey button.",
+        values = STYLE_NAMES, order = {"gamemenu", "window"},
         getValue = function() return ns.ButtonStyle() end,
         setValue = function(value)
-            ns.DB().buttonStyle = value == "gamemenu" and "gamemenu" or nil
+            ns.DB().buttonStyle = value == "window" and "window" or nil
             ns.RefreshButtonStyle()
         end,
     }
@@ -95,7 +97,11 @@ end
 local function SetButtonStyle(entry, value)
     local db = ns.DB()
     if type(db.buttonStyles) ~= "table" then db.buttonStyles = {} end
-    db.buttonStyles[entry.id] = (value == "gamemenu" or value == "window") and value or nil
+    if value ~= "gamemenu" and value ~= "window" then value = "default" end
+    -- Store only what differs from the skin's own default ("default" is stored for a skin that
+    -- starts on a style of its own, so it can follow the main page).
+    if value == (entry.buttonStyle or "default") then value = nil end
+    db.buttonStyles[entry.id] = value
     if next(db.buttonStyles) == nil then db.buttonStyles = nil end
     ns.RefreshButtonStyle(entry.id)
 end
@@ -179,7 +185,7 @@ end
 local function PopupSections(entry)
     local sections = {}
     local appearance = {}
-    if entry.buttons and not entry.integration then
+    if entry.buttons then
         appearance[#appearance + 1] = {
             type = "dropdown", label = "Button Style",
             tooltip = "Default follows the button style on the main Skins page.",
@@ -427,6 +433,11 @@ local function BuildSkins(_, parent, y)
 
     Section("ELLESMEREUI", 10)
     AddRow(BagBorderRow())
+
+    Section("DAMAGE METER", 10)
+    local meter = ns.Meter.Options
+    local meterRow = AddRow(meter.CardRow(), meter.HideRow())
+    Cog(meterRow and meterRow._leftRegion, "Damage Meter Card Settings", meter.Sections)
     return math.abs(y)
 end
 

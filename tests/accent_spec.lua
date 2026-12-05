@@ -52,7 +52,6 @@ iconFacade.SquareIcon(icon, window, 4)
 assert(iconCall[1] == icon and iconCall[2] == nil and iconCall[3] == 4,
     'soft icon adapter lost the rarity when leaving a decorative slot border alone')
 
-T.S.apiVersion = 1
 -- A border turned off (size 0; a nil style falls back to the EllesmereUI Windows border).
 local providerStyle = {size = 0}
 T.SetBorderStyle(ns, function() return providerStyle end)
@@ -69,13 +68,13 @@ ns.CreateSkinHelper(T.S, {}).FloatingPanel(note)
 assert(type(note.skin.Panel) == 'table' and note.skin.Panel.noBorder and configured[note] == 2 and note.Center:GetAlpha() == 0,
     'floating panel kept the grey edge instead of the configured border')
 
--- Soft skin on an older EllesmereUI: a borderless control's new 1px edges are cleared and stay
+-- Soft skin: a borderless control's new 1px edges are cleared and stay
 -- cleared when EllesmereUI repaints them; a bordered control keeps them. The repaint hook does
 -- nothing while the skin is off.
 local on = true
 local softModule = {id = 'SoftSpec', skin = {IsEnabled = function() return on end}}
 local edgeHosts = {}
-local legacy = {apiVersion = 1, Button = function(button)
+local edged = {apiVersion = 4, Button = function(button)
     local host = T.Frame('Frame', button); edgeHosts[button] = host
     for i = 1, 4 do
         local edge = T.Texture(host, 'BORDER'); edge:SetSize(i <= 2 and 1 or 20, i <= 2 and 20 or 1)
@@ -83,7 +82,7 @@ local legacy = {apiVersion = 1, Button = function(button)
     end
 end}
 local plainButton, keptButton = T.Frame('Button'), T.Frame('Button')
-local soft = ns.CreateSoftSkin(legacy, softModule, function(f) return f == plainButton end)
+local soft = ns.CreateSoftSkin(edged, softModule, function(f) return f == plainButton end)
 soft.Button(plainButton); soft.Button(keptButton)
 local function Alphas(button)
     local out = {}

@@ -2,7 +2,7 @@
 
 EllesmereUI skins for Angler's Field Guide, Attune, Auctionator, BattlegroundEnemiesFixed, BugSack,
 Deadly Boss Mods, Forever Dungeon Journal, GearQuest Forever, Hunter's Field Guide, OneForAll,
-What's Training?, Whisper Messenger and Naowh Forever, plus EllesmereUI Bags borders, in one addon
+What's Training?, Whisper Messenger, Zygor Guides Viewer and Naowh Forever, plus EllesmereUI Bags borders and a Damage Meter Card, in one addon
 (WoW Forever, interface 16001). The list is `Core/Catalog.lua`. Cosmetic only, so
 **runtime cost is the first priority**.
 
@@ -19,6 +19,7 @@ the root one; `scripts/package.py` refuses anything else). Lua paths in the docs
 | How it fits together | `ARCHITECTURE.md` | Every Lua file |
 | Write a new skin | `SKIN-DEVELOPMENT.md`, `docs/API.md`, a frame dump | Other skins' Lua, `Engine/FrameWalk.lua`, `Art.lua`, `Controls.lua` internals |
 | Change an existing skin | `docs/skins/<Addon>.md`, then the section of `Skins/<Addon>.lua` it names | The rest |
+| The Damage Meter Card | `docs/DamageMeter.md`, then `Integrations/DamageMeter/<file>` it names | Skin docs |
 | Naowh Forever styling | `ARCHITECTURE.md` "Naowh Forever", then `Integrations/NaowhForever/Runtime.lua` by section | Frame-skin docs |
 | Look up a helper | `docs/API.md` (signature, purpose, file:line) | Whole files |
 | Reach EllesmereUI or pick a colour | `Engine/EUI.lua` (`ns.EUI`), `Engine/Palette.lua` (`ns.Palette`) | EllesmereUI's source |
@@ -34,7 +35,7 @@ python tests/run.py                                    # lint, Lua 5.1 compile, 
 python tests/run.py --lua 5.4                          # same on 5.4
 python scripts/new_skin.py <AddonFolder> --label "X"   # skin + spec + doc + catalog + TOC
 python scripts/api_index.py                            # after changing any ns.* / H.* function or its comment
-python scripts/benchmark.py <auctionator|menus|scan> --before <copy>   # after per-pass or hook changes
+python scripts/benchmark.py <auctionator|bge_combat|dbm|menus|naowh|scan|skins> --before <copy>   # after per-pass or hook changes
 python scripts/package.py                              # before a release
 ```
 
@@ -50,7 +51,7 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | No globals WoW Forever lacks (`GetItemInfo`, ...): use the `C_` form. | `lint.py` [forever-global] |
 | No `OnUpdate` scripts or repeating timers in skins; hooks and events only. | `lint.py` [polling] |
 | Skins don't handle combat themselves (`ns.Skin`/`Scoped` defer passes). | `lint.py` [combat] |
-| Visual only: post-hooks (`H.Hook`, `H.Script`), never `SetScript` on a target's frames, never replace a target's callbacks, fade art with alpha. **Factory exceptions:** Naowh Forever and OneForAll wrap selected factories and preserve their return values; OneForAll also wraps its gear planner's `paintSlots` to keep a known item quality (ARCHITECTURE.md), and GearQuest Forever calls `Tracker:Refresh` once after a font change so rows are laid out again (`docs/skins/GearQuestForever.md`). | `lint.py` [setscript]; review |
+| Visual only: post-hooks (`H.Hook`, `H.Script`), never `SetScript` on a target's frames, never replace a target's callbacks, fade art with alpha. **Factory exceptions:** Naowh Forever and OneForAll wrap selected factories and preserve their return values; OneForAll also wraps its gear planner's `paintSlots` to keep a known item quality (ARCHITECTURE.md), and GearQuest Forever calls `Tracker:Refresh` once after a font change so rows are laid out again (`docs/skins/GearQuestForever.md`). Zygor Guides Viewer writes values into Zygor's active style table (`ZGV.CurrentSkinStyle`, never its saved settings) and, when the player asks, hides Zygor's world map and auction house buttons (`docs/skins/ZygorGuidesViewerForever.md`). | `lint.py` [setscript]; review |
 | Reject protected and forbidden frames (`H.Allowed` first). OneForAll handles inherited protection out of combat within target windows and skips explicitly protected controls. | `H.Scan` skips them; review |
 | Every skin is a catalog entry plus `ns.DefineSkin`; never add option rows by hand. | `tests/options_spec.lua` |
 | Every skin has `docs/skins/<Addon>.md` and a spec that loads it; `docs/API.md` matches the code. | `lint.py` [docs] |
@@ -62,7 +63,7 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | No secret-value comparisons or arithmetic (12.x combat data). | Judgment |
 | Auctionator's repository asks AI tools not to use it as a reference: work from its frames. | Judgment |
 | BattlegroundEnemiesFixed: use the GitHub version (github.com/rbgdevx/battleground-enemies-fixed, GPL-2.0, no AI restriction) as the reference. Its code may be used (this addon is GPL-2.0 too): keep its copyright notice with any copied code and name it in README's credits. | Judgment |
-| This addon is GPL-2.0. Code or art taken from elsewhere needs a GPL-2.0-compatible licence (MIT, BSD, GPL-2.0); keep its notice in the file. One exception: the Gilroy fonts (`Media/Fonts/Gilroy-*.ttf`) are bundled under the author's own commercial licence, noted in `LICENSE` and README's credits; don't add other non-free files. | Judgment |
+| This addon is GPL-2.0. Code or art taken from elsewhere needs a GPL-2.0-compatible licence (MIT, BSD, GPL-2.0); keep its notice in the file. One exception: the Gilroy fonts (`Media/Fonts/Gilroy-*.ttf`) are bundled under the author's own commercial licence, noted in `LICENSE` and README's credits; and the Font Awesome Free icons (`Media/Zygor/fontawesome-*.tga`) are CC BY 4.0, noted the same way. Don't add other non-free files. | Judgment |
 
 Exceptions: a tag on the line or the line above, naming who and why; an optional date expires it.
 Keys: `format`, `forever-global`, `polling`, `combat`, `setscript`, `docs`, `eui`, `state`, `grey`.
@@ -87,6 +88,9 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
 
 - `x and false or nil` is always `nil` in Lua: write the `if`.
 - Enable state is cached per character for the session (it can't change without a reload).
+- Read a target's shown state with `ns.IsShown` / `ns.IsVisible` and secret checks with
+  `ns.IsSecret` / `ns.IsPlain` / `ns.PlainNumber` (Core); don't write `issecretvalue` checks by hand.
+  Exception: a measured combat hot path (BattlegroundEnemiesFixed's frame updates) keeps inline checks.
 - `GetLeft()` and friends are nil until layout: measure in `after`, mark done only then.
 - A global hook (`UIDropDownMenu_AddButton`, `PanelTemplates_*`) runs for the whole UI: return at
   once unless the frame is yours.
@@ -126,19 +130,30 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
 ## Compatibility risks (all guarded; check after an EllesmereUI or Naowh Forever update)
 
 - EllesmereUI internals all live in `Engine/EUI.lua` and are listed in `EUI.INTERNALS`; `/eas` names
-  any that went missing and says when EllesmereUI is newer than `EUI.TESTED_VERSIONS`. They are
+  any that went missing. EllesmereUI older than `EUI.MIN_VERSION` (10.0), or a skin facade older than `EUI.MIN_SKIN_API` (4), loads no skin, and chat and `/eas` say so. They are
   `_ModuleNS` (the window engine `WSkin`: `FFD`, `AtlasBorder`, `ButtonBorder`, `ButtonBorderColor`,
-  `RefreshBorders`), `PP.GetBorders` and `_bdBorderData` (border frames), and `BorderPxSliderCfg`/`BorderOffsetRowCfgs` (manual border controls, options addon). Main window shells and borders use the public `S.Shell` (`apiVersion = 4`) primitive; `Engine/Controls.lua` uses `ns.SetNativeButtonPartsShown` for Game Menu button toggling. Field Guide panels use the public `S.Panel` primitive.
+  `RefreshBorders`), `PP.GetBorders` and `_bdBorderData` (border frames), and `BorderPxSliderCfg`/`BorderOffsetRowCfgs` (manual border controls, checked only while EllesmereUIOptions is loaded).
+  Border constants (`BORDER_STEP_OF_LABEL`, `ELLESMERE_GREEN`, `RESKIN.BRD_ALPHA`) and border calls
+  (`HideBorderStyle`, `SetBorderStyleColor`, the `sepV` divider) are read through `ns.EUI` too, each with a fallback. Main window shells and borders use the public `S.Shell` (`apiVersion = 4`) primitive; `Engine/Controls.lua` uses `ns.SetNativeButtonPartsShown` for Game Menu button toggling. Field Guide panels use the public `S.Panel` primitive.
 - EllesmereUI Chat internals for the Whisper Messenger button (`ns.EUI.ChatFrameData`, `ns.EUI.ChatSettings`):
   `_chatCFD(ChatFrame1)` (`sidebar`, `_iconChainOrder`, `*Btn`) and `_ECHAT_DB.profile.chat`; without them it uses the chat corner.
 - The Game Menu button style (`ns.EUI.ApplyGameMenuBorder`): `_applyBlizzardConfiguredBorder`, the `popupMenuButton*`
   settings, and `Engine/Borders.lua` `ns.SetNativeButtonPartsShown` (`Engine/Controls.lua`).
 - Naowh Forever internals: the factories `Runtime.lua` wraps (ARCHITECTURE.md "Naowh Forever").
+- EllesmereUI Damage Meters internals for the Damage Meter Card (`ns.EUI.SetDamageMetersHidden`,
+  `DamageMeterSettings`, `DamageMeterBarTexture`): `_ModuleNS.EllesmereUIDamageMeters` `ToggleDMWindows`
+  and `_toggleHidden`, `EDM.DB()` and `_dmInternals.GetBarTexturePath`; without them the hide option is
+  locked and the card uses its own look.
 - Attune (`Integrations/Attune/*`, ported from BeautifulSkins_Attune, MIT, HeartOfD2) reads Attune internals
   listed in `Integrations/Attune/Adapters/AttuneCompat.lua` (`Attune_MainFrame`, `AttuneBronzeChrome`,
   `Attune_Line*`/`Attune_Node_*`, `Attune_DB`, `Attune_Data`, `AttuneLang`, `Attune_Select`,
   `Attune_ApplyGraphZoom`, `Attune_PathForAttune`, `AttuneNextFrame`, `AttuneQuestDetail`,
   `attunelocal_resultHolder`).
+- Zygor Guides Viewer (`Skins/ZygorGuidesViewerForever.lua`) reads Zygor internals through `_G.ZGV`:
+  `CurrentSkinStyle`, `Frame:ApplySkin`, `Frame.Border` buttons, `Frame.stepFramePools`, `Tabs.Pool`,
+  `ProgressBar`, `Pointer.ArrowSkins`, `ActionBar.ButtonOverlayPool`/`ReanchorButtons`,
+  `MapCoords.SetupMapButtons`/`MapButtonFrame`, `Gold.Appraiser.MakeOptionsButton`/`AuctionButtonFrame`,
+  `DoUpdateFrame` and the `SKIN_UPDATED` message (frame map in its doc).
 - `Engine/Dev.lua` (`/eas dump`, `probe`, `perf`) ships in the package; the commands work only with Debug
   Mode on (`ns.DebugMode()`, Skins page) and do no work otherwise.
 - Commands: `/eas` and `/easnf` (Naowh Forever) only; one handler each (`core_spec` checks).
@@ -152,7 +167,7 @@ window; switchable from its options row (reload offered); doc and spec complete;
 ## Keeping docs current
 
 Update the skin's doc with the code, `docs/API.md` with `api_index.py`, and `CHANGELOG.md` per
-release. `curseforge/description.html` (HTML for CurseForge's editor) and `curseforge/logo.png` are the
-CurseForge page; keep them true to the addon (`tests/test_curseforge.py` checks every skin is named)
+release in Keep a Changelog form (`## [x.y.z] - date`, Added/Changed/Removed/Fixed, compare links). `curseforge/description.html` (HTML for CurseForge's editor) and `curseforge/logo.png` are the
+CurseForge page, and `curseforge/changelog.html` is the player-facing changelog of the latest release (no internals); keep them true to the addon (`tests/test_curseforge.py` checks every skin is named)
 and upload them by hand when they change. The logo and `Media/Icon.tga` are the same image. When a mistake is
 corrected in review, add the rule here, and a lint check if it can be enforced.

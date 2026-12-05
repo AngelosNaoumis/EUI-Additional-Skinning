@@ -374,13 +374,11 @@ end
 -- (an equipped gear set in the accent, a hovered button), the HUD border's colour otherwise.
 local function Tint(frame)
     if not applied[frame] then return end
-    local E = A.EUI.Host()
-    if not E.SetBorderStyleColor then return end
     local style = EdgeStyle()
     if style.size <= 0 then return end
     local tint = tints[frame]
     local color = tint and ns and ns.THEME[tint.role] or style
-    pcall(E.SetBorderStyleColor, BorderHost(frame), color.r, color.g, color.b, tint and tint.a or style.a)
+    A.EUI.Call("SetBorderStyleColor", BorderHost(frame), color.r, color.g, color.b, tint and tint.a or style.a)
 end
 
 RefreshAccentBorders = function()
@@ -410,8 +408,7 @@ end
 local function ApplyEdge(frame, preserveHidden)
     local style = EdgeStyle()
     if style.size <= 0 then
-        local hide = (A.EUI.Host() or {}).HideBorderStyle
-        if hide then hide(BorderHost(frame)) end
+        A.EUI.HideBorder(BorderHost(frame))
         if not applied[frame] then
             edgeCount = edgeCount + 1
             applied[frame] = true
@@ -426,7 +423,7 @@ local function ApplyEdge(frame, preserveHidden)
     local wasShown, restoreHidden
     if preserveHidden ~= false then
         wasShown = target:IsShown()
-        restoreHidden = not (issecretvalue and issecretvalue(wasShown))
+        restoreHidden = A.IsPlain(wasShown)
     end
     local ok, err = A.DrawConfiguredBorder(target, style)
     if restoreHidden and not wasShown then target:Hide() end
@@ -454,7 +451,7 @@ SyncShown = function(frame)
     local naowh = follows[frame]
     if not (naowh and applied[frame]) or EdgeStyle().size <= 0 then return end
     local shown = naowh:IsShown()
-    if issecretvalue and issecretvalue(shown) then return end
+    if A.IsSecret(shown) then return end
     local pp, bd = BorderFrames(frame)
     local textured = EdgeStyle().texture ~= SOLID
     local key = shown and (textured and 2 or 1) or 0
@@ -614,7 +611,7 @@ end
 
 local function HookAuraIcons()
     if not (db and db.auraBorders and ns) then return end
-    local module = NS.Modules.Auras
+    local module = NS.Auras
     if not module then return end
     module:Initialize(ns, db, Skinned, AccessibleFrame, CreateAuraBorder)
     hooks.auras = module:IsHooked()
@@ -691,7 +688,6 @@ local function CastBarHull()
     local f = _G[CAST_BAR]
     if not (f and f.icon) then return false end
     if marks.hull[f] then return true end
-    local E = A.EUI.Host()
     local icon = f.icon
     for _, piece in ipairs({ f, icon }) do
         local own = outlines[piece] or (naowhEdges[piece] and naowhEdges[piece].edge)
@@ -746,10 +742,8 @@ local function CastBarHull()
                 sep:SetFrameLevel(sepLevel)
             end
             local right = side == "RIGHT"
-            if style.texture ~= SOLID and E.PlaceBorderDividerV and E.GetBorderCompanion
-                    and E.GetBorderCompanion(style.texture, "sepV") then
-                pcall(E.PlaceBorderDividerV, sep.tex, sep, right, true, style.texture, style.size, style.px,
-                    sep:GetEffectiveScale())
+            if style.texture ~= SOLID
+                    and A.EUI.PlaceNativeDividerV(sep.tex, sep, right, style, sep:GetEffectiveScale()) then
                 sep.tex:SetVertexColor(style.r, style.g, style.b, style.a)
             else
                 local px = A.EUI.PixelScale() * math.max(1, style.size or 1)
@@ -876,9 +870,7 @@ local function SyncTabSwitch(bar)
         local shownCount = 0
         for index = 1, #buttons do
             local btn = buttons[index]
-            local shown = btn and btn.IsShown and btn:IsShown()
-            local visible = shown and not (issecretvalue and issecretvalue(shown))
-            if visible then
+            if A.IsShown(btn) then
                 shownCount = shownCount + 1
                 if shownCount > 1 and A.ApplyConfiguredDividerV then
                     local sep = entry.seps[shownCount - 1]

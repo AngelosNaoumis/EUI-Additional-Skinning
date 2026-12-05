@@ -61,7 +61,7 @@ local function AuctionHouse(Ctx, A)
         if InCombatLockdown and InCombatLockdown() then Ctx.Defer("auctionHouse", Paint); return end
         local panel, tab = Page(), Tab()
         local shown = panel and panel:IsShown() or false
-        if issecretvalue and issecretvalue(shown) then return end
+        if ns.IsSecret(shown) then return end
         if tab then H.Tab(tab, shown) end
         if shown then H.Scan(panel, refresh, Visit) end
     end
@@ -779,7 +779,9 @@ local function Install(Ctx)
     Wrap(UI, "RoundRect", function(v, owner, anchor, layer, sub, c, inset, r, g, b, a, tex)
         if IsBuffCard(owner) then
             for _, t in ipairs(v[1] and v[1].pieces or {}) do H.Fade(t) end
-            if SkinBuffReminder then H.Queue(module, SkinBuffReminder) end
+            -- Its own queue key: the card's NewFS calls queue Flush under `module` right after, which
+            -- would replace it (the cards OneForAll builds at login stayed unskinned).
+            if SkinBuffReminder then H.Queue("buffReminder", SkinBuffReminder) end
             return
         end
         if owner._ofaToggle then
@@ -1000,7 +1002,7 @@ local function Install(Ctx)
                 if not State(card).buffCard then
                     State(card).buffCard = true
                     S.SquareIcon(card.icon)
-                    H.Script(card, "OnShow", function() H.Queue(module, SkinBuffReminder) end)
+                    H.Script(card, "OnShow", function() H.Queue("buffReminder", SkinBuffReminder) end)
                     for _, sub in ipairs(H.Children(card)) do
                         if H.Allowed(sub) and sub ~= card.zz and sub ~= card.iconBox then
                             for _, tex in ipairs(H.Regions(sub)) do

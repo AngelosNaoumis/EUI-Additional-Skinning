@@ -37,9 +37,7 @@ local function Setting(key, default)
     return ns.SkinSetting(ID, key, default)
 end
 
-local function IsSecret(value)
-    return issecretvalue ~= nil and issecretvalue(value) and true or false
-end
+local IsSecret = ns.IsSecret
 
 -- Returns the arrow for one skin install; K is the GearQuest kit, Guard wraps hooks.
 function ns.GearQuestArrow(K, Guard)

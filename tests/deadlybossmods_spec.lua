@@ -92,6 +92,12 @@ for _, side in ipairs({'Top', 'Bottom', 'Left', 'Right'}) do
     assert(_G[name .. 'BarBorder' .. side].alpha == 0, 'DBM native edge left under the unified border')
 end
 
+-- A bar raised above its timer frame lifts the hull above it, so the border stays on top.
+bar:SetFrameLevel(30)
+object:ApplyStyle()
+assert(hull:GetFrameLevel() > 30, 'DBM hull stayed below a raised bar')
+bar:SetFrameLevel(object.frame:GetFrameLevel() + 1)
+
 -- Applying the same style or changing bar width does not rewrite anchors; DBM's own anchors make
 -- the hull follow the animation. Visibility transitions write geometry once per actual layout.
 local clears, clear = 0, hull.ClearAllPoints

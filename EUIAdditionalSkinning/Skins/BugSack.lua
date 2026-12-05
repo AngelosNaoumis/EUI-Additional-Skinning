@@ -17,7 +17,7 @@ local function StyleText(C, text, shade)
 end
 local function Label(C, button)
     local enabled = not button.IsEnabled or button:IsEnabled()
-    if issecretvalue and issecretvalue(enabled) then enabled = true end
+    if ns.IsSecret(enabled) then enabled = true end
     local shade = enabled and 1 or 0.65
     local fs = button.GetFontString and button:GetFontString()
     StyleText(C, fs, shade)
@@ -27,7 +27,7 @@ end
 local function LabelWidth(button, minimum, pad)
     local text = button.GetFontString and button:GetFontString() or button.Text or button.text
     local width = text and text.GetStringWidth and text:GetStringWidth()
-    if type(width) ~= "number" or (issecretvalue and issecretvalue(width)) then return minimum end
+    if type(width) ~= "number" or ns.IsSecret(width) then return minimum end
     return math.max(minimum, math.ceil(width + pad))
 end
 ns.Skin("BugSack", {
@@ -71,8 +71,8 @@ ns.Skin("BugSack", {
             local nextButton = _G.BugSackNextButton
             if H.Allowed(scroll) and H.Allowed(nextButton) and scroll.GetPoint then
                 local point, relative, anchor, x, y = scroll:GetPoint(2)
-                local secret = issecretvalue and (issecretvalue(point) or issecretvalue(relative)
-                    or issecretvalue(anchor) or issecretvalue(x) or issecretvalue(y))
+                local secret = ns.IsSecret(point) or ns.IsSecret(relative)
+                    or ns.IsSecret(anchor) or ns.IsSecret(x) or ns.IsSecret(y)
                 if not secret and point == "BOTTOMRIGHT" and relative == nextButton and anchor == "TOPRIGHT"
                     and type(y) == "number" and y < 10 then
                     scroll:SetPoint(point, relative, anchor, x, 10)
