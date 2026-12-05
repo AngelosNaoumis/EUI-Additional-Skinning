@@ -8,7 +8,7 @@ Extends **EllesmereUI** styling to supported third-party addons and adds optiona
 
 | Addon | What changes |
 | --- | --- |
-| [Angler's Field Guide](docs/skins/AnglersFieldGuide.md) | Journal and export windows, readable spellbook text, compact buttons, bordered catch toast. |
+| [Angler's Field Guide](docs/skins/AnglersFieldGuide.md) | Journal and export windows, readable spellbook text, grey-edged buttons, bordered catch toast. |
 | [Attune](docs/skins/Attune.md) | Main window, list, chain graph, zoom bar, search, and "Attune: Next" window. |
 | [Auctionator](docs/skins/Auctionator.md) | Modern AH tabs, panels, headers, rows, bag icons, and sell controls; softer legacy `AuctionFrame` style. |
 | [BattlegroundEnemiesFixed](docs/skins/BattlegroundEnemiesFixed.md) | Enemy unit-frame borders, Health/Power dividers, trinket/objective/CC/DR icon borders; native roles and castbars kept. |
@@ -17,7 +17,7 @@ Extends **EllesmereUI** styling to supported third-party addons and adds optiona
 | [EllesmereUI Bags](docs/skins/EllesmereUIBags.md) | Optional outer window border on bag, reagent bag, keyring, and bank frames (works without Naowh Forever). |
 | [Forever Dungeon Journal](docs/skins/ForeverDungeonJournal.md) | Journal, settings, loot filter, favourites windows, and dungeon run tracker. |
 | [GearQuest Forever](docs/skins/GearQuestForever.md) | Port of BeautifulSkins' flat dark window, popups, bordered tracker, and guide arrow. |
-| [Hunter's Field Guide](docs/skins/HuntersFieldGuide.md) | Journal and export windows, readable text, compact buttons, bordered toast and target panel. |
+| [Hunter's Field Guide](docs/skins/HuntersFieldGuide.md) | Journal and export windows, readable text, grey-edged buttons, bordered toast and target panel. |
 | [Naowh Forever](docs/skins/NaowhForever.md) | EllesmereUI palette, accent, font, window shells, item plates, HUD/item/aura/GCD/top-bar borders, and Character/Inspect tab switches. |
 | [OneForAll](docs/skins/OneForAll.md) | Main frame, sections, secondary windows, AH "OFA" tab, HUD trackers/alerts/info bar/buff cards, and rarity borders. |
 | [What's Training?](docs/skins/WhatsTraining.md) | Floating/settings/confirmation windows, spellbook controls, squared icons, and dropdown menus. |

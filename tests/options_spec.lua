@@ -164,6 +164,11 @@ styleRow.setValue('gamemenu'); T.Flush()
 assert(EUIAdditionalSkinningDB.buttonStyle == 'gamemenu' and inset.shown and ffd[btn].bg.alpha == 0 and btn.ppHidden == true
     and ffd[btn].hover.all == inset and #btn.children == 2, 'switching back to the Game Menu style is not live')
 assert(not ffd[btn].btnBorder.shown, 'button edge back in the Game Menu style')
+-- A Popup Menu colour missing some fields takes them from EllesmereUI's default fill (0.1 grey, 0.8).
+EllesmereUIDB.popupMenuButtonBackgroundColor = {r = 0.3}
+styleRow.setValue('window'); T.Flush(); styleRow.setValue('gamemenu'); T.Flush()
+local c = inset.bg.color
+assert(c[1] == 0.3 and c[2] == 0.1 and c[3] == 0.1 and c[4] == 0.8, 'missing Popup Menu colour fields not filled from the default')
 -- Without EllesmereUI's configured-border call, buttons keep the window style untouched.
 -- The main page contains only one toggle and one native three-dot control per skin; the global
 -- default remains above the SKINS header.
@@ -284,7 +289,9 @@ assert(ns.Status(entry) == 'active', 'installed skin reads active: ' .. ns.Statu
 
 -- A skin switched off: the module turns off and a reload is offered once the changes settle.
 local module = T.Module('Auctionator')
+local queued = #T.delays
 skin.setValue(false)
+assert(T.Delayed(0.4, queued), 'the reload prompt is not delayed 0.4 s to let quick toggles settle')
 assert(EUIAdditionalSkinningDB.skins.Auctionator == false and not skin.getValue() and not ns.IsEnabled(module), 'skin not switched off')
 assert(#popups == 0, 'the prompt waits for the changes to settle')
 T.Flush()
@@ -372,6 +379,58 @@ activeModule = 'another-module'
 ns.SettingChanged(false, 'button styling')
 assert(refreshes == earlierRefreshes and invalidated == moduleKey,
     'settings changes refreshed another module or left the plugin page cached')
+
+-- The Default Window/HUD Border cogs: each Border Source changes only its own domain, and each
+-- Reset clears only its own domain.
+local function GlobalRow(cogTitle, sectionTitle, label)
+    for _, cog in ipairs(cogs) do
+        if cog.title == cogTitle then
+            for _, sec in ipairs(cog.sections) do
+                if sec.title == sectionTitle then
+                    for _, row in ipairs(sec.rows) do if row.label == label then return row end end
+                end
+            end
+        end
+    end
+end
+local winSource = assert(GlobalRow('Default Window Border Settings', 'DEFAULT WINDOW BORDER', 'Border Source'), 'no window Border Source row')
+local hudSource = assert(GlobalRow('Default HUD Border Settings', 'DEFAULT HUD BORDER', 'Border Source'), 'no HUD Border Source row')
+local winReset = assert(GlobalRow('Default Window Border Settings', 'RESET', 'Reset Window Border'), 'no Reset Window Border')
+local hudReset = assert(GlobalRow('Default HUD Border Settings', 'RESET', 'Reset HUD Border'), 'no Reset HUD Border')
+winSource.set('manual'); hudSource.set('off'); T.Flush()
+assert(ns.BorderMode() == 'manual' and winSource.get() == 'manual' and ns.HudBorderMode() == 'off' and hudSource.get() == 'off',
+    'Default Window/HUD Border Source rows did not set their own domain')
+winReset.action(); T.Flush()
+assert(ns.BorderMode() == 'blizzWin' and ns.HudBorderMode() == 'off', 'Reset Window Border reset the wrong domain')
+hudReset.action(); T.Flush()
+assert(ns.HudBorderMode() == 'blizzWin', 'Reset HUD Border did not reset the HUD domain')
+borderDefaultRow.setValue('manual'); T.Flush()
+assert(ns.BorderMode() == 'manual' and ns.HudBorderMode() == 'blizzWin', 'Default Window Border row changed the HUD domain')
+borderDefaultRow.setValue('blizzWin'); T.Flush()
+
+-- A skin's own saved setting (Whisper Messenger's Hide Original Button) saves, applies and asks for a reload only if marked.
+local hideRow = assert(CogRows('WhisperMessenger')['Hide Original Button'], 'no Hide Original Button row')
+assert(hideRow.get() == true, 'Hide Original Button not on by default')
+local hideSetting, applied
+for _, section in ipairs(ns.skinSettings.WhisperMessenger.sections) do
+    for _, setting in ipairs(section.rows or section.settings) do if setting.key == 'hideOriginal' then hideSetting = setting end end
+end
+local hideApply = hideSetting.apply
+hideSetting.apply = function(value) applied = value; return hideApply(value) end
+hideRow.set(false); T.Flush()
+assert(hideRow.get() == false and ns.SkinSetting('WhisperMessenger', 'hideOriginal', true) == false, 'skin setting not saved')
+assert(applied == false, 'skin setting saved but not applied')
+hideSetting.apply = hideApply
+hideRow.set(true); T.Flush()
+assert(hideRow.get() == true, 'skin setting did not return to its default')
+
+-- /eas euibags flips the bag border switch and says a reload applies it.
+local said
+local bagsBefore = ns.BagBordersEnabled()
+ns.SlashCommands.euibags(nil, function(msg) said = msg end)
+assert(ns.BagBordersEnabled() == not bagsBefore and said and said:find('/reload', 1, true), '/eas euibags did not toggle or explain')
+ns.SlashCommands.euibags(nil, function(msg) said = msg end)
+assert(ns.BagBordersEnabled() == bagsBefore, '/eas euibags did not toggle back')
 
 SlashCmdList.EUIADDITIONALSKINNING('options')
 assert(opened == T.ADDON, '/eas options does not open the page')

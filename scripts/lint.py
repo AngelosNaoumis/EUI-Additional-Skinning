@@ -9,6 +9,7 @@ Rules (keys in brackets; CLAUDE.md lists them with what each prevents):
 - [docs] Every Skins/<Addon>.lua has docs/skins/<Addon>.md and a spec that loads it.
 - [eui] Only Engine/EUI.lua touches EllesmereUI directly (its globals, `_` fields, WSkin, media paths).
 - [state] No `_eui*` fields on other addons' frames: keep our state in weak tables keyed by the frame.
+- [grey] No fixed text or icon greys in colour calls: name them in Engine/Palette.lua (P.GREYS).
 
 Exception, on the offending line or the line above, with an approver and a reason:
     -- lint-allow: polling by Angelos: one-shot worker that removes itself
@@ -23,8 +24,20 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 addon = root / 'EUIAdditionalSkinning'
 SKIP = {'.git', 'dist'}
-KEYS = {'format', 'forever-global', 'polling', 'combat', 'setscript', 'docs', 'eui', 'state'}
+KEYS = {'format', 'forever-global', 'polling', 'combat', 'setscript', 'docs', 'eui', 'state', 'grey'}
 CODE_DIRS_SKIP = {'tests', 'benchmarks', 'scripts'}
+PALETTE = 'EUIAdditionalSkinning/Engine/Palette.lua'
+# A grey: three decimal numbers, red equal to green and blue at most 0.05 above, between 0.3 and
+# 0.97 (black, white and dark fills are not text greys), passed to a colour call or assigned to r, g, b.
+NUM = r'(\d*\.\d+|\d+)'
+GREY_RE = re.compile(r'(?:(?:SetTextColor|SetVertexColor|SetColorTexture|AddLine|AddDoubleLine|Font)\s*\('
+                     r'[^()]*?|\b[a-z]\w*\s*,\s*[a-z]\w*\s*,\s*[a-z]\w*\s*=\s*)'
+                     + NUM + r'\s*,\s*' + NUM + r'\s*,\s*' + NUM)
+
+
+def is_grey(r, g, b):
+    r, g, b = float(r), float(g), float(b)
+    return r == g and 0 <= b - r <= 0.05 and 0.3 <= r <= 0.97
 
 # Globals WoW Forever never defines (retail keeps them only as deprecation fallbacks); each maps
 # to what to call instead. List from EllesmereUI's guardrails.
@@ -161,6 +174,8 @@ for path in files('*.lua', '*.toc', '*.py', '*.md'):
             report(rel, number, 'eui', 'EllesmereUI reached directly; go through ns.EUI (Engine/EUI.lua)', lines)
         if re.search(r'\._eui[A-Za-z]', line):
             report(rel, number, 'state', 'state stored on a frame; keep it in a weak table keyed by the frame', lines)
+        if rel != PALETTE and any(is_grey(*m.groups()) for m in GREY_RE.finditer(line)):
+            report(rel, number, 'grey', 'fixed grey; name it in P.GREYS and read it with ns.Palette.Grey', lines)
         if skin and re.search(r':SetScript\s*\(', line):
             report(rel, number, 'setscript', 'SetScript on a target frame; use H.Script or H.Hook', lines)
 

@@ -17,7 +17,7 @@ BeautifulSkins Extras chat button as the reference. **Not yet checked in game.**
 | Sidebar button (EllesmereUI Chat) | 22px x sidebar icon scale, EllesmereUI's icon colour (or accent), faded until hovered or a whisper waits; configurable **Sidebar Position** (`First` taking the top slot and shifting EllesmereUI's chain down one step, or `Last` below it) |
 | Corner button (no sidebar) | 18px dark square in ChatFrame1's top right, white glyph, accent on hover |
 | Original button toggle | **Hide Original Button** setting (enabled by default) conceals `WhisperMessengerToggleIcon` (post-hooking `OnShow`, combat-safe) |
-| Badge | Accent square with the unread count (99+ above 99) |
+| Badge | Accent square with the unread count (99+ above 99), in dark or white text, whichever reads better on the accent (`Palette.TextOn`) |
 
 ## Frame map
 

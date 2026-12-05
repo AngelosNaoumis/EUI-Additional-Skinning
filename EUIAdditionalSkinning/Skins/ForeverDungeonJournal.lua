@@ -10,6 +10,8 @@ local STAT_LABELS = {"timeLabel", "xpLabel", "goldLabel"}
 local STAT_VALUES = {"time", "xp", "gold"}
 local BAND_TOP, BAND_HEIGHT, SEPARATOR_TOP, SEPARATOR_HEIGHT = -25, 41, -30, 31
 local RING_IDLE = 0.24
+local SELECTED_ROW_ALPHA = 0.95
+local Grey = ns.Palette.Grey
 
 -- The run tracker shares the skin's session helpers (its hooks don't overlap the window's).
 local function RunTracker(Ctx, journal)
@@ -96,7 +98,7 @@ local function RunTracker(Ctx, journal)
         deco.separators = {t:CreateTexture(nil, "ARTWORK"), t:CreateTexture(nil, "ARTWORK")}
         for _, separator in ipairs(deco.separators) do
             separator:SetColorTexture(1, 1, 1, 0.07)
-            separator:SetSize(1, SEPARATOR_HEIGHT)
+            separator:SetSize(ns.PixelLine(separator), SEPARATOR_HEIGHT)
         end
         deco.fill = t:CreateTexture(nil, "ARTWORK", nil, 2)
         deco.fill:SetHeight(2)
@@ -341,7 +343,7 @@ local function Install(Ctx)
         for _, text in ipairs(H.Regions(button)) do
             if text.GetObjectType and text:GetObjectType() == "FontString" then H.Fade(text) end
         end
-        icon:SetAlpha(1); icon:SetVertexColor(0.8, 0.8, 0.82, 1)
+        icon:SetAlpha(1); icon:SetVertexColor(Grey("icon"))
     end
     local function Check(f)
         if not H.Allowed(f) then return end
@@ -356,7 +358,7 @@ local function Install(Ctx)
             local mark = f[getter] and H.Texture(f[getter](f))
             if mark then
                 mark:SetVertexColor(1, 1, 1, 1)
-                if f.IsEnabled and not f:IsEnabled() then mark:SetColorTexture(0.45, 0.45, 0.45, 0.8)
+                if f.IsEnabled and not f:IsEnabled() then local fr, fg, fb = Grey("faded"); mark:SetColorTexture(fr, fg, fb, 0.8)
                 else mark:SetColorTexture(S.GetAccentColor()) end
                 mark:ClearAllPoints(); mark:SetPoint("TOPLEFT", f, "TOPLEFT", 7, -7)
                 mark:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -7, 7)
@@ -373,7 +375,7 @@ local function Install(Ctx)
             button.euiCaret = caret
         end
         H.Action(button, {"euiCaret"})
-        if button.euiCaret then button.euiCaret:SetAlpha(1); button.euiCaret:SetVertexColor(0.8, 0.8, 0.82, 1) end
+        if button.euiCaret then button.euiCaret:SetAlpha(1); button.euiCaret:SetVertexColor(Grey("icon")) end
     end
     local favouriteIcons = {}
     local function FilterOwner(f)
@@ -401,8 +403,8 @@ local function Install(Ctx)
         for _, getter in ipairs({"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}) do
             if f[getter] then H.Fade(f[getter](f)) end
         end
-        if f.fdjSkinArrow then f.fdjSkinArrow:SetAlpha(1); f.fdjSkinArrow:SetVertexColor(0.8, 0.8, 0.82, 1) end
-        H.Font((f.GetFontString and f:GetFontString()) or f.text or f.Text, 0.9, 0.9, 0.92)
+        if f.fdjSkinArrow then f.fdjSkinArrow:SetAlpha(1); f.fdjSkinArrow:SetVertexColor(Grey("icon")) end
+        H.Font((f.GetFontString and f:GetFontString()) or f.text or f.Text, Grey("body"))
     end
     local function Popup(f)
         local root = _G.ForeverDungeonJournalFrame
@@ -412,7 +414,7 @@ local function Install(Ctx)
         if f == filter then
             if ns.BindPopupOwner then ns.BindPopupOwner(S, module, f) end
             H.Font(f.title, r, g, b); H.Font(f.statsHeader, r, g, b)
-            H.Font(f.statsHint, 0.68, 0.68, 0.71)
+            H.Font(f.statsHint, Grey("hint"))
             if H.Allowed(f.minBox) then nativeEditBox(f.minBox, {padInput = false}) end
             for _, key in ipairs({"show", "ok", "clear"}) do
                 local button = f[key]
@@ -443,7 +445,7 @@ local function Install(Ctx)
                 for _, t in ipairs(H.Regions(f.PortraitContainer)) do if H.Texture(t) then H.Fade(t) end end
             end
             Canvas(f)
-            H.Font(f.fdjTitle, r, g, b); H.Font(f.fdjEmpty, 0.72, 0.72, 0.75)
+            H.Font(f.fdjTitle, r, g, b); H.Font(f.fdjEmpty, Grey("dim"))
             if f.fdjTitle and f.fdjTitle.ClearAllPoints and not f.fdjSkinTitle then
                 f.fdjTitle:ClearAllPoints(); f.fdjTitle:SetPoint("TOP", f, "TOP", 0, -12); f.fdjSkinTitle = true
             end
@@ -479,7 +481,7 @@ local function Install(Ctx)
         if grips[f] then return end
         local lines = {}
         for i = 1, 2 do
-            local t = f:CreateTexture(nil, "OVERLAY"); t:SetColorTexture(0.65, 0.65, 0.68, 0.65)
+            local t = f:CreateTexture(nil, "OVERLAY"); local mr, mg, mb = Grey("muted"); t:SetColorTexture(mr, mg, mb, 0.65)
             t:SetSize(7 - (i-1)*3, 1); t:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3 + (i-1)*3)
             if t.SetRotation then t:SetRotation(math.pi / 4) end
             lines[i] = t
@@ -506,11 +508,12 @@ local function Install(Ctx)
             theme.right = {panelR, panelG, panelB, panelA}
             theme.row = {rr, rg, rb, 0.92}
             theme.lootRow = {rr, rg, rb, 0.92}
-            theme.rowSelected = {r * 0.25, g * 0.25, b * 0.25, 0.95}
+            local sr, sg, sb = ns.Palette.ShadeOf("selected", r, g, b)
+            theme.rowSelected = {sr, sg, sb, SELECTED_ROW_ALPHA}
             theme.border = {borderR, borderG, borderB, 1}
             theme.title = {r, g, b}
-            theme.text = {0.9, 0.9, 0.92}
-            theme.muted = {0.65, 0.65, 0.68}
+            theme.text = {Grey("body")}
+            theme.muted = {Grey("muted")}
         end
     end
 
@@ -541,11 +544,11 @@ local function Install(Ctx)
                 if d.painting or not ns.IsEnabled(module) or not H.Allowed(text) then return end
                 if Busy() then Ctx.Defer("full", refresh); return end
                 d.painting = true
-                local r, g, b = 0.86, 0.86, 0.89
+                local r, g, b = Grey("text")
                 if d.role == "accent" then r, g, b = S.GetAccentColor()
-                elseif d.role == "muted" then r, g, b = 0.68, 0.68, 0.71
-                elseif d.role == "heading" then r, g, b = 0.94, 0.94, 0.96
-                elseif d.role == "action" and d.owner and d.owner.IsEnabled and not d.owner:IsEnabled() then r, g, b = 0.63, 0.63, 0.63 end
+                elseif d.role == "muted" then r, g, b = Grey("hint")
+                elseif d.role == "heading" then r, g, b = Grey("heading")
+                elseif d.role == "action" and d.owner and d.owner.IsEnabled and not d.owner:IsEnabled() then r, g, b = Grey("disabledText") end
                 H.Font(text)
                 local cr, cg, cb, ca = text:GetTextColor()
                 if cr ~= r or cg ~= g or cb ~= b or ca ~= 1 then text:SetTextColor(r, g, b, 1) end
@@ -670,7 +673,7 @@ local function Install(Ctx)
             if kind == "Frame" and H.Allowed(f.Button) and H.Allowed(f.Text) then
                 local icon = H.Texture(f.icon) or H.Texture(f.Icon)
                 local alpha = icon and icon:GetAlpha()
-                S.Dropdown(f); Arrow(f.Button, "down"); H.Font(f.Text, 0.9, 0.9, 0.92)
+                S.Dropdown(f); Arrow(f.Button, "down"); H.Font(f.Text, Grey("body"))
                 if icon then icon:SetAlpha(alpha) end
                 return true
             end
@@ -710,7 +713,7 @@ local function Install(Ctx)
                 end
             end
             Border(); H.Hook(f, "SetBackdropBorderColor", Border)
-            H.Font(f.title, 0.93, 0.93, 0.95)
+            H.Font(f.title, Grey("title"))
             if f.topShade then f.topShade:SetColorTexture(0, 0, 0, 0.26) end
             if f.innerGlow then
                 local gr, gg, gb = Shade("track")
@@ -738,7 +741,7 @@ local function Install(Ctx)
         end
         -- Brown text from the original parchment becomes unreadable on a dark panel.
         -- Keep item names/rarity, quest status indicators and portrait artwork intact.
-        for _, key in ipairs({"slot", "meta"}) do H.Font(f[key], 0.65, 0.65, 0.68) end
+        for _, key in ipairs({"slot", "meta"}) do H.Font(f[key], Grey("muted")) end
     end
 
     local questQueue = {}
@@ -824,13 +827,13 @@ local function Install(Ctx)
             for _, key in ipairs({"questDetailText", "questTurninText", "questRewardSummary", "selectedQuestMeta",
                 "questStartsText", "questNotesText", "noQuestMessage", "selectedBossQuestion",
                 "selectedBossDescription", "lootTitle"}) do
-                H.Font(f[key], 0.85, 0.85, 0.88)
+                H.Font(f[key], Grey("soft"))
             end
             local r, g, b = S.GetAccentColor()
             H.Font(f.mainTitle, 1, 1, 1)
             H.Font(f.selectedQuestName, r, g, b)
             H.Font(f.homeTitle, r, g, b)
-            H.Font(f.homeSubtitle, 0.65, 0.65, 0.68)
+            H.Font(f.homeSubtitle, Grey("muted"))
             H.Font(f.dungeonTitle, r, g, b)
             if f.homePanel then
                 for _, t in ipairs(H.Regions(f.homePanel)) do
@@ -847,7 +850,7 @@ local function Install(Ctx)
                 f.searchEditBox:ClearAllPoints(); f.searchEditBox:SetPoint("TOPLEFT", f, "TOPLEFT", 18, -15)
                 f.searchEditBox.fdjSkinAligned = true
             end
-            H.Font(f.searchPlaceholder, 0.65, 0.65, 0.68)
+            H.Font(f.searchPlaceholder, Grey("muted"))
             local reportIcon = f.bugReportButton and H.Texture(f.bugReportButton.icon)
             if reportIcon then reportIcon:SetSize(18, 18) end
             H.Font(f.selectedBossName, r, g, b)

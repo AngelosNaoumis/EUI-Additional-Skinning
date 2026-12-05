@@ -54,6 +54,73 @@
   queue, the walk), `Engine/Art.lua` (fades, fonts, shells, icons, panels) and
   `Engine/Controls.lua` (controls, the soft skin, button styles). They replace
   `Engine/Widgets.lua` and `Engine/Helpers.lua`.
+- Internal: fixed text and icon greys are named in one place (`Palette.GREYS`, read with
+  `Palette.Grey`) instead of written as numbers across the Dungeon Journal, OneForAll,
+  Auctionator, GearQuest, Attune, Whisper Messenger, menus and controls. Every grey keeps its
+  value, so nothing changes on screen. A new lint check (`[grey]`) catches new ones.
+- Colours that were fixed now follow EllesmereUI:
+  - OneForAll's Auction House navigation buttons use EllesmereUI's raised panel shade (it was a
+    fixed dark grey, close to the default panel).
+  - Whisper Messenger's unread badge and Attune's done badge pick dark or white text, whichever
+    reads better on the fill (both were fixed dark colours).
+  - Fallbacks for an EllesmereUI without its colours (Naowh Forever's panel and accent, the
+    Whisper Messenger corner fill, accent window borders) use the palette's defaults, and the
+    Game Menu fill default is written once.
+- Thin lines are exactly one screen pixel at any UI scale, like EllesmereUI's own borders (they were
+  one UI unit, which can blur, look uneven or round away): edges and dividers in Auctionator,
+  OneForAll, the Dungeon Journal, GearQuest (tracker, buttons, arrow), Attune (dividers, tree,
+  zoom bar) and Ace check boxes. `ns.OnePixel` uses Blizzard's `PixelUtil`; the two older pixel
+  helpers (`H.Pixel`, the Field Guide lines) now share it. Line textures have pixel-grid snapping
+  off (`ns.PixelLine`), as on EllesmereUI's edges, so a line never rounds away: Field Guide
+  compact buttons no longer lose their black edge at some positions. A line in a window you rescale live
+  (Attune's window scale) is measured when drawn and is exact again after `/reload`.
+- Internal: the engine's remaining layout numbers have names where they are used (the dialog
+  footer, the unnamed close-button guess, the legacy slider thumb, the default portrait, the
+  Game Menu inset). Skin layout offsets stay with their skin. Nothing changes on screen.
+- Naowh Forever 1.8.0: every factory, method and field the integration wraps, hooks or reads
+  was checked in its source and is unchanged in name and shape. No code change was needed.
+- Internal: removed dropdown-menu options no skin used (`Engine/Menus.lua`: alternative shells,
+  submenu chevrons, boxed check marks, heading colours and hover colours, about 75 lines).
+  `ns.BindPopupOwner` and `C.MenuOwner` no longer take an `options` argument. Menus look the same.
+- Internal: removed 25 functions nothing called (`H.Selection`, `C.WalkNow`,
+  `ns.SetConfiguredBorderStyleProvider`, and Attune adapters and readers ported from
+  BeautifulSkins). Attune's list no longer times each row on every redraw, and its card and line
+  checks no longer build strings for an unknown state nobody read. Specs set border styles with
+  `T.SetBorderStyle` instead.
+- Internal: the three fixed delays have names and reasons (`RELOAD_POPUP_DELAY` in
+  `Core/Options.lua`; `REVEAL_SETTLE_DELAY` and `CLOSE_AFTER_BLUR_DELAY` in Attune's search), and
+  specs check their values.
+- Fix: button labels kept an old colour after a button was enabled or disabled (BugSack's
+  Previous, Next and Send after moving between bugs or switching tabs). Labels recoloured through
+  EllesmereUI's `S.Font` report a colour alpha of 0 in game, and the label repaint skipped them as
+  invisible; it now reads that alpha as 1. The repaint also runs after `Enable`, `Disable` and
+  `SetEnabled` again, not in `OnEnable`/`OnDisable`, which run before the button's new state colour.
+- Field Guides: action buttons get 1px grey lines inside their edges (the
+  palette's control-edge shade, following EllesmereUI's panel colour), on
+  a host frame above the button's children. Lines drawn on the button itself sat below
+  EllesmereUI's button background and could vanish, and EllesmereUI's own edge sits outside the
+  button and overlapped its neighbours.
+- Field Guides (Hunter's and Angler's): the Compact Action Buttons option is gone. Action buttons
+  keep their own 22px height, and the skins have no settings page of their own any more. A saved
+  value for it is left unread.
+- Internal: the last per-skin shade amounts moved into the palette. Auctionator's column header
+  strip uses the new `strip` shade (0.4 of the panel) and the Forever Dungeon Journal's selected
+  row the new `selected` shade (0.25 of the accent), with the same look as before. GearQuest's
+  fill translation names its numbers.
+- Internal: the remaining fixed colours outside the palette are gone. The unchecked menu marker
+  grey is named (`menuUnchecked`). GearQuest's objective grey reads the palette's `plainSoft`, and
+  its placeholder panel values are gone. Attune starts from the palette's default panel and its
+  shades instead of colours of its own; that only shows if EllesmereUI gives no panel colour,
+  and then the difference is at most 0.01 per channel.
+- Internal: the hover wash on texture-only dialog buttons is named (`DIALOG_HOVER_ALPHA`, 0.08).
+- OneForAll: the border beside the tracker marks now hides with them. It stayed on screen,
+  because the marks are protected and the show/hide hooks were never added.
+- Tests: new checks for code no spec ran: OneForAll's HUD borders, the Default Window/HUD Border
+  cogs and their Reset buttons, a skin's saved setting, `/eas euibags`, the window engine's button
+  edge alpha and the status bar fill.
+- Docs: the workarounds that go beyond post-hooks are named as exceptions in CLAUDE.md and
+  ARCHITECTURE.md: EllesmereUI Bags' own combat queue (`ns.AfterCombat`), OneForAll's gear
+  planner quality wrapper and GearQuest's one tracker relayout after a font change.
 
 ## 2.4.0 - 2026-12-04
 

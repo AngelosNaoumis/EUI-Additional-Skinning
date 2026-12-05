@@ -10,7 +10,7 @@ FontObjects `Engine/Menus.lua` creates on first use. Nothing else.
 | --- | --- | --- |
 | Registry & Media | `Core/Catalog.lua`, `Core/Core.lua`, `Core/Media.lua` | Catalog, facade handoff, SharedMedia font registration, pending installers, shared events and `/eas` |
 | EllesmereUI gateway | `Engine/EUI.lua` | `ns.EUI`: the only file that reads EllesmereUI (public calls, settings, guarded internals, tested versions) |
-| Palette | `Engine/Palette.lua` | `ns.Palette`: live panel and accent, the shared shades every skin uses, brightness, contrast and text readability rules |
+| Palette | `Engine/Palette.lua` | `ns.Palette`: live panel and accent, the shared shades every skin uses, the named fixed greys (`GREYS`), brightness, contrast and text readability rules |
 | Shared helpers | `Engine/FrameWalk.lua`, `Engine/Art.lua`, `Engine/Controls.lua` | `H`, by purpose: the frame walk (shared frame reads, safe calls, hooks, the queue, `Once`, `Scan`); art (fades, fonts, shells, icons, portraits, backdrops, floating panels); controls (tabs, actions, sliders, scroll bars, Ace, toggles), the soft-skin proxy and button styles |
 | Skin sessions | `Engine/Skin.lua` | One session per skin: coalesced pass queue, combat hold, `C.Defer`, looks repaints, pass timing; `ns.Skin` (window walks, auto-controls, panels) and `ns.SkinModule` (hook-driven skins) |
 | Borders & Menus | `Engine/Borders.lua`, `Engine/Menus.lua` | Unified border inheritance (`db.borders` + per-skin overrides) and popup/dropdown menu skinning |
@@ -76,7 +76,7 @@ the modules load.
   skin callback. The host dispatches at `PLAYER_LOGIN` or later and honors its third-party master
   and per-addon settings. Any Naowh visuals created before activation can retain their original
   styling until the target rebuilds them.
-- **What counts as a window:** Naowh Forever 1.7's `Parts.WindowEdge` identifies standard windows
+- **What counts as a window:** Naowh Forever's `Parts.WindowEdge` (1.7 and later) identifies standard windows
   and supplies their mask. The bridge paints the native EllesmereUI shell under the existing
   controls and uses the native edge when the window-border switch is enabled. Legacy top-level
   frames with Naowh's black outline or shared backdrop can still get an
@@ -88,8 +88,11 @@ the modules load.
   that clips its children (`SetClipsChildren`, e.g. the waypoint's Quest Objectives card) gets its
   border on a host beside it (same parent and rectangle, shown with it). HUD borders apply one
   frame after the factory, so the module's own setup (clipping, size, hidden state) is seen.
-- **EllesmereUI Bags** (Skins page, `euiBags`): `Skins/EllesmereUIBags.lua` observes only the three
-  bag/bank frames and adds the configured outer edge from `Engine/Borders.lua` independently of the Naowh skin.
+- **EllesmereUI Bags** (Skins page, `euiBags`): `Skins/EllesmereUIBags.lua` observes only its five
+  bag, reagent bag, bank, bags-window and keyring frames and adds the configured outer edge from `Engine/Borders.lua` independently of the Naowh skin.
+  It is the one exception to the skin session: not in the catalog (a full options row would offer
+  settings it doesn't use), its listeners are registered at file load and return at once while it is
+  off or EllesmereUI Bags is absent, and combat work waits in `ns.AfterCombat` (used by nothing else).
 - **Gate:** `NS.Live()` checks the addon master and Naowh row. The granted facade's
   `IsEnabled()` also gates the third-party skin. EllesmereUI Bags uses its own gate.
 - **Borders:** `Engine/Borders.lua` provides independent Window (`mode`) and HUD (`hudMode`/`hud`) global defaults plus per-domain per-skin overrides (`skins[id]` for windows, `hudSkins[id]` for HUD elements) inside `EUIAdditionalSkinningDB.borders`, following **EllesmereUI Windows** by default (or independent **Manual** settings), decoupled from Action Bar 1.
@@ -106,6 +109,13 @@ the modules load.
 OneForAll also wraps selected constructors and lazy panel factories to style their returned
 frames while preserving every return value. It skips explicitly protected controls and defers
 styling until after combat when a target window inherits protection.
+
+One exception goes further than a factory wrap: the gear planner's `paintSlots` is replaced by a
+wrapper (`GearQuality` in `Skins/OneForAll.lua`). OneForAll's quality lookup sometimes returns nil
+for worn gear, which drops the slot's rarity border. Before calling the original paint with the
+same arguments (and returning its results), the wrapper writes back into `b.q` only a quality
+OneForAll gave earlier for the same item ID; a gear change clears it. It does nothing while the
+skin is off or in combat. `oneforall_spec.lua` reproduces the nil quality and checks the cost.
 
 ## Settings
 

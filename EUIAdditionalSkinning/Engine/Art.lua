@@ -2,6 +2,32 @@ local ADDON, ns = ...
 
 -- Art helpers on H: fades, fonts, shells, icons, portraits, backdrops and floating panels.
 local Palette = ns.Palette
+-- H.Portrait: the icon size, its left inset, and the frame height it is centred in when smaller.
+local PORTRAIT_SIZE, PORTRAIT_LEFT, PORTRAIT_ROW, PORTRAIT_TOP = 28, 8, 25, -6
+
+-- One screen pixel in the units of region (a frame, or a texture: then its parent's scale), for
+-- lines and gaps that must be exactly one pixel, like EllesmereUI's borders: Blizzard's pixel
+-- size (PixelUtil) divided by the region's effective scale. Read it when the line is drawn; 1
+-- (one UI unit) when either is not known.
+function ns.OnePixel(region)
+    local factor = PixelUtil and type(PixelUtil.GetPixelToUIUnitFactor) == "function"
+        and PixelUtil.GetPixelToUIUnitFactor()
+    if not ns.PlainNumber(factor) or factor <= 0 then return 1 end
+    local scaled = region
+    if scaled and not scaled.GetEffectiveScale and scaled.GetParent then scaled = scaled:GetParent() end
+    local scale = scaled and scaled.GetEffectiveScale and scaled:GetEffectiveScale()
+    if not ns.PlainNumber(scale) or scale <= 0 then return 1 end
+    return factor / scale
+end
+
+-- Prepare texture as a one-pixel line and return its width (ns.OnePixel). Pixel-grid snapping is
+-- turned off, as on EllesmereUI's own edges: with it, a one-pixel line at a fractional position
+-- can round to nothing and vanish.
+function ns.PixelLine(texture)
+    if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(false) end
+    if texture.SetTexelSnappingBias then texture:SetTexelSnappingBias(0) end
+    return ns.OnePixel(texture)
+end
 
 function ns.AddArtHelpers(H, S, module)
     local skinId = module and module.id
@@ -63,10 +89,7 @@ function ns.AddArtHelpers(H, S, module)
         H.Script(f, "OnShow", refresh)
     end
 
-    function H.Pixel(f)
-        if PixelUtil and f.GetEffectiveScale then return PixelUtil.GetNearestPixelSize(1, f:GetEffectiveScale(), 1) end
-        return 1
-    end
+    H.Pixel = ns.OnePixel
 
     function H.Shift(f, dx, dy)
         local points = {}
@@ -160,9 +183,10 @@ function ns.AddArtHelpers(H, S, module)
         local entry = portraits[f]
         if not entry then
             local icon = f:CreateTexture(nil, "OVERLAY", nil, 6)
-            size = size or 28
+            size = size or PORTRAIT_SIZE
             icon:SetSize(size, size)
-            icon:SetPoint("TOPLEFT", f, "TOPLEFT", 8, size < 25 and -math.floor((25 - size) / 2) or -6)
+            icon:SetPoint("TOPLEFT", f, "TOPLEFT", PORTRAIT_LEFT,
+                size < PORTRAIT_ROW and -math.floor((PORTRAIT_ROW - size) / 2) or PORTRAIT_TOP)
             entry = {icon = icon}; portraits[f] = entry
         end
         if player and SetPortraitTexture then SetPortraitTexture(entry.icon, "player")

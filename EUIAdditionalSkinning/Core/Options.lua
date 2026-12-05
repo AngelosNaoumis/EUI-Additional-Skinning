@@ -1,5 +1,7 @@
 local ADDON, ns = ...
 local MODULE_KEY = "Skins"
+-- Seconds before the "Reload Required" popup: several quick toggles show one popup, not one each.
+local RELOAD_POPUP_DELAY = 0.4
 
 local function RefreshOptions()
     local EUI = ns.EUI.Host()
@@ -19,7 +21,7 @@ local function QueueReload(message)
     local EUI = ns.EUI.Host()
     generation = generation + 1
     local mine = generation
-    C_Timer.After(0.4, function()
+    C_Timer.After(RELOAD_POPUP_DELAY, function()
         if mine ~= generation or not EUI.ShowConfirmPopup then return end
         EUI:ShowConfirmPopup({
             title = "Reload Required", message = message,

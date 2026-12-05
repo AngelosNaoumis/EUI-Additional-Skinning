@@ -46,7 +46,8 @@ end
 function Kit.Divider(parent, vertical)
     local line = parent:CreateTexture(nil, "ARTWORK")
     Theme.Crisp(line)
-    if vertical then line:SetWidth(1) else line:SetHeight(1) end
+    local px = root.PixelLine(line)
+    if vertical then line:SetWidth(px) else line:SetHeight(px) end
     Bind(line, function(self, T) Paint(self, T.border) end)
     return line
 end
@@ -68,7 +69,8 @@ function Kit.Tooltip(frame, content, anchor)
         if type(lines) == "string" then lines = { lines } end
         GameTooltip:SetOwner(self, anchor or "ANCHOR_RIGHT")
         GameTooltip:SetText(lines[1], 1, 1, 1)
-        for i = 2, #lines do GameTooltip:AddLine(lines[i], 0.82, 0.82, 0.82, true) end
+        local r, g, b = root.Palette.Grey("tooltip")
+        for i = 2, #lines do GameTooltip:AddLine(lines[i], r, g, b, true) end
         GameTooltip:Show()
     end)
     frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -372,10 +374,6 @@ function Kit.Button(parent, w, text, onClick, h, variant)
     b:SetScript("OnEnable", Refresh)
     b:SetScript("OnDisable", Refresh)
     function b:SetLabel(newText) self.label:SetText(newText or "") end
-    function b:SetVariant(newVariant)
-        self.variant = newVariant
-        Refresh(self)
-    end
     buttons[b] = true
     Bind(b, PaintButton)
     return b
@@ -419,9 +417,6 @@ function Kit.IconButton(parent, size, kind, onClick, tip)
     function b:SetColorOverride(key)
         self.colorOverride = key
         Tint(self)
-    end
-    function b:SetGlyph(newKind)
-        if self.glyph then self.glyph:SetKind(newKind) end
     end
     if tip then Kit.Tooltip(b, tip, "ANCHOR_TOP") end
     return b

@@ -1,6 +1,7 @@
--- Button labels (ns.StyledFacade): readable colour follows the enabled state through OnEnable/OnDisable alone,
--- no hover or mouse-up hooks unless the button has a highlight font (then OnEnter/OnLeave, also when set later),
--- and a warm repaint writes nothing to the overlay label while text and anchor changes still reach it.
+-- Button labels (ns.StyledFacade): readable colour follows the enabled state after Enable, Disable and
+-- SetEnabled (the label and the overlay label), no hover or mouse-up hooks unless the button has a
+-- highlight font (then OnEnter/OnLeave, also when set later), and a warm repaint writes nothing to
+-- the overlay label while text and anchor changes still reach it.
 local T = dofile('tests/support.lua')
 local ns = T.Load()
 local facade = ns.StyledFacade(T.S, 'LabelSpec')
@@ -11,10 +12,19 @@ local function Button(text)
     btn.label:SetTextColor(0.15, 0.15, 0.15, 0.3)
     return btn
 end
+local function Overlay(btn)
+    for _, child in ipairs(btn.children) do
+        if ns.OwnFrames[child] then
+            for _, region in ipairs(child.regions) do if region.kind == 'FontString' then return region end end
+        end
+    end
+end
 
--- State: a disabled button reads as disabled, an enabled one as enabled, with no method hooks
--- on Enable/Disable/SetEnabled (OnEnable/OnDisable cover all three).
+-- State: the button switches its label to the state's font colour only after OnEnable/OnDisable ran
+-- (BugSack's Previous/Next/Send). The repaint hooks the methods, so it sees the new colour.
 local plain = Button('Search')
+plain.normalFont = {textColor = {0.2, 0.2, 0.2, 0.4}}
+plain.disabledFont = {textColor = {0.05, 0.05, 0.05, 0.2}}
 local hooked = {}
 local hook = hooksecurefunc
 hooksecurefunc = function(object, name, ...)
@@ -23,17 +33,34 @@ hooksecurefunc = function(object, name, ...)
 end
 facade.Button(plain)
 hooksecurefunc = hook
-assert(not hooked.Enable and not hooked.Disable and not hooked.SetEnabled,
-    'Enable/Disable/SetEnabled are hooked although OnEnable/OnDisable already fire for them')
-assert(plain.label.textColor[1] >= 0.75, 'enabled label not readable')
--- The engine applies the disabled font's colour without a Lua call; only OnDisable sees it.
-plain.label.textColor = {0.05, 0.05, 0.05, 0.2}
-plain:Disable()
-assert(plain.label.textColor[1] >= 0.62 and plain.label.textColor[1] < 0.75,
-    'OnDisable did not repaint the label as disabled: ' .. plain.label.textColor[1])
-plain.label.textColor = {0.2, 0.2, 0.2, 0.4}
+assert(hooked.Enable and hooked.Disable and hooked.SetEnabled,
+    'Enable/Disable/SetEnabled not hooked: OnEnable/OnDisable run before the state colour is applied')
+assert(not plain.scripts.OnEnable and not plain.scripts.OnDisable, 'state repaints twice (scripts and methods)')
+local overlay = Overlay(plain)
+local function Disabled(c) return c[1] >= 0.62 and c[1] < 0.75 end
+assert(plain.label.textColor[1] >= 0.75 and overlay.textColor[1] >= 0.75, 'enabled label not readable')
+for _, step in ipairs({{'Disable'}, {'Enable'}, {'SetEnabled', false}, {'SetEnabled', true}, {'Disable'}}) do
+    plain[step[1]](plain, step[2])
+    local enabled = plain:IsEnabled()
+    for _, c in ipairs({plain.label.textColor, overlay.textColor}) do
+        assert(enabled and c[1] >= 0.75 or not enabled and Disabled(c),
+            step[1] .. ' left the ' .. (enabled and 'enabled' or 'disabled') .. ' label at ' .. c[1])
+    end
+end
 plain:Enable()
-assert(plain.label.textColor[1] >= 0.75, 'OnEnable did not repaint the label as enabled')
+
+-- A label whose colour reports alpha 0 still drives the overlay (in game, labels recoloured through
+-- EllesmereUI's S.Font report alpha 0; BugSack's disabled Previous kept a yellow overlay).
+local faded = Button('Previous')
+faded.normalFont = {textColor = {1, 0.82, 0, 0}}
+faded.disabledFont = {textColor = {0.65, 0.65, 0.65, 0}}
+facade.Button(faded)
+local fadedOverlay = Overlay(faded)
+faded:Disable()
+assert(Disabled(fadedOverlay.textColor), 'a label colour with alpha 0 left the overlay at ' .. fadedOverlay.textColor[1])
+faded:Enable()
+assert(fadedOverlay.textColor[1] == 1 and fadedOverlay.textColor[2] == 0.82,
+    'a label colour with alpha 0 did not bring the enabled colour back to the overlay')
 
 -- Hover: no OnEnter/OnLeave/OnMouseUp hooks without a highlight font.
 local scripts = {}
@@ -59,12 +86,7 @@ assert(plain.scripts.OnEnter == onEnter, 'a second highlight font hooked hover a
 local framed = Button('Post')
 framed.label:SetPoint('LEFT', framed.parent, 'LEFT', 6, 0)
 facade.Button(framed)
-local overlay
-for _, child in ipairs(framed.children) do
-    if ns.OwnFrames[child] then
-        for _, region in ipairs(child.regions) do if region.kind == 'FontString' then overlay = region end end
-    end
-end
+overlay = Overlay(framed)
 assert(overlay and overlay.text == 'Post' and overlay.points[1][2] == framed.parent, 'overlay label missing or misplaced')
 local writes = 0
 for _, name in ipairs({'SetPoint', 'ClearAllPoints', 'SetText', 'SetTextColor', 'SetAlpha', 'SetJustifyH', 'SetWordWrap'}) do
@@ -79,4 +101,4 @@ framed.label:ClearAllPoints(); framed.label:SetPoint('RIGHT', framed.parent, 'RI
 framed.label:SetText('Post All')
 assert(overlay.points[1][1] == 'RIGHT' and #overlay.points == 1, 'new anchors did not reach the overlay')
 
-print('PASS: button labels: state repaint through OnEnable/OnDisable, hover hooks only with a highlight font, warm repaints write nothing')
+print('PASS: button labels: state repaint after Enable/Disable/SetEnabled (label and overlay), hover hooks only with a highlight font, warm repaints write nothing')

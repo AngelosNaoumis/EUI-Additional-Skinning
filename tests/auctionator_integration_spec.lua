@@ -79,7 +79,7 @@ function S.FadeNineSlice() end
 function S.Checkbox() end
 function S.StateButtonLabel() end
 function S.Dropdown() end
-for _, file in ipairs({'FrameWalk', 'Art', 'Controls'}) do
+for _, file in ipairs({'Palette', 'FrameWalk', 'Art', 'Controls'}) do
     assert(loadfile('EUIAdditionalSkinning/Engine/' .. file .. '.lua'))('EUIAdditionalSkinning', ns)
 end
 Auctionator = nil

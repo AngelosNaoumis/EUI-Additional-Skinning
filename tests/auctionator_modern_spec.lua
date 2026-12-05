@@ -23,7 +23,7 @@ C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return combat end
 geterrorhandler = function() return function(e) error(e) end end
 NORMAL_FONT_COLOR = {GetRGB = function() return 1, 0.82, 0 end}
-PixelUtil = {GetNearestPixelSize = function() return 0.5 end}
+PixelUtil = {GetPixelToUIUnitFactor = function() return 0.5 end} -- one screen pixel at scale 1
 hooksecurefunc = function(obj, key, callback)
     local original = obj[key]
     obj[key] = function(...)
@@ -172,7 +172,7 @@ function S.GetAccentColor() return 0.1, 0.8, 0.6 end
 function S.Dropdown(f) f.dropdown = true end
 for _, key in ipairs({'Font', 'FadeNineSlice', 'CloseButton', 'Checkbox', 'StateButtonLabel', 'PageButton'}) do S[key] = function() end end
 assert(loadfile('EUIAdditionalSkinning/Engine/Palette.lua'))('EUIAdditionalSkinning', ns)
-for _, file in ipairs({'FrameWalk', 'Art', 'Controls'}) do
+for _, file in ipairs({'Palette', 'FrameWalk', 'Art', 'Controls'}) do
     assert(loadfile('EUIAdditionalSkinning/Engine/' .. file .. '.lua'))('EUIAdditionalSkinning', ns)
 end
 assert(loadfile('EUIAdditionalSkinning/Engine/Skin.lua'))('EUIAdditionalSkinning', ns)
@@ -354,6 +354,9 @@ assert(selling.BagInset.inset and #selling.BagInset.children == 0 and shopping.S
 -- Header row: strip spans the table's row area (95..640 against a 86..600 header row).
 local strip = listing.HeaderContainer.regions[1]
 assert(strip.points[1][4] == 9 and strip.points[2][4] == 40 and strip.color[4] == 0.5)
+-- Its colour is the palette's strip shade of the panel (0.4 of the default 0.06 panel).
+assert(math.abs(strip.color[1] - 0.024) < 1e-6 and math.abs(strip.color[3] - 0.024) < 1e-6,
+    'header strip is not the palette strip shade')
 assert(column.Middle.alpha == 0 and not column.button and column.label.color[2] == 1)
 assert(not listing.nativeHeaderCalls and not compact.nativeHeaderCalls and #compact.HeaderContainer.regions == 1,
     'an offset or short header used the fixed-size native strip')

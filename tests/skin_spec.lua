@@ -9,6 +9,7 @@ local window = T.Frame('Frame', nil, 'FakeWindow')
 local content, dialog, controls = T.Frame('Frame'), T.Frame('Frame'), T.Frame('Frame')
 local button = T.Frame('Button', window); button.label = T.FontString(button, 'Go')
 local input = T.Frame('EditBox', window)
+local bar = T.Frame('StatusBar', window); function bar:SetStatusBarColor() end
 local title = T.FontString(window, 'Title')
 local hidden = T.Frame('Frame'); hidden.shown = false
 local gated = false
@@ -48,6 +49,11 @@ assert(content.skin.Shell.noTopBar and dialog.skin.Shell.bottomBar == 32, 'conte
 assert(controls.skin.Shell == nil and hidden.skin.Shell == nil, 'controls roots must not be shelled')
 assert(button.skin.Button and input.skin.EditBox.padInput, 'controls not auto-styled')
 assert(calls[1] == 'before' and calls[2] == 'visit' and calls[#calls] == 'after', 'pass order')
+-- A status bar gets EllesmereUI's bar fill, and again whenever its owner recolours it.
+assert(bar.skin.ApplyBarFill, 'status bar not given the bar fill')
+bar.skin.ApplyBarFill = nil
+bar:SetStatusBarColor(1, 0, 0)
+assert(bar.skin.ApplyBarFill, 'bar fill not reapplied after SetStatusBarColor')
 assert(title.font == 'eui', 'visit font not applied')
 
 -- Warm passes: fonts already in place are not rewritten.
@@ -167,4 +173,14 @@ for _, callback in ipairs(T.looks) do callback() end
 T.Flush()
 assert(repaints == 1 and full == before, 'looks change ran a full pass instead of the repaint')
 
+-- autoControls: an unnamed top-right button within 8px of the corner and 18 to 36px is a close button.
+local cornerWindow = T.Frame('Frame', nil, 'CornerWindow')
+local closer = T.Frame('Button', cornerWindow); closer:SetSize(36, 18); closer:SetPoint('TOPRIGHT', cornerWindow, 'TOPRIGHT', -8, 8)
+local tooBig = T.Frame('Button', cornerWindow); tooBig:SetSize(37, 24); tooBig:SetPoint('TOPRIGHT', cornerWindow, 'TOPRIGHT', -2, -2)
+local tooFar = T.Frame('Button', cornerWindow); tooFar:SetSize(24, 24); tooFar:SetPoint('TOPRIGHT', cornerWindow, 'TOPRIGHT', -9, 0)
+ns.Skin('CornerSkin', {autoControls = true, available = function() return true end,
+    setup = function(C) C.AddRoot(cornerWindow, 'window') end})
+T.Install('CornerSkin'); T.Flush()
+assert(closer.skin.CloseButton and not tooBig.skin.CloseButton and not tooFar.skin.CloseButton,
+    'unnamed close button guessed wrong')
 print('PASS: ns.Skin target waiting, root modes/shells, auto-styled controls, pass order, font skip, visible-only walks, combat deferral, events/looks, gates, ace flag, no old-addon guard; ns.SkinModule install/refresh/combat/Defer')

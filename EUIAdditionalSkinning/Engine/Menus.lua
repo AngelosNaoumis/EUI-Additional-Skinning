@@ -10,6 +10,8 @@ local menuFonts, fontSerial = {}, 0
 local modernInitializers = setmetatable({}, {__mode = "k"})
 
 local NativeMenuSkinned = ns.EUI.PopupMenusSkinned
+local MENU_HOVER_ALPHA = 0.1 -- white row highlight on a skinned dropdown
+local DIALOG_HOVER_ALPHA = 0.08 -- white wash over a texture-only dialog's button on hover
 
 local dialogRecords = setmetatable({}, {__mode = "k"})
 function ns.StyleTextureDialog(S, module, frame, active)
@@ -75,7 +77,7 @@ function ns.StyleTextureDialog(S, module, frame, active)
             if button then
                 local hover = layer:CreateTexture(nil, "OVERLAY")
                 d.hovers[#d.hovers + 1] = hover
-                hover:SetAllPoints(layer); hover:SetColorTexture(1, 1, 1, 0.08); hover:SetAlpha(0)
+                hover:SetAllPoints(layer); hover:SetColorTexture(1, 1, 1, DIALOG_HOVER_ALPHA); hover:SetAlpha(0)
                 host:HookScript("OnEnter", function() if d.active then hover:SetAlpha(1) end end)
                 host:HookScript("OnLeave", function() hover:SetAlpha(0) end)
                 host:HookScript("OnHide", function() hover:SetAlpha(0) end)
@@ -146,18 +148,9 @@ local function Restore(f)
         for i = 1, 4 do if current[i] ~= applied[i] then same = false end end
         if same then texture:SetVertexColor(unpack(value)) end
     end
-    for text, value in pairs(r.textColors or {}) do
-        local current, applied = {text:GetTextColor()}, r.appliedTextColors[text]
-        if applied and current[1] == applied[1] and current[2] == applied[2]
-            and current[3] == applied[3] and current[4] == applied[4] then
-            text:SetTextColor(unpack(value))
-        end
-    end
     if r.layer then r.layer:SetAlpha(0) end
     if r.fill then r.fill:SetAlpha(0) end
     for _, marker in pairs(r.markers or {}) do marker:SetAlpha(0) end
-    for _, box in pairs(r.markerBoxes or {}) do box:SetAlpha(0) end
-    for _, arrow in pairs(r.arrows or {}) do arrow:SetAlpha(0) end
     r.active = false
 end
 
@@ -193,7 +186,7 @@ local function Tint(r, texture, red, green, blue, alpha)
     r.appliedColors[texture] = {red, green, blue, alpha}
 end
 
-local function Marker(r, button, native, checked, S, options)
+local function Marker(r, button, native, checked, S)
     if not native or not native.IsShown or not button.CreateTexture then return end
     r.markers = r.markers or {}
     local marker = r.markers[native]
@@ -202,78 +195,11 @@ local function Marker(r, button, native, checked, S, options)
         marker:SetSize(8, 8); marker:SetPoint("CENTER", native, "CENTER")
         r.markers[native] = marker
     end
-    local red, green, blue = S.GetAccentColor()
-    local compact = options and options.compactChecks == true or false
-    r.markerModes = r.markerModes or {}
-    if r.markerModes[native] ~= compact then
-        local size = compact and not checked and 12 or 8
-        marker:SetSize(size, size); marker:SetDrawLayer("OVERLAY", compact and 2 or 0)
-        r.markerModes[native] = compact
-    end
-    if compact then
-        if button.disabled then red, green, blue = 0.4, 0.4, 0.4 end
-        r.markerBoxes = r.markerBoxes or {}
-        local box = r.markerBoxes[native]
-        if not box then
-            box = button:CreateTexture(nil, "OVERLAY", nil, 1)
-            box:SetSize(14, 14); box:SetPoint("CENTER", native, "CENTER")
-            box:SetColorTexture(checked and 0.05 or 0.16, checked and 0.05 or 0.16, checked and 0.06 or 0.18, 1)
-            r.markerBoxes[native] = box
-        end
-        local alpha = native:IsShown() and 1 or 0
-        if box:GetAlpha() ~= alpha then box:SetAlpha(alpha) end
-        local mr, mg, mb = checked and red or 0.05, checked and green or 0.05, checked and blue or 0.06
-        r.markerColors = r.markerColors or {}
-        local color = r.markerColors[native]
-        if not color or color[1] ~= mr or color[2] ~= mg or color[3] ~= mb then
-            marker:SetColorTexture(mr, mg, mb, 1); r.markerColors[native] = {mr, mg, mb}
-        end
-    else
-        marker:SetColorTexture(checked and red or 0.3, checked and green or 0.3, checked and blue or 0.3, 1)
-        if r.markerColors then r.markerColors[native] = nil end
-    end
-    local alpha = native:IsShown() and 1 or 0
-    if not compact or marker:GetAlpha() ~= alpha then marker:SetAlpha(alpha) end
+    local red, green, blue
+    if checked then red, green, blue = S.GetAccentColor() else red, green, blue = ns.Palette.Grey("menuUnchecked") end
+    marker:SetColorTexture(red, green, blue, 1)
+    marker:SetAlpha(native:IsShown() and 1 or 0)
     Fade(r, native)
-end
-
-local function HeadingColor(r, text, heading, S)
-    if not text or not text.GetTextColor or not text.SetTextColor then return end
-    r.textColors, r.appliedTextColors = r.textColors or {}, r.appliedTextColors or {}
-    if heading then
-        if not r.textColors[text] then r.textColors[text] = {text:GetTextColor()} end
-        local red, green, blue = S.GetAccentColor()
-        text:SetTextColor(red, green, blue, 1)
-        r.appliedTextColors[text] = {red, green, blue, 1}
-    elseif r.textColors[text] then
-        local a, b, c, d = text:GetTextColor()
-        local applied = r.appliedTextColors[text]
-        if applied and a == applied[1] and b == applied[2] and c == applied[3] and d == applied[4] then
-            text:SetTextColor(unpack(r.textColors[text]))
-        end
-        r.textColors[text], r.appliedTextColors[text] = nil, nil
-    end
-end
-
-local function Chevron(r, button, native, owner, color)
-    if not native or not native.IsShown or not button.CreateTexture then return end
-    r.arrows = r.arrows or {}
-    local arrow = r.arrows[native]
-    if not arrow then
-        arrow = button:CreateTexture(nil, "OVERLAY")
-        arrow:SetTexture(ns.EUI.Icon("eui-arrow-right"))
-        arrow:SetSize(10, 10); arrow:SetPoint("CENTER", native, "CENTER")
-        r.arrows[native] = arrow
-        r.arrowColors = r.arrowColors or {}
-    end
-    local tint = color or false
-    if r.arrowColors[arrow] ~= tint then
-        if color then arrow:SetVertexColor(color[1], color[2], color[3], 1)
-        else arrow:SetVertexColor(0.75, 0.75, 0.78, 1) end
-        r.arrowColors[arrow] = tint
-    end
-    local shown = native:IsShown() and (not owner or owner == native or not owner.IsShown or owner:IsShown())
-    arrow:SetAlpha(shown and 1 or 0); Fade(r, native)
 end
 
 local function ModernFont(r, text, S)
@@ -373,25 +299,21 @@ local function Style(f, binding, owner)
         f:HookScript("OnShow", function() ns.RefreshPopupMenusNow() end)
     end
     owner = owner or f.dropdown
-    local options = binding.options
-    if options and options.legacyLook then options = options.legacyLook() end
-    if r.active and (r.binding ~= binding or r.owner ~= owner or r.options ~= options) then Restore(f) end
+    if r.active and (r.binding ~= binding or r.owner ~= owner) then Restore(f) end
     if not r.active then
         r.alpha, r.fonts, r.colors = {}, {}, {}
         r.appliedFonts, r.appliedColors = {}, {}
-        r.textColors, r.appliedTextColors = {}, {}
-        r.binding, r.owner, r.active, r.options = binding, owner, true, options
+        r.binding, r.owner, r.active = binding, owner, true
     end
     local S = binding.S
-    local shell = options and options.legacyShell
-    local key = shell and options or binding.module
+    local key = binding.module
     local layer = r.layers[key]
     if not layer then
         layer = CreateFrame("Frame", nil, f)
         layer:SetAllPoints(f)
         layer:SetFrameLevel(math.max(0, f:GetFrameLevel() - 1))
         layer:EnableMouse(false)
-        if shell then shell(layer) else S.Shell(layer, {noTopBar = true}) end
+        S.Shell(layer, {noTopBar = true})
         layer:SetAlpha(0)
         r.layers[key] = layer
     end
@@ -401,7 +323,6 @@ local function Style(f, binding, owner)
     local name = f.GetName and f:GetName() or ""
     Fade(r, f.Backdrop or _G[name .. "Backdrop"])
     Fade(r, f.MenuBackdrop or _G[name .. "MenuBackdrop"])
-    if shell then Fade(r, f.rxpBackground); Fade(r, f.rxpBorder); Fade(r, f.rxpShadow) end
     for _, region in ipairs({f:GetRegions()}) do
         if region.GetObjectType and region:GetObjectType() == "Texture" and region.GetDrawLayer then
             local drawLayer = region:GetDrawLayer()
@@ -412,38 +333,17 @@ local function Style(f, binding, owner)
         if Allowed(button) and button:GetObjectType() == "Button" then
             local text = button.GetFontString and button:GetFontString()
             Font(r, text, S)
-            if options and options.isHeading then
-                HeadingColor(r, text, options.isHeading(button, text), S)
-            end
             for _, region in ipairs({button:GetRegions()}) do
                 if region.GetObjectType and region:GetObjectType() == "FontString" then Font(r, region, S) end
             end
             local arrow = button.ExpandArrow or _G[(button.GetName and button:GetName() or "") .. "ExpandArrow"]
-            local arrowOwner = arrow
             if arrow and arrow.GetNormalTexture then arrow = arrow:GetNormalTexture() end
             local red, green, blue = S.GetAccentColor()
-            if options and options.chevrons then Chevron(r, button, arrow, arrowOwner, options.chevronColor)
-            else Tint(r, arrow, red, green, blue, 1) end
+            Tint(r, arrow, red, green, blue, 1)
             local highlight = button.Highlight or (button.GetHighlightTexture and button:GetHighlightTexture())
-            local hover = options and options.hoverColor
-            Tint(r, highlight, hover and hover[1] or 1, hover and hover[2] or 1, hover and hover[3] or 1,
-                options and options.hoverAlpha or 0.1)
-            if shell then
-                local icon = button.Icon or _G[(button.GetName and button:GetName() or "") .. "Icon"]
-                local path = icon and icon.GetTexture and icon:GetTexture()
-                if type(path) == "string" and path:lower():find("tooltipdivider", 1, true) then
-                    -- The legacy look has no accent: its dividers keep a warm bronze.
-                    Tint(r, icon, 0.75, 0.53, 0.32, 0.8)
-                end
-            end
-            local check, uncheck = button.Check, button.UnCheck
-            if options and options.chevrons then
-                local buttonName = button.GetName and button:GetName()
-                check = check or (buttonName and _G[buttonName .. "Check"])
-                uncheck = uncheck or (buttonName and _G[buttonName .. "UnCheck"])
-            end
-            Marker(r, button, check, true, S, options)
-            Marker(r, button, uncheck, false, S, options)
+            Tint(r, highlight, 1, 1, 1, MENU_HOVER_ALPHA)
+            Marker(r, button, button.Check, true, S)
+            Marker(r, button, button.UnCheck, false, S)
             if not r.rowHooks[button] and button.HookScript then
                 r.rowHooks[button] = true
                 button:HookScript("OnClick", ns.RefreshPopupMenusNow)
@@ -512,7 +412,7 @@ function ns.RefreshPopupMenus()
 end
 
 local EnsureHooks
-function ns.BindPopupOwner(S, module, owner, options)
+function ns.BindPopupOwner(S, module, owner)
     if not owner then return end
     EnsureHooks()
     if not lookHooks[module] and S.OnLooksChanged then
@@ -520,8 +420,8 @@ function ns.BindPopupOwner(S, module, owner, options)
         S.OnLooksChanged(ns.RefreshPopupMenus)
     end
     local previous = owners[owner]
-    if previous and previous.module == module and previous.S == S and previous.options == options then return end
-    owners[owner] = {S = S, module = module, options = options}
+    if previous and previous.module == module and previous.S == S then return end
+    owners[owner] = {S = S, module = module}
     ns.RefreshPopupMenusNow()
 end
 

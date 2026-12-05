@@ -10,7 +10,6 @@ local IsFrame, DB, Plain = helpers.IsFrame, helpers.DB, helpers.Plain
 local TOLERANCE = 0.02
 local ZOOM_MIN, ZOOM_MAX = 0.1, 1.5
 local ATTUNE_ZOOM_MIN, ATTUNE_ZOOM_MAX = 0.5, 1.0
-local unknownStates = {}
 
 ---------------------------------------------------------------------------
 -- Chain graph: geometry, card parts, lines, header, scroll
@@ -349,28 +348,13 @@ local function Near(a, b)
     return type(a) == "number" and math.abs(a - b) <= TOLERANCE
 end
 
-local function NoteUnknown(kind, text)
-    local key = kind .. " " .. text
-    unknownStates[key] = (unknownStates[key] or 0) + 1
-end
-
-function A.UnknownStates()
-    local list = {}
-    for key, count in pairs(unknownStates) do list[#list + 1] = { key = key, count = count } end
-    table.sort(list, function(x, y) return x.key < y.key end)
-    return list
-end
-
 function A.NodeState(node, step)
     if not IsFrame(node) then return "unknown" end
     step = step or A.FindStep(A.CurrentAttune(), A.StepIdOfNode(node))
     if step and A.TypeKey(step) == "spacer" then return "spacer" end
     if type(node.GetBackdropColor) ~= "function" then return "unknown" end
     local r, g, b, a = node:GetBackdropColor()
-    if type(r) ~= "number" then
-        NoteUnknown("card", "no colour")
-        return "unknown"
-    end
+    if type(r) ~= "number" then return "unknown" end
     if type(a) == "number" and a < 0.01 then return "spacer" end
     local function Match(cr, cg, cb)
         for _, entry in ipairs(NODE_COLORS) do
@@ -384,10 +368,7 @@ function A.NodeState(node, step)
         state = Match((r - tint[1] * MARKER_MIX) / keep, (g - tint[2] * MARKER_MIX) / keep,
             (b - tint[3] * MARKER_MIX) / keep)
     end
-    if not state then
-        NoteUnknown("card", ("%.3f %.3f %.3f %.2f"):format(r, g, b, a or 1))
-        return "unknown"
-    end
+    if not state then return "unknown" end
     if step and not A.TracksProgress(step.ID_ATTUNE) then return "other_class" end
     return state
 end
@@ -396,9 +377,7 @@ function A.LineState(line)
     if not IsFrame(line) or type(line.GetDrawLayer) ~= "function" then return "unknown" end
     local layer, sublevel = line:GetDrawLayer()
     local state = layer == "ARTWORK" and LINE_LAYERS[sublevel] or nil
-    if state then return state end
-    NoteUnknown("line", ("%s %s"):format(tostring(layer), tostring(sublevel)))
-    return "unknown"
+    return state or "unknown"
 end
 
 ---------------------------------------------------------------------------

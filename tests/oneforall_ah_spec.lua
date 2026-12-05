@@ -1,6 +1,6 @@
 -- OneForAll Auction House tab: nothing before the auction house opens; its own "OFA" tab styled and selected with its page, the page's buttons/inputs/scroll bar styled, the buy question's NineSlice border faded into a panel, its show/hide hooks post-hooked (never replaced); the LibAHTab button when OneForAll uses the library.
 local T = dofile('tests/support.lua')
-T.Load('Skins/OneForAll.lua')
+local ns = T.Load('Skins/OneForAll.lua')
 
 local shown, hidden, asked = 0, 0, 0
 local AT = {}
@@ -26,6 +26,9 @@ local dialog = T.Frame('Frame', buyView)
 local border = T.Frame('Frame', dialog)
 border.TopLeftCorner = T.Texture(border, 'BORDER'); border.BottomRightCorner = T.Texture(border, 'BORDER')
 local accept = T.Frame('Button', dialog); accept.label = T.FontString(accept, 'Accept')
+-- A main navigation button: its fill is EllesmereUI's raised panel shade.
+local navButton = T.Frame('Button', page.nav); navButton.text = T.FontString(navButton, 'Browse')
+navButton.view, navButton.sel, navButton.bg = 'browse', T.Texture(navButton), T.Texture(navButton, 'BACKGROUND')
 page:Hide()
 T.Fire('AUCTION_HOUSE_SHOW')
 local tab = T.Frame('Button', host, 'OneForAllAHTab'); tab.label = T.FontString(tab, 'OFA')
@@ -40,6 +43,10 @@ assert(tab.selected == true, 'OFA tab not selected with its page')
 assert(slot.skin.Button and level.skin.EditBox and list.ScrollBar.skin.ScrollBar, 'page controls not styled')
 assert(border.skin and border.skin.FadeNineSlice and dialog.skin.Panel and accept.skin.Button,
     'buy question kept its Blizzard border')
+local rr, rg, rb = ns.Palette.Shade(T.S, 'raised')
+local fill = navButton.bg.color
+assert(fill and fill[1] == rr and fill[2] == rg and fill[3] == rb and fill[4] == 0.7,
+    'navigation fill is not the raised panel shade')
 AT.Ask(); T.Flush()
 assert(asked == 1, 'Ask replaced')
 

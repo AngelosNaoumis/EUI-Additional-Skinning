@@ -4,7 +4,7 @@
 for _,client in ipairs({'Retail','Forever'}) do
 WOW_PROJECT_MAINLINE, WOW_PROJECT_CAMELOT = 1, 99
 WOW_PROJECT_ID = client=='Retail' and WOW_PROJECT_MAINLINE or WOW_PROJECT_CAMELOT
-for _,suffix in ipairs({'LowRank','Frame','ProfilePopup','Confirm','BugReport','Discord','CraftList','QuestChain','WeightEditor','TrainerSpells','TalentCode','Welcome','WhatsNew','PreviewFrame','QuestSharePopup'})do _G['OneForAll'..suffix]=nil end
+for _,suffix in ipairs({'LowRank','Frame','ProfilePopup','Confirm','BugReport','Discord','CraftList','QuestChain','WeightEditor','TrainerSpells','TalentCode','Welcome','WhatsNew','PreviewFrame','QuestSharePopup','InfoBar','TrackerMarks'})do _G['OneForAll'..suffix]=nil end
 local timers, modules, looks, events = {}, {}, {}, {}
 local count = {objects=0,hooks=0,reads=0,geometry=0,fonts=0,scans=0,colours=0,children=0,regions=0,parent_reads=0,alpha_reads=0,vertex_reads=0,font_reads=0,texture_writes=0,timers=0}
 local enabled, combat, accent, face = true, false, {.1,.7,.9}, 'eui-font'
@@ -244,7 +244,7 @@ function S.Checkbox(f)if not f.euiCheck then f.euiCheck=true;S.Button(f)end end
 function S.PageButton(f,direction)S.Button(f);f.euiPageDirection=direction end
 function S.ScrollBar(f)f.euiScroll=true end
 function S.SquareIcon()end
-for _,file in ipairs({'FrameWalk','Art','Controls'}) do assert(loadfile('EUIAdditionalSkinning/Engine/'..file..'.lua'))('EUIAdditionalSkinning',ns) end
+for _,file in ipairs({'Palette','FrameWalk','Art','Controls'}) do assert(loadfile('EUIAdditionalSkinning/Engine/'..file..'.lua'))('EUIAdditionalSkinning',ns) end
 assert(loadfile('EUIAdditionalSkinning/Engine/Skin.lua'))('EUIAdditionalSkinning',ns) -- the shared skin session
 local borderlessTabs = {}
 local markBorderless = ns.SkipButtonBorder
@@ -437,6 +437,16 @@ local preSlot=CreateFrame('Button',nil,prebuilt);preSlot.slot=2;preSlot.q=2
 preSlot.card=UI.Card(preSlot,preSlot,4,{.12,1,0,1},{.05,.05,.06,.95},'BACKGROUND',0)
 local preRow=CreateFrame('Button',nil,prebuilt);preRow.card=UI.CardRow(preRow);preRow.card:SetSelected(true)
 preRow.card:SetBorder(1,.8000000119,.3400000036,1) -- native float readback
+-- HUD borders (Window/HUD border split): fakes for the shared border API, and the HUD owners'
+-- methods the skin hooks.
+local hudBorderOn,hudBorders,borderListeners=true,{},{}
+ns.CreateLayerHost=function(parent,offset)local h=CreateFrame('Frame',nil,parent);h.layerOffset=offset;return h end
+ns.HasConfiguredBorder=function(id,kind)return hudBorderOn and id=='OneForAll' and kind=='hud' end
+ns.ApplyConfiguredBorder=function(host,id,kind)hudBorders[host]=(hudBorders[host] or 0)+1 end
+ns.OnBorderStyleChanged=function(fn)borderListeners[#borderListeners+1]=fn end
+local function noop()end
+A.InfoBar={Apply=noop,SetLook=noop,SetScale=noop,ResetPosition=noop}
+A.RunTracker={Show=noop,Layout=noop,Paint=noop,Test=noop}
 local loadStart=os.clock()
 assert(loadfile(os.getenv('ONEFORALL_SKIN_PATH') or 'EUIAdditionalSkinning/Skins/OneForAll.lua'))('EUIAdditionalSkinning',ns)
 local loadMs=(os.clock()-loadStart)*1000
@@ -885,6 +895,29 @@ combat=false;for _,f in ipairs(events)do if f.events and f.events.PLAYER_REGEN_E
 flush();assert(locked.euiButton,'combat end did not resume the constructor deferred in combat')
 m.refresh();flush();assert(locked.euiButton and UI.banner.alpha==1)
 for _,t in ipairs(shells[root])do assert(t.alpha==.7)end
+-- HUD borders: the info bar gets an owned border host on top of it; protected tracker marks get a
+-- host beside them on UIParent that follows their visibility; HUD Border Off hides both, live.
+local band=CreateFrame('Frame','OneForAllInfoBar',UIParent);band.parts={}
+local marks=CreateFrame('Frame','OneForAllTrackerMarks',UIParent);marks.protected=true
+A.InfoBar.Apply();A.RunTracker.Show();flush()
+local bandHost,marksHost
+for h in pairs(hudBorders)do
+    if h:GetParent()==band then bandHost=h elseif h:GetParent()==UIParent then marksHost=h end
+end
+assert(bandHost and bandHost.layerOffset==6 and ns.OwnFrames[bandHost] and bandHost:IsShown(),'info bar has no owned HUD border host')
+assert(marksHost and ns.OwnFrames[marksHost] and marksHost:IsShown(),'protected tracker marks have no sibling HUD border host')
+-- The protected marks' host follows them: hidden with them, back when they show (HUD border on).
+assert(marks.scripts.OnHide,'protected marks hide not hooked');marks:Hide();marks.scripts.OnHide(marks);assert(not marksHost:IsShown(),'sibling border host stayed when the marks hid')
+marks:Show();assert(marksHost:IsShown(),'sibling border host did not return with the marks')
+local applied=hudBorders[bandHost]
+A.InfoBar.Apply();flush()
+assert(hudBorders[bandHost]==applied+1,'info bar border not reapplied on Apply')
+local hosts=0;for _ in pairs(hudBorders)do hosts=hosts+1 end
+assert(hosts==2,'repeated HUD passes created more border hosts')
+hudBorderOn=false;for _,fn in ipairs(borderListeners)do fn('OneForAll',nil,'hud')end
+assert(not bandHost:IsShown() and not marksHost:IsShown(),'HUD Border Off left OneForAll border hosts shown')
+hudBorderOn=true;for _,fn in ipairs(borderListeners)do fn('OneForAll',nil,'hud')end
+assert(bandHost:IsShown() and marksHost:IsShown(),'HUD border did not return when switched back on')
 -- Optional target absent and the pre-existing Forever Companion namespace stay independent.
 OneForAll=nil;assert(not m.available());OneForAll=A
 print('PASS: OneForAll '..client..' '..(source and 'external Widgets.lua' or 'source-shaped')..': eight lazy sections, native actions/returns, rarity/art/model ownership, pooled state, theme/opacity/toggle/combat')

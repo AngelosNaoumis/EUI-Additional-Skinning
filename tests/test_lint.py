@@ -1,6 +1,8 @@
 """scripts/lint.py [eui]: outside Engine/EUI.lua, every direct reach into EllesmereUI is reported,
 and gateway calls (ns.EUI.AtlasBorder, ...) and strings that only name EllesmereUI are not.
-[state]: an `_eui*` field on a frame is reported; the same state in a weak table is not."""
+[state]: an `_eui*` field on a frame is reported; the same state in a weak table is not.
+[grey]: a fixed text grey in a colour call or an r, g, b assignment is reported; palette reads,
+white, black, dark fills, coloured tints and texture coordinates are not."""
 import shutil
 import subprocess
 import sys
@@ -28,6 +30,11 @@ BAD = [
 ]
 STATE_BAD = ['frame._euiPlate = plate', 'if bar._euiGroups then return end']
 STATE_GOOD = ['marks.plate[frame] = plate', 'local s2 = "_euiPlate"']
+GREY_BAD = ['H.Font(label, 0.65, 0.65, 0.68)', 'icon:SetVertexColor(0.8, 0.8, 0.82, 1)',
+            'local r, g, b = 0.86, 0.86, 0.89', 'GameTooltip:AddLine(text, .75, .75, .75)']
+GREY_GOOD = ['H.Font(label, ns.Palette.Grey("muted"))', 'icon:SetVertexColor(1, 1, 1, 0.25)',
+             't:SetColorTexture(0.08, 0.08, 0.08, 0.7)', 'icon:SetVertexColor(0.75, 0.53, 0.32)',
+             'icon:SetTexCoord(0.88, 0.88, 0.88, 0.64)']
 GOOD = [
     'local q = ns.EUI.AtlasBorder(frame)',
     'local r = A.EUI.ButtonBorderColor(frame, 1, 1, 1, 1)',
@@ -41,7 +48,7 @@ with tempfile.TemporaryDirectory() as temp:
     target = copy / 'EUIAdditionalSkinning' / 'Engine' / 'Dev.lua'
     before = target.read_text()
     first = before.count('\n') + 1
-    target.write_text(before + '\n'.join(BAD + GOOD + STATE_BAD + STATE_GOOD) + '\n', newline='\n')
+    target.write_text(before + '\n'.join(BAD + GOOD + STATE_BAD + STATE_GOOD + GREY_BAD + GREY_GOOD) + '\n', newline='\n')
     gateway = copy / 'EUIAdditionalSkinning' / 'Engine' / 'EUI.lua'
     gateway.write_text(gateway.read_text() + 'local z = _G.EllesmereUI\n', newline='\n')
     result = subprocess.run([sys.executable, 'scripts/lint.py'], cwd=copy, capture_output=True, text=True)
@@ -55,6 +62,14 @@ with tempfile.TemporaryDirectory() as temp:
     failures += [f'[state] not reported: {STATE_BAD[i]}' for i in range(len(STATE_BAD)) if base + i not in state]
     failures += [f'[state] wrongly reported: {STATE_GOOD[i]}' for i in range(len(STATE_GOOD))
                  if base + len(STATE_BAD) + i in state]
+    grey = {int(line.split(':')[1]) for line in result.stdout.splitlines()
+            if line.startswith('EUIAdditionalSkinning/Engine/Dev.lua:') and '[grey]' in line}
+    base += len(STATE_BAD) + len(STATE_GOOD)
+    failures += [f'[grey] not reported: {GREY_BAD[i]}' for i in range(len(GREY_BAD)) if base + i not in grey]
+    failures += [f'[grey] wrongly reported: {GREY_GOOD[i]}' for i in range(len(GREY_GOOD))
+                 if base + len(GREY_BAD) + i in grey]
+    if any(line.startswith('EUIAdditionalSkinning/Engine/Palette.lua:') for line in result.stdout.splitlines()):
+        failures.append('[grey] the palette itself was reported')
     if any(line.startswith('EUIAdditionalSkinning/Engine/EUI.lua:') for line in result.stdout.splitlines()):
         failures.append('the gateway itself was reported')
 
@@ -63,4 +78,5 @@ for failure in failures:
 if failures:
     sys.exit(1)
 print(f'PASS: lint [eui] reports all {len(BAD)} direct EllesmereUI reaches and none of the {len(GOOD)} allowed forms; '
-      f'[state] reports {len(STATE_BAD)} frame fields and none of {len(STATE_GOOD)} weak-table forms')
+      f'[state] reports {len(STATE_BAD)} frame fields and none of {len(STATE_GOOD)} weak-table forms; '
+      f'[grey] reports {len(GREY_BAD)} fixed greys and none of {len(GREY_GOOD)} other forms')

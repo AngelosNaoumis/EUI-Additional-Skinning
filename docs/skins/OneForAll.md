@@ -8,6 +8,7 @@ OneForAll's main frame and its eight lazy sections, profile/confirm/bug-report/d
 The "OFA" Auction House tab and its page get EUI's tab, buttons, inputs and scroll bar; the buy
 question loses its Blizzard dialog border.
 HUD elements follow the configured `"hud"` border domain: `OneForAllBagsFull`, `OneForAllNearbyAlert`, `OneForAllRunTracker` (plus `LootRolls` and `OneForAllTrackerMarks`), `OneForAllInfoBar`, `OneForAllBuffReminder` cards, `OneForAllFlightTimer`, and `OneForAllMiniDungeonMap`.
+`OneForAllTrackerMarks` is protected, so its border sits on a host beside it on `UIParent`; the host follows the marks through plain `HookScript` post-hooks (`H.Script` skips protected frames) and only shows or hides our own host.
 
 Not skinned on purpose: minimap collector (`OneForAllMinimapCollector` / `OneForAllMinimapCollectorBar`), loot feed (`OneForAllLootFeed`), chat hide button (`OneForAllChatHideButton`), dungeon map key (`OneForAllDungeonMapKey`), and `SecureActionButtonTemplate` overlays (`OneForAllTrackerTarget*`, `OneForAllBuffReminderCast*`, `OneForAllInfoBarUse*`).
 
@@ -32,6 +33,8 @@ Tab construction was inspected in the installed OneForAll 6.7.1 source. In-game 
   templates), with its own small queue, so the OneForAll widget observer and its benchmark stay
   untouched. It does nothing until OneForAll has built the tab, and walks the page only while it
   is shown. A paint asked for in combat waits on `C.Defer` and runs once combat ends.
+  The page's navigation buttons are filled with EllesmereUI's raised panel shade
+  (`Palette.Shade(S, "raised")`) at 70%, painted once.
 
 ## Performance
 
@@ -39,6 +42,10 @@ Tab construction was inspected in the installed OneForAll 6.7.1 source. In-game 
 
 ## Fixes
 
+- **Gear planner quality (an exception to post-hooks only):** OneForAll's quality lookup sometimes
+  returns nil for worn gear, and the slot loses its rarity border. `GearQuality` wraps
+  `paintSlots` and, before the native paint, restores a quality OneForAll gave earlier for the
+  same item ID (cleared when the item changes). Off and in combat it reads nothing.
 - **Combat-retry frame:** lint exceptions tagged on its own event frame (not a target frame). Code otherwise verbatim.
 
 ## Known limits

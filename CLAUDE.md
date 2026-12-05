@@ -1,7 +1,9 @@
 # EUI Additional Skinning: project guide
 
-EllesmereUI skins for Attune, Auctionator, BugSack, Forever Dungeon Journal, GearQuest
-Forever, Hunter's Field Guide, OneForAll, What's Training? and Naowh Forever, in one addon (WoW Forever, interface 16001). Cosmetic only, so
+EllesmereUI skins for Angler's Field Guide, Attune, Auctionator, BattlegroundEnemiesFixed, BugSack,
+Deadly Boss Mods, Forever Dungeon Journal, GearQuest Forever, Hunter's Field Guide, OneForAll,
+What's Training?, Whisper Messenger and Naowh Forever, plus EllesmereUI Bags borders, in one addon
+(WoW Forever, interface 16001). The list is `Core/Catalog.lua`. Cosmetic only, so
 **runtime cost is the first priority**.
 
 **Layout:** the repository's `EUIAdditionalSkinning/` folder is the addon, exactly what WoW loads
@@ -48,13 +50,14 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | No globals WoW Forever lacks (`GetItemInfo`, ...): use the `C_` form. | `lint.py` [forever-global] |
 | No `OnUpdate` scripts or repeating timers in skins; hooks and events only. | `lint.py` [polling] |
 | Skins don't handle combat themselves (`ns.Skin`/`Scoped` defer passes). | `lint.py` [combat] |
-| Visual only: post-hooks (`H.Hook`, `H.Script`), never `SetScript` on a target's frames, never replace a target's callbacks, fade art with alpha. **Factory exceptions:** Naowh Forever and OneForAll wrap selected factories and preserve their return values (ARCHITECTURE.md). | `lint.py` [setscript]; review |
+| Visual only: post-hooks (`H.Hook`, `H.Script`), never `SetScript` on a target's frames, never replace a target's callbacks, fade art with alpha. **Factory exceptions:** Naowh Forever and OneForAll wrap selected factories and preserve their return values; OneForAll also wraps its gear planner's `paintSlots` to keep a known item quality (ARCHITECTURE.md), and GearQuest Forever calls `Tracker:Refresh` once after a font change so rows are laid out again (`docs/skins/GearQuestForever.md`). | `lint.py` [setscript]; review |
 | Reject protected and forbidden frames (`H.Allowed` first). OneForAll handles inherited protection out of combat within target windows and skips explicitly protected controls. | `H.Scan` skips them; review |
 | Every skin is a catalog entry plus `ns.DefineSkin`; never add option rows by hand. | `tests/options_spec.lua` |
 | Every skin has `docs/skins/<Addon>.md` and a spec that loads it; `docs/API.md` matches the code. | `lint.py` [docs] |
 | Only `Engine/EUI.lua` touches EllesmereUI directly (`_G.EllesmereUI`, `EllesmereUIDB`, `_` fields, WSkin, its media paths); everything else calls `ns.EUI`. A new internal gets one guarded function there and a line in `EUI.INTERNALS`. | `lint.py` [eui] |
 | Our state about another addon's frames lives in weak tables keyed by the frame, never as `_eui*` fields on it. Exception: a texture we add to a button that `S.Button(button, keepKeys)` must keep is a field named `eui*` (no underscore), because keepKeys names regions by field. | `lint.py` [state] |
 | Colours come from `ns.Palette` (panel, accent, the shared shades in `Palette.SHADES`, brightness, contrast, text readability); no per-skin shade amounts, panel or accent fallbacks or luminance formulas. | Review |
+| Fixed text and icon greys are named in `Palette.GREYS` and read with `Palette.Grey(name)`, never written as numbers in a skin. | `lint.py` [grey] |
 | Every behaviour has a spec assert, and breaking it once on purpose makes one fail. | Review |
 | No secret-value comparisons or arithmetic (12.x combat data). | Judgment |
 | Auctionator's repository asks AI tools not to use it as a reference: work from its frames. | Judgment |
@@ -62,7 +65,7 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | This addon is GPL-2.0. Code or art taken from elsewhere needs a GPL-2.0-compatible licence (MIT, BSD, GPL-2.0); keep its notice in the file. One exception: the Gilroy fonts (`Media/Fonts/Gilroy-*.ttf`) are bundled under the author's own commercial licence, noted in `LICENSE` and README's credits; don't add other non-free files. | Judgment |
 
 Exceptions: a tag on the line or the line above, naming who and why; an optional date expires it.
-Keys: `format`, `forever-global`, `polling`, `combat`, `setscript`, `docs`, `eui`, `state`.
+Keys: `format`, `forever-global`, `polling`, `combat`, `setscript`, `docs`, `eui`, `state`, `grey`.
 
 ```lua
 local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by Angelos: Foo has no event for this yet
@@ -105,8 +108,18 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
 - A skin's `hooks` / `setup` runs on every pass unless guarded (`setup` runs once; `hooks` in autoControls runs per pass unless using `H.Hook`).
 - Every skin runs on one session (`ns.Skin` or `ns.SkinModule`): no `PLAYER_REGEN_ENABLED`
   listener or `module.combatDeferred` flag in a skin; use the session's hold or `C.Defer(key, fn)`.
+  **Exception:** `Skins/EllesmereUIBags.lua` is a border overlay for an EllesmereUI module, not a
+  catalog skin: it has its own `euiBags` toggle, registers its listeners at file load (they return
+  at once while the toggle is off or EllesmereUI Bags is absent) and defers with `ns.AfterCombat`,
+  which exists only for it. Don't use `ns.AfterCombat` in a skin.
+- A one-pixel line with pixel-grid snapping on can round to nothing at a fractional position:
+  size line textures with `ns.PixelLine`, never `1` plus `SetSnapToPixelGrid(true)`.
 - A `local function` used by an earlier function must be declared above it (or forward-declared
   with `local Name` and defined as `function Name()`); otherwise the call hits a nil global.
+- Lines drawn on a button's own layers sit below any child frame of that button, such as
+  EllesmereUI's button background frame, and can vanish (Field Guide compact buttons). Keep
+  EllesmereUI's own button border (it is on a frame above the background), or draw from a host
+  frame above the button's children.
 - `ns.ValidFrame` rejects our own frames (`ns.OwnFrames`): don't use it to check a host we create.
 - EllesmereUI's API uses methods: `EUI:RefreshPage()`, `EUI:InvalidateModulePageCache(key)`.
 

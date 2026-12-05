@@ -3,11 +3,12 @@
 --   local ns = T.Load('Skins/MyAddon.lua')   -- the TOC's shared files, then the skin
 -- then builds frames with T.Frame, installs with T.Install('MyAddon') and checks what
 -- the recording facade wrote on each frame (f.skin.Button, f.skin.Shell, ...).
-local T = {timers = {}, combat = false, events = {}, registered = {}, loaded = {}, chat = {},
+local T = {timers = {}, delays = {}, combat = false, events = {}, registered = {}, loaded = {}, chat = {},
     DIR = 'EUIAdditionalSkinning/', TOC = 'EUIAdditionalSkinning/EUIAdditionalSkinning.toc', ADDON = 'EUIAdditionalSkinning', PREFIX = 'EUI Additional Skinning - '}
 
 -- WoW API surface the addon touches.
-C_Timer = {After = function(_, fn) T.timers[#T.timers + 1] = fn end}
+-- One-shot timers: T.Flush runs them; T.delays records each one's delay in order (T.Delayed).
+C_Timer = {After = function(delay, fn) T.timers[#T.timers + 1] = fn; T.delays[#T.delays + 1] = delay end}
 -- Repeating timers: recorded with their interval and count; specs run them with t.fn().
 T.tickers = {}
 C_Timer.NewTicker = function(every, fn, count)
@@ -242,12 +243,19 @@ function Frame:SetBackdropBorderColor(...) self.backdropBorder = {...} end
 function Frame:SetBackdrop(b) assert(not T.combat, 'SetBackdrop in combat'); self.backdrop = b end
 function Frame:IsEnabled() return not self.disabled end
 -- A change of enabled state runs OnEnable/OnDisable, as WoW does (Enable, Disable and SetEnabled).
+-- Then, as in game, the label takes the new state's font colour (normalFont / disabledFont with a
+-- textColor) without a Lua call: a repaint inside OnEnable/OnDisable still sees the old colour.
 function Frame:SetEnabled(on)
     on = on and true or false
     if on == not self.disabled then return end
     self.disabled = not on
     local script = self.scripts[on and 'OnEnable' or 'OnDisable']
     if script then script(self) end
+    local font = on and self.normalFont or self.disabledFont
+    if self.label and type(font) == 'table' and font.textColor then
+        local c = font.textColor
+        self.label.textColor = {c[1], c[2], c[3], c[4]}
+    end
 end
 function Frame:Enable() self:SetEnabled(true) end
 function Frame:Disable() self:SetEnabled(false) end
@@ -397,5 +405,27 @@ function T.Module(id)
     error('no module ' .. id)
 end
 function T.Refresh(id) T.Module(id).refresh(); T.Flush() end
+
+-- True when a timer with this delay was queued after the first `since` ones (since = #T.delays).
+function T.Delayed(delay, since)
+    for i = (since or 0) + 1, #T.delays do if T.delays[i] == delay then return true end end
+    return false
+end
+
+-- Fix the configured border style a spec sees: resolve(id, kind) returns a style table; nil goes
+-- back to the real settings. Like the real lookup, a style of size 0 or less counts as no border.
+local realBorderStyle = setmetatable({}, {__mode = 'k'})
+function T.SetBorderStyle(ns, resolve)
+    realBorderStyle[ns] = realBorderStyle[ns] or ns.GetConfiguredBorderStyle
+    if resolve == nil then
+        ns.GetConfiguredBorderStyle = realBorderStyle[ns]
+    else
+        ns.GetConfiguredBorderStyle = function(id, kind)
+            local style = resolve(id, kind)
+            if type(style) == 'table' and type(style.size) == 'number' and style.size > 0 then return style end
+        end
+    end
+    ns.InvalidateBorderStyle()
+end
 
 return T

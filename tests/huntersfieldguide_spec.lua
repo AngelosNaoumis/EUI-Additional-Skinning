@@ -1,14 +1,24 @@
--- Hunter's Field Guide: text actions with 1px black edge lines (none with the Game Menu style); journal/export shells; dark target/toast panels, native panel borders and native suppression; movement, visibility and notification reuse; contained portrait; controls; hooks, idempotence and gates.
+-- Hunter's Field Guide: text actions kept at 22px with 1px grey lines (the palette's control-edge shade) inside their edges on a host above the button's children (none with the Game Menu style); journal/export shells; dark target/toast panels, native panel borders and native suppression; movement, visibility and notification reuse; contained portrait; controls; hooks, idempotence and gates.
 local T = dofile('tests/support.lua')
-local function BlackLines(button)
-    local count, shown = 0, 0
-    for _, region in ipairs(button.regions) do
-        if region.layer == 'BORDER' and region.color and region.color[1] == 0 and region.color[4] == 1 then
-            count = count + 1
-            if region:IsShown() then shown = shown + 1 end
+-- The edge lines: on our own host frame (ns.OwnFrames) over the button, in the palette's
+-- control-edge grey (Palette.Shade "track"). Returns the line count, how many show (the host
+-- shown), and the host.
+local function EdgeLines(button)
+    local count, shown, host = 0, 0, nil
+    local r, g, b = T.ns.Palette.Shade(T.S, 'track')
+    for _, child in ipairs(button.children) do
+        if T.ns.OwnFrames[child] then
+            host = child
+            for _, region in ipairs(child.regions) do
+                local c = region.color
+                if c and c[1] == r and c[2] == g and c[3] == b and c[4] == 1 then
+                    count = count + 1
+                    if child:IsShown() and region:IsShown() then shown = shown + 1 end
+                end
+            end
         end
     end
-    return count, shown
+    return count, shown, host
 end
 local BasePanel = T.S.Panel
 local panelCalls = setmetatable({}, {__mode = 'k'})
@@ -26,7 +36,7 @@ T.S.Panel = function(frame, options)
     end
 end
 -- At a pixel-perfect UI scale one screen pixel is more than 1 unit: the lines must use it.
-PixelUtil = {GetNearestPixelSize = function(size, _, minPixels) return minPixels == 1 and 1.25 or size end}
+PixelUtil = {GetPixelToUIUnitFactor = function() return 1.25 end} -- one screen pixel at scale 1
 local ns = T.Load('Skins/HuntersFieldGuide.lua')
 -- The configured EllesmereUI border (Naowh's default style supplies one): recorded per frame.
 local configured = setmetatable({}, {__mode = 'k'})
@@ -98,6 +108,8 @@ local entry = T.Frame('Button', window); entry.backplate = T.Texture(entry, 'BAC
 local tab = T.Frame('Button', window); tab.active = T.Texture(tab, 'ARTWORK')
 local back = T.Frame('Button', window); back.label = T.FontString(back, 'Back')
 local scan = T.Frame('Button', window); scan:SetSize(90, 22); scan.label = T.FontString(scan, 'Scan now')
+-- EllesmereUI's button background frame sits above the button (frame stack: button 2, background 4).
+local scanBackground = T.Frame('Frame', scan); scanBackground:SetFrameLevel(scan:GetFrameLevel() + 2)
 local search = T.Frame('EditBox', window, 'FieldGuideSearch')
 window.filter = T.Frame('Button', window); window.filter:SetSize(60, 22)
 window.filter.label = T.FontString(window.filter, 'Filter')
@@ -141,26 +153,39 @@ assert(plate.alpha == 0 and divider.alpha ~= 0, 'header backplate kept, or the d
 assert(not entry.skin.Button and not (entry.icon.skin and entry.icon.skin.SquareIcon), 'beast entry restyled (its art carries the marks)')
 assert(not tab.skin.Button and not window.home.skin.Button, 'icon tab or home button restyled')
 assert(back.skin.Button and search.skin.EditBox, 'button or search box not styled')
-assert(window.filter:GetHeight() == 18 and welcome.next:GetHeight() == 18 and welcome.next:GetBottom() == 110,
-    'welcome footer extends below the window or the controls are oversized')
-assert(scan:GetHeight() == 18 and scan:GetWidth() == 90, 'settings action left at the oversized 22px height')
-assert(edgeAlpha[scan] == 0 and edgeAlpha[window.filter] == 0, 'text actions kept the wide window-button edge')
--- In place of EUI's edge: four 1px black lines on the button's own edges (as on GearQuest's
--- buttons), hidden with the Game Menu style and back with the window style, without a reload.
-assert(select(1, BlackLines(scan)) == 4 and select(2, BlackLines(scan)) == 4, 'no 1px black lines on a text action')
-for _, region in ipairs(scan.regions) do
-    if region.layer == 'BORDER' and region.color and region.color[1] == 0 then
-        assert(region.snap == true and region.snapBias == 0, 'black line not snapped to the pixel grid')
-        assert(region.height == 1.25 or region.width == 1.25, 'black line thinner than one screen pixel')
-    end
+assert(window.filter:GetHeight() == 22 and welcome.next:GetHeight() == 22 and welcome.next:GetBottom() == 110,
+    'welcome footer extends below the window or a guide button resized')
+assert(scan:GetHeight() == 22 and scan:GetWidth() == 90, 'settings action resized')
+assert(edgeAlpha[scan] == 0 and edgeAlpha[window.filter] == 0, 'text actions kept the EllesmereUI edge that overlaps neighbours')
+-- EllesmereUI's edge (it sits outside the button and overlapped its neighbours) gives way to four
+-- 1px grey lines inside the button's edges, on a host frame above every child of the button, so
+-- EllesmereUI's button background cannot cover them. The Game Menu style hides them; both apply
+-- without a reload. The buttons keep their own 22px height (there is no compact option).
+local lineCount, lineShown, edgeHost = EdgeLines(scan)
+assert(lineCount == 4 and lineShown == 4 and edgeAlpha[scan] == 0, 'no 1px grey lines in place of the EllesmereUI edge')
+assert(edgeHost:GetFrameLevel() > scanBackground:GetFrameLevel(), 'edge lines sit below the button background and can be covered')
+for _, region in ipairs(edgeHost.regions) do
+    assert(region.snap == false and region.snapBias == 0, 'edge line snapped to the pixel grid; it can vanish')
+    assert(region.height == 1.25 or region.width == 1.25, 'edge line thinner than one screen pixel')
 end
 EUIAdditionalSkinningDB = EUIAdditionalSkinningDB or {}
 EUIAdditionalSkinningDB.buttonStyles = {HuntersFieldGuide = 'gamemenu'}
 ns.RefreshButtonStyle('HuntersFieldGuide')
-assert(select(2, BlackLines(scan)) == 0, 'black lines kept with the Game Menu style')
+assert(select(2, EdgeLines(scan)) == 0, 'edge lines kept with the Game Menu style')
 EUIAdditionalSkinningDB.buttonStyles = nil
 ns.RefreshButtonStyle()
-assert(select(1, BlackLines(scan)) == 4 and select(2, BlackLines(scan)) == 4, 'lines not back, or created again')
+lineCount, lineShown = EdgeLines(scan)
+assert(lineCount == 4 and lineShown == 4, 'lines not back, or created again')
+assert(not ns.skinSettings['HuntersFieldGuide'] and scan:GetHeight() == 22,
+    'Compact Action Buttons option still registered, or a guide button resized')
+-- A new EllesmereUI panel colour recolours the lines (its shade, not a fixed grey).
+local panelColor = T.S.GetPanelColor
+T.S.GetPanelColor = function() return 0.2, 0.1, 0.1, 1 end
+for _, fn in ipairs(T.looks) do fn() end
+lineCount, lineShown = EdgeLines(scan)
+assert(lineCount == 4 and lineShown == 4, 'edge lines did not follow a new panel colour')
+T.S.GetPanelColor = panelColor
+for _, fn in ipairs(T.looks) do fn() end
 welcome.next:GetScript('OnClick')(welcome.next)
 T.Refresh('HuntersFieldGuide')
 assert(nextClicks == 1 and Shift() == 27 and welcome:GetNumPoints() == 1,

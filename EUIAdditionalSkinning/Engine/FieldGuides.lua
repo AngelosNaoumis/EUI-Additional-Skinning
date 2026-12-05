@@ -1,78 +1,76 @@
 local ADDON, ns = ...
 local SPELLBOOK_PLATE = "spellbook-list-backplate"
-local NATIVE_ACTION_HEIGHT = 22
-local ACTION_HEIGHT = 18
-local EDGE_ALPHA = 0
-local lines = setmetatable({}, {__mode = "k"})
+local ACTION_HEIGHT = 22 -- the guides' text action buttons
+local EDGE_DEPTH = 3 -- child levels searched for the button's highest frame
+local guideButtons = setmetatable({}, {__mode = "k"}) -- button -> {id, host}
 local styleHooked = false
+local facade -- EllesmereUI's skin facade, for the edge colour
 
-local function ShowLines(set)
-    local compact = ns.SkinSetting(set.id, "compactButtons", true)
-    local shown = compact and ns.ButtonStyle(set.id) ~= "gamemenu"
+-- The edge grey: the palette's shade for control edges, so it follows EllesmereUI's panel colour.
+local function EdgeColor(host)
+    local r, g, b = ns.Palette.Shade(facade, "track")
+    if host.r == r and host.g == g and host.b == b then return end
+    host.r, host.g, host.b = r, g, b
+    for i = 1, 4 do host[i]:SetColorTexture(r, g, b, 1) end
+end
+
+-- Lines with the window button style; the Game Menu style keeps its own inner border.
+local function ShowEdges(entry)
+    local shown = ns.ButtonStyle(entry.id) ~= "gamemenu"
+    if entry.host:IsShown() ~= shown then entry.host:SetShown(shown) end
+end
+
+local function Restyle()
+    for _, entry in pairs(guideButtons) do
+        EdgeColor(entry.host)
+        ShowEdges(entry)
+    end
+end
+
+-- Four one-pixel grey lines just inside the button's edges, on a host frame above every child of
+-- the button. Lines on the button's own layers sat below EllesmereUI's button background frame and
+-- vanished; EllesmereUI's edge sits outside the button and overlapped its neighbours.
+local function Edges(button)
+    local offset = ns.HighestFrameLevel(button, EDGE_DEPTH) - button:GetFrameLevel() + 1
+    local host = ns.CreateLayerHost(button, offset)
+    host:SetAllPoints(button)
+    local px
     for i = 1, 4 do
-        if set[i]:IsShown() ~= shown then set[i]:SetShown(shown) end
+        local line = host:CreateTexture(nil, "OVERLAY")
+        px = ns.PixelLine(line)
+        host[i] = line
     end
+    EdgeColor(host)
+    host[1]:SetPoint("TOPLEFT"); host[1]:SetPoint("TOPRIGHT"); host[1]:SetHeight(px)
+    host[2]:SetPoint("BOTTOMLEFT"); host[2]:SetPoint("BOTTOMRIGHT"); host[2]:SetHeight(px)
+    host[3]:SetPoint("TOPLEFT"); host[3]:SetPoint("BOTTOMLEFT"); host[3]:SetWidth(px)
+    host[4]:SetPoint("TOPRIGHT"); host[4]:SetPoint("BOTTOMRIGHT"); host[4]:SetWidth(px)
+    return host
 end
 
-local function RestyleLines(id)
-    for button, set in pairs(lines) do
-        if id == nil or set.id == id then
-            local compact = ns.SkinSetting(set.id, "compactButtons", true)
-            button:SetHeight(compact and ACTION_HEIGHT or NATIVE_ACTION_HEIGHT)
-            ns.SetNativeButtonBorderAlpha(button, compact and EDGE_ALPHA or 1)
-            ShowLines(set)
-        end
+-- A guide action button keeps its own size; EllesmereUI's edge is hidden and one-pixel grey lines
+-- are drawn inside its own edges instead (window button style only). C is the skin's context (C.H, C.S).
+function ns.GuideActionButton(C, button, id)
+    local H = C.H
+    if not (H.Allowed(button) and H.Once(button, "guideActionButton")) then return end
+    if not facade then
+        facade = C.S
+        if facade.OnLooksChanged then facade.OnLooksChanged(Restyle) end
     end
-end
-
--- One screen pixel in the button's units, never less: a plain 1 can be under a pixel at
--- EllesmereUI's pixel-perfect scale and round away on some buttons.
-local function OnePixel(button)
-    local scale = button.GetEffectiveScale and button:GetEffectiveScale()
-    if PixelUtil and type(PixelUtil.GetNearestPixelSize) == "function" and ns.PlainNumber(scale) then
-        return PixelUtil.GetNearestPixelSize(1, scale, 1)
-    end
-    return 1
-end
-
-local function EnsureLines(button, id)
-    local set = lines[button]
-    if not set then
-        set = {id = id}
-        local px = OnePixel(button)
-        -- 1px black lines on the button's own edges, as on GearQuest's buttons.
-        for i = 1, 4 do
-            set[i] = button:CreateTexture(nil, "BORDER", nil, 7)
-            set[i]:SetColorTexture(0, 0, 0, 1)
-            if set[i].SetSnapToPixelGrid then set[i]:SetSnapToPixelGrid(true) end
-            if set[i].SetTexelSnappingBias then set[i]:SetTexelSnappingBias(0) end
-        end
-        set[1]:SetPoint("TOPLEFT"); set[1]:SetPoint("TOPRIGHT"); set[1]:SetHeight(px)
-        set[2]:SetPoint("BOTTOMLEFT"); set[2]:SetPoint("BOTTOMRIGHT"); set[2]:SetHeight(px)
-        set[3]:SetPoint("TOPLEFT"); set[3]:SetPoint("BOTTOMLEFT"); set[3]:SetWidth(px)
-        set[4]:SetPoint("TOPRIGHT"); set[4]:SetPoint("BOTTOMRIGHT"); set[4]:SetWidth(px)
-        lines[button] = set
-    end
-    ShowLines(set)
+    local entry = {id = id, host = Edges(button)}
+    guideButtons[button] = entry
+    ns.SetNativeButtonBorderAlpha(button, 0)
+    ShowEdges(entry)
     if not styleHooked then
         styleHooked = true
-        if ns.RefreshButtonStyle then hooksecurefunc(ns, "RefreshButtonStyle", RestyleLines) end
+        if ns.RefreshButtonStyle then hooksecurefunc(ns, "RefreshButtonStyle", Restyle) end
     end
-end
-
--- Style a guide action button at compact 18px height when enabled, synced to configured borders and button style.
-function ns.CompactGuideButton(H, button, id)
-    if not (H.Allowed(button) and H.Once(button, "compactGuideButton")) then return end
-    local compact = ns.SkinSetting(id, "compactButtons", true)
-    button:SetHeight(compact and ACTION_HEIGHT or NATIVE_ACTION_HEIGHT)
-    ns.SetNativeButtonBorderAlpha(button, compact and EDGE_ALPHA or 1)
-    EnsureLines(button, id)
 end
 
 local function TextAction(frame)
     local label = frame.GetFontString and frame:GetFontString()
     local height = frame:GetHeight()
-    return label ~= nil and ns.PlainNumber(height) and math.abs(height - NATIVE_ACTION_HEIGHT) < 0.5
+    return label ~= nil and ns.PlainNumber(height) and math.abs(height - ACTION_HEIGHT) < 0.5
 end
 
 local function NativeArt(frame, parent)
@@ -86,26 +84,13 @@ local function ReadableRegions(H, frame)
 end
 
 function ns.DefineFieldGuide(id, target)
-    ns.RegisterSkinSettings(id, {
-        {
-            title = "LAYOUT",
-            rows = {
-                {
-                    type = "toggle", key = "compactButtons", default = true,
-                    text = "Compact Action Buttons",
-                    tooltip = "Shrink guide panel buttons to 18px with a tight hairline border.",
-                    apply = function() RestyleLines(id) end,
-                },
-            },
-        },
-    })
     ns.DefineSkin(id, function()
         ns.Skin(id, {
             available = function() return _G[id] ~= nil end,
             build = function(C)
                 local H, S = C.H, C.S
                 local popups = setmetatable({}, {__mode = "k"})
-                local compact = setmetatable({}, {__mode = "k"})
+                local actions = setmetatable({}, {__mode = "k"})
 
                 local function Discover()
                     local main = _G[target.journal]
@@ -134,7 +119,7 @@ function ns.DefineFieldGuide(id, target)
                         if NativeArt(frame, parent) or (target.keep and target.keep(frame, parent, kind)) then
                             return true
                         end
-                        if kind == "Button" and TextAction(frame) then compact[frame] = true end
+                        if kind == "Button" and TextAction(frame) then actions[frame] = true end
                     end
                     if frame.text and parent and parent.header == frame and H.Once(frame, "plate") then
                         for _, region in ipairs(H.Regions(frame)) do
@@ -157,9 +142,9 @@ function ns.DefineFieldGuide(id, target)
                     end,
                     before = Discover,
                     after = function()
-                        for button in pairs(compact) do
-                            compact[button] = nil
-                            ns.CompactGuideButton(H, button, id)
+                        for button in pairs(actions) do
+                            actions[button] = nil
+                            ns.GuideActionButton(C, button, id)
                         end
                         if target.after then target.after(C) end
                     end,

@@ -60,20 +60,12 @@ function A.Version()
     return nil
 end
 
-function A.TestedVersions()
-    return Compat.testedVersions
-end
-
 function A.IsTestedVersion()
     local version = A.Version()
     for _, tested in ipairs(Compat.testedVersions) do
         if tested == version then return true end
     end
     return false
-end
-
-function A.IsWindowSeen()
-    return windowSeen
 end
 
 local aliases = {
@@ -148,16 +140,6 @@ function A.Has(cap)
     return true
 end
 
-function A.Missing()
-    local list = {}
-    for _, entry in ipairs(Compat.contract) do
-        if EntryState(entry) == "missing" then
-            list[#list + 1] = { cap = entry.cap, name = entry.name }
-        end
-    end
-    return list
-end
-
 function A.Report()
     local rows, seen = {}, {}
     for _, entry in ipairs(Compat.contract) do
@@ -203,10 +185,6 @@ local HOOK_POINTS = {
     skipCheckUpdate = { cap = "SkipCheck", name = "Attune_UpdateSkipCheck" },
     statLabels = { cap = "StatLabels", name = "Attune_RefreshOpenStatLabels" },
 }
-
-function A.HookPointCap(point)
-    return HOOK_POINTS[point] and HOOK_POINTS[point].cap or nil
-end
 
 function A.On(point, handler, moduleId)
     local entry = HOOK_POINTS[point]
@@ -345,10 +323,6 @@ function A.TypeKey(step)
     return type(step) == "table" and TYPE_KEYS[step.TYPE] or "other"
 end
 
-function A.IsSideStep(step)
-    return type(step) == "table" and step.SIDE and true or false
-end
-
 local function LangById(prefix, wowheadId)
     if wowheadId == nil then return nil end
     local id = tostring(wowheadId)
@@ -444,11 +418,6 @@ function A.ShortName(a)
     return a.SHORT
 end
 
-function A.ShowsAllClassQuests()
-    local db = DB()
-    return db and db.showAllClassQuests and true or false
-end
-
 function A.StoredZoom()
     local db = DB()
     return db and type(db.zoom) == "number" and db.zoom or nil
@@ -531,10 +500,6 @@ function A.GraphScroll()
     return nil
 end
 
-function A.IsOwnGraphScroll(widget)
-    return widget ~= nil and widget == A.GraphScroll()
-end
-
 function A.GraphRoot()
     local rootFrame = _G.Attune_GraphRoot
     return IsFrame(rootFrame) and rootFrame or nil
@@ -558,25 +523,6 @@ function A.StepIdOfNode(node)
     if not IsFrame(node) then return nil end
     local name = node:GetName()
     return type(name) == "string" and name:match("^Attune_Node_(.+)$") or nil
-end
-
-local LINE_PREFIXES = { "Attune_Line1_", "Attune_Line2_", "Attune_Line3_" }
-
-function A.LinesOf(step)
-    local lines = {}
-    if type(step) ~= "table" or step.ID == nil then return lines end
-    local id = tostring(step.ID)
-    local function add(line)
-        if IsFrame(line) and line:IsShown() then lines[#lines + 1] = line end
-    end
-    for from in tostring(step.FOLLOWS or ""):gmatch("[^&|]+") do
-        for _, prefix in ipairs(LINE_PREFIXES) do
-            add(_G[prefix .. id .. "_" .. from])
-        end
-    end
-    add(_G["Attune_SpacerFill_" .. id])
-    add(_G["Attune_SideFeeder_" .. id])
-    return lines
 end
 
 function A.ShownNodes()
@@ -662,11 +608,6 @@ end
 function A.GiverTip()
     local frame = _G.AttuneGiverTip
     return IsFrame(frame) and frame or nil
-end
-
-function A.ResultHolder()
-    local holder = _G.attunelocal_resultHolder
-    return type(holder) == "table" and holder or nil
 end
 
 function A.ViewToggle()
@@ -862,11 +803,6 @@ end
 function A.IconViewActive()
     local db = DB()
     return db ~= nil and db.iconView and true or false
-end
-
-function A.IconGridShown()
-    local grid = _G.attunelocal_iconView
-    return IsFrame(grid) and grid:IsShown() and true or false
 end
 
 function A.ForceListView()

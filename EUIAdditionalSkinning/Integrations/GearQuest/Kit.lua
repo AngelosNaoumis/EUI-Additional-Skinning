@@ -20,21 +20,24 @@ local _, ns = ...
 
 local Palette = ns.Palette
 
+local PANEL_ALPHA = 0.95 -- panel opacity when EllesmereUI's panel colour has none
+
+-- panel, inset and control are filled by Refresh from EllesmereUI's panel colour.
 local function CreatePalette(S)
     local colors = {
         panel = {0, 0, 0},
-        panelAlpha = 0.95,
-        inset = {0.035, 0.035, 0.035},
-        control = {0.11, 0.11, 0.12},
+        panelAlpha = PANEL_ALPHA,
+        inset = {0, 0, 0},
+        control = {0, 0, 0},
         border = {0, 0, 0},
-        text = {0.92, 0.92, 0.92},
-        soft = {0.72, 0.72, 0.72},
-        dim = {0.45, 0.45, 0.45},
+        text = {Palette.Grey("plain")},
+        soft = {Palette.Grey("plainSoft")},
+        dim = {Palette.Grey("faded")},
     }
     local function Refresh()
         local r, g, b, a = Palette.Panel(S)
         colors.panel[1], colors.panel[2], colors.panel[3] = r, g, b
-        colors.panelAlpha = a or 0.95
+        colors.panelAlpha = a or PANEL_ALPHA
         colors.inset[1], colors.inset[2], colors.inset[3] = Palette.ShadeOf("inset", r, g, b)
         colors.control[1], colors.control[2], colors.control[3] = Palette.ShadeOf("control", r, g, b)
     end
@@ -146,12 +149,13 @@ function ns.GearQuestKit(S, H, id)
             d.edges = {}
             d.bg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
             d.bg:SetAllPoints(frame)
-            for i = 1, 4 do d.edges[i] = frame:CreateTexture(nil, "BORDER", nil, 7) end
+            local px
+            for i = 1, 4 do d.edges[i] = frame:CreateTexture(nil, "BORDER", nil, 7); px = ns.PixelLine(d.edges[i]) end
             local e = d.edges
-            e[1]:SetPoint("TOPLEFT"); e[1]:SetPoint("TOPRIGHT"); e[1]:SetHeight(1)
-            e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(1)
-            e[3]:SetPoint("TOPLEFT"); e[3]:SetPoint("BOTTOMLEFT"); e[3]:SetWidth(1)
-            e[4]:SetPoint("TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT"); e[4]:SetWidth(1)
+            e[1]:SetPoint("TOPLEFT"); e[1]:SetPoint("TOPRIGHT"); e[1]:SetHeight(px)
+            e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(px)
+            e[3]:SetPoint("TOPLEFT"); e[3]:SetPoint("BOTTOMLEFT"); e[3]:SetWidth(px)
+            e[4]:SetPoint("TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT"); e[4]:SetWidth(px)
         end
         local c = color or C.panel
         d.bg:SetColorTexture(c[1], c[2], c[3], alpha or C.panelAlpha)
@@ -324,15 +328,20 @@ function ns.GearQuestKit(S, H, id)
         insets = {left = 1, right = 1, top = 1, bottom = 1}}
 
     -- Colour painted instead of a backdrop colour GearQuest asked for: dark fills become our greys,
-    -- light fills (a selected tab, a picked card) a faint accent.
+    -- light fills (a selected tab, a picked card) a faint accent. This translates GearQuest's own
+    -- fill colours, so its numbers are not palette shades.
+    local LIGHT_FILL = 0.3      -- brightness from which a GearQuest fill counts as light
+    local LIGHT_FILL_ALPHA = 0.25 -- accent wash in place of a light fill
+    local DARK_FILL_GAIN = 0.55 -- how much of a dark fill's brightness carries over onto the inset grey
+    local DARK_FILL_MAX = 0.15  -- the lightest grey a dark fill can become
     function Skin.MapFill(r, g, b, a)
         if type(r) ~= "number" or IsSecret(r) then return C.panel[1], C.panel[2], C.panel[3], C.panelAlpha end
         local lum = Luminance(r, g, b)
-        if lum >= 0.3 then
+        if lum >= LIGHT_FILL then
             local ar, ag, ab = Accent()
-            return ar, ag, ab, 0.25
+            return ar, ag, ab, LIGHT_FILL_ALPHA
         end
-        local v = Clamp(C.inset[1] + lum * 0.55, C.inset[1], 0.15, C.panel[1])
+        local v = Clamp(C.inset[1] + lum * DARK_FILL_GAIN, C.inset[1], DARK_FILL_MAX, C.panel[1])
         return v, v, v, a or 1
     end
 
@@ -459,7 +468,7 @@ function ns.GearQuestKit(S, H, id)
     local QT_TITLE = {1.0, 0.910, 0.471}
     local QT_BG = {0.035, 0.035, 0.035}
     local QT_SIZE = {header = 13, title = 12, line = 10}
-    Track.LINE = {0.72, 0.72, 0.72} -- objective grey
+    Track.LINE = {Palette.Grey("plainSoft")} -- objective grey
     local fontSig = Weak() -- FontString -> signature of the font applied
 
     local function Num(v, default)

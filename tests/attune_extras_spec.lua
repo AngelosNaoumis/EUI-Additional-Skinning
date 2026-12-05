@@ -206,8 +206,14 @@ ss.setOnlyOpen(true)
 assert(ss.S.result.total == 1, 'onlyOpen filter wrong')
 ss.setFilter('all'); ss.setOnlyOpen(false)
 ss.move(1)
+local queued = #T.delays
 field.edit.scripts.OnEnterPressed(field.edit)
 assert(selectedPath and selectedPath[2] == '10', 'jump did not select attunement')
+assert(T.Delayed(0, queued) and T.Delayed(0.3, queued), 'jump reveal is not a next-frame pass plus a final pass at 0.3 s')
+T.Flush()
+queued = #T.delays
+field.edit:ClearFocus()
+assert(T.Delayed(0.15, queued), 'results list does not wait 0.15 s after the search box loses focus')
 T.Flush()
 
 -- SkipCheck

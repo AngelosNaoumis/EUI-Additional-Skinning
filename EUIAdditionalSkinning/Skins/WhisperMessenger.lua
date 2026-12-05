@@ -72,6 +72,7 @@ local function Install(C)
             icon:SetVertexColor(1, 1, 1, ICON_HOVER_ALPHA)
         end
         badge.bg:SetColorTexture(r, g, b, 1)
+        badgeText:SetTextColor(ns.Palette.TextOn(r, g, b))
         badgeText:SetText(unread > MAX_SHOWN and (MAX_SHOWN .. "+") or tostring(unread))
         if unread > 0 then badge:Show() else badge:Hide() end
     end
@@ -96,7 +97,7 @@ local function Install(C)
         GameTooltip:SetOwner(self, mode == "sidebar" and "ANCHOR_RIGHT" or "ANCHOR_TOP")
         GameTooltip:SetText("Whisper Messenger")
         if unread > 0 then GameTooltip:AddLine("Unread whispers: " .. unread, 1, 1, 1) end
-        GameTooltip:AddLine("Click to open or close.", 0.75, 0.75, 0.75)
+        GameTooltip:AddLine("Click to open or close.", ns.Palette.Grey("tooltipHint"))
         GameTooltip:Show()
     end
 
@@ -117,7 +118,6 @@ local function Install(C)
         badgeText = badge:CreateFontString(nil, "OVERLAY")
         badgeText:SetFont(STANDARD_TEXT_FONT, BADGE_FONT, "")
         badgeText:SetPoint("CENTER", badge, "CENTER", 0, 0)
-        badgeText:SetTextColor(0.05, 0.05, 0.05)
         badge:Hide()
         -- Our own button: its handlers are hooked onto empty scripts (nothing of Whisper Messenger is replaced).
         button:HookScript("OnClick", function()
@@ -237,7 +237,7 @@ local function Install(C)
         RestoreFirst()
         if button:GetParent() ~= cf then button:SetParent(cf) end
         button:SetSize(CORNER_SIZE, CORNER_SIZE)
-        local pr, pg, pb = ns.PanelColor(S, 0.05, 0.05, 0.05)
+        local pr, pg, pb = ns.Palette.Panel(S)
         fill:SetColorTexture(pr, pg, pb, CORNER_FILL_ALPHA)
         icon:ClearAllPoints()
         icon:SetPoint("TOPLEFT", button, "TOPLEFT", 2, -2)

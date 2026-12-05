@@ -3,6 +3,10 @@ local ADDON, ns = ...
 -- Control helpers on H (tabs, actions, sliders, scroll bars, Ace widgets, toggles, grips), the soft
 -- skin proxy, and the button style facade (ns.StyledFacade).
 local Palette = ns.Palette
+-- A horizontal slider's thumb (width, height) and its accent opacity.
+local THUMB_W, THUMB_H, THUMB_ALPHA = 8, 14, 0.8
+-- The Game Menu button style's fill, inset from the button edge.
+local GAME_MENU_INSET = 2
 local Reads = ns.FrameReads
 local Children, Regions, Allowed, Texture = Reads.Children, Reads.Regions, Reads.Allowed, Reads.Texture
 
@@ -51,9 +55,9 @@ function ns.AddControlHelpers(H, S, module)
         for _, r in ipairs(H.Regions(f)) do if r ~= thumb and r ~= sliders[f] and r ~= keep and r.GetTexture then H.Fade(r) end end
         if f.SetBackdrop then f:SetBackdrop(nil) end
         local r, g, b = S.GetAccentColor()
-        if thumb.SetColorTexture then thumb:SetColorTexture(r, g, b, 0.8) end
+        if thumb.SetColorTexture then thumb:SetColorTexture(r, g, b, THUMB_ALPHA) end
         local horizontal = f.GetOrientation and f:GetOrientation() == "HORIZONTAL"
-        if horizontal and thumb.SetSize and thumb.GetWidth and thumb:GetWidth() ~= 8 then thumb:SetSize(8, 14) end
+        if horizontal and thumb.SetSize and thumb.GetWidth and thumb:GetWidth() ~= THUMB_W then thumb:SetSize(THUMB_W, THUMB_H) end
         local track = sliders[f]
         if not track and f.CreateTexture then
             track = f:CreateTexture(nil, "BACKGROUND"); sliders[f] = track
@@ -116,7 +120,7 @@ function ns.AddControlHelpers(H, S, module)
             local fr, fg, fb, er, eg, eb = AceCheckColors(S)
             widget.checkbg:SetColorTexture(fr, fg, fb, 1)
             local r, g, b = S.GetAccentColor()
-            if widget.disabled then widget.check:SetVertexColor(0.5, 0.5, 0.5, 1)
+            if widget.disabled then widget.check:SetVertexColor(Palette.Grey("disabled"))
             else widget.check:SetVertexColor(r, g, b, 1) end
             local edges = aceChecks[f]
             if not edges and f.CreateTexture then
@@ -127,11 +131,11 @@ function ns.AddControlHelpers(H, S, module)
                     if side == "TOP" or side == "BOTTOM" then
                         edge:SetPoint(side .. "LEFT", widget.checkbg, side .. "LEFT")
                         edge:SetPoint(side .. "RIGHT", widget.checkbg, side .. "RIGHT")
-                        edge:SetHeight(1)
+                        edge:SetHeight(ns.PixelLine(edge))
                     else
                         edge:SetPoint("TOP" .. side, widget.checkbg, "TOP" .. side)
                         edge:SetPoint("BOTTOM" .. side, widget.checkbg, "BOTTOM" .. side)
-                        edge:SetWidth(1)
+                        edge:SetWidth(ns.PixelLine(edge))
                     end
                     edges[#edges + 1] = edge
                 end
@@ -146,19 +150,6 @@ function ns.AddControlHelpers(H, S, module)
             return true
         end
         return false
-    end
-
-    function H.Selection(f, selected)
-        if not H.Allowed(f) then return end
-        if not f.euiSelection and f.CreateTexture then
-            local fill = f:CreateTexture(nil, "BACKGROUND", nil, 6)
-            fill:SetAllPoints(f); f.euiSelection = fill
-        end
-        H.Action(f, {"icon", "Icon", "euiSelection"})
-        if f.euiSelection then
-            local r, g, b = S.GetAccentColor()
-            f.euiSelection:SetColorTexture(r, g, b, selected and 0.2 or 0)
-        end
     end
 
     function H.Toggle(f, expanded)
@@ -191,10 +182,10 @@ function ns.AddControlHelpers(H, S, module)
         if not found and not grips[f] then return end
         if not grips[f] and f.CreateFontString then
             local label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); label:SetPoint("BOTTOMRIGHT", -2, 2)
-            H.Font(label, 0.65, 0.65, 0.68)
+            H.Font(label, Palette.Grey("muted"))
             label:SetText("+"); grips[f] = label
         end
-        if grips[f] then H.Font(grips[f], 0.65, 0.65, 0.68) end
+        if grips[f] then H.Font(grips[f], Palette.Grey("muted")) end
     end
 end
 
@@ -303,9 +294,12 @@ local function HookButtonScript(btn, script, callback)
     if btn.HookScript and (not btn.HasScript or btn:HasScript(script)) then btn:HookScript(script, callback) end
 end
 
-local BUTTON_METHODS = {"SetText", "SetFormattedText", "SetNormalFontObject", "SetDisabledFontObject",
-    "SetHighlightFontObject"}
-local STATE_SCRIPTS = {"OnEnable", "OnDisable", "OnShow"}
+-- Enable, Disable and SetEnabled are post-hooked, not OnEnable/OnDisable: those scripts run before
+-- the button switches its label to the new state's font colour, so a repaint there copies the old
+-- colour (BugSack's Previous/Next showed the previous state). The method hooks run after the switch.
+local BUTTON_METHODS = {"Enable", "Disable", "SetEnabled", "SetText", "SetFormattedText",
+    "SetNormalFontObject", "SetDisabledFontObject", "SetHighlightFontObject"}
+local STATE_SCRIPTS = {"OnShow"}
 local HOVER_SCRIPTS = {"OnEnter", "OnLeave"}
 
 local function ValidStyle(style) return style == "gamemenu" or style == "window" end
@@ -353,8 +347,8 @@ local function PaintButton(btn)
                 return
             end
             inset = CreateFrame("Frame", nil, btn)
-            inset:SetPoint("TOPLEFT", 2, -2)
-            inset:SetPoint("BOTTOMRIGHT", -2, 2)
+            inset:SetPoint("TOPLEFT", GAME_MENU_INSET, -GAME_MENU_INSET)
+            inset:SetPoint("BOTTOMRIGHT", -GAME_MENU_INSET, GAME_MENU_INSET)
             inset:SetFrameLevel(btn:GetFrameLevel() + 2)
             inset:EnableMouse(false)
             -- Paint the fill directly on `btn` (BACKGROUND) so child frames never paint over `btn`'s FontStrings.
@@ -370,7 +364,8 @@ local function PaintButton(btn)
             ns.OwnFrames[inset] = true
         end
         local c = ns.EUI.Setting("popupMenuButtonBackgroundColor") or GAME_MENU_FILL
-        inset.bg:SetColorTexture(c.r or 0.1, c.g or 0.1, c.b or 0.1, c.a == nil and 0.8 or c.a)
+        local d = GAME_MENU_FILL
+        inset.bg:SetColorTexture(c.r or d.r, c.g or d.g, c.b or d.b, c.a == nil and d.a or c.a)
         inset.bg:SetAlpha(1)
         inset.bg:Show()
         ns.EUI.ApplyGameMenuBorder(inset)
@@ -532,8 +527,11 @@ local function EnsureButtonContrast(btn, S, id)
                         or (InCombatLockdown and InCombatLockdown()) then return end
                     local r, g, b, a = label:GetTextColor()
                     if not (ns.PlainNumber(r) and ns.PlainNumber(g) and ns.PlainNumber(b)) then return end
-                    a = ns.PlainNumber(a) and a or 1
-                    if a <= 0 then return end
+                    -- The source label is hidden and the overlay draws at full opacity, so only r, g, b
+                    -- count. A colour alpha of 0 reads as 1: in game, labels recoloured through
+                    -- EllesmereUI's S.Font (which writes r, g, b only) report alpha 0, and skipping them
+                    -- left the overlay on an old colour (BugSack's Previous stayed yellow when disabled).
+                    a = ns.PlainNumber(a) and a > 0 and a or 1
                     local enabled = not btn.IsEnabled or btn:IsEnabled()
                     if issecretvalue and issecretvalue(enabled) then return end
                     local nr, ng, nb = Palette.ButtonText(r, g, b, a, enabled)
@@ -558,9 +556,9 @@ local function EnsureButtonContrast(btn, S, id)
     end
     if not hookedButtonContrast[btn] then
         hookedButtonContrast[btn] = true
-        -- OnEnable/OnDisable fire for Enable, Disable and SetEnabled; label colour and text changes
-        -- reach the label hooks above. Hover matters only with a highlight font, which the engine
-        -- swaps in without a Lua call: hook OnEnter/OnLeave for those buttons alone.
+        -- State changes repaint after Enable/Disable/SetEnabled (BUTTON_METHODS); label colour and
+        -- text changes reach the label hooks above. Hover matters only with a highlight font, which
+        -- the engine swaps in without a Lua call: hook OnEnter/OnLeave for those buttons alone.
         local hovering = false
         local function WatchHover()
             if hovering or not (btn.GetHighlightFontObject and btn:GetHighlightFontObject()) then return end

@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local HEADER_STRIP_ALPHA = 0.5 -- the column header strip over a results list
 -- Auctionator. What is skinned, the frame map and the reasoning: docs/skins/Auctionator.md.
 local RELEVANT_LOADS = {
     Blizzard_AuctionUI = true,
@@ -147,8 +148,8 @@ ns.Skin("Auctionator", {
             end
             if not headers[container] then
                 local strip = container:CreateTexture(nil, "BACKGROUND", nil, 1)
-                local pr, pg, pb = ns.Palette.Panel(S)
-                strip:SetColorTexture(pr * 0.4, pg * 0.4, pb * 0.4, 0.5)
+                local sr, sg, sb = ns.Palette.Shade(S, "strip")
+                strip:SetColorTexture(sr, sg, sb, HEADER_STRIP_ALPHA)
                 strip:SetAllPoints(container)
                 headers[container] = strip
             end
@@ -276,11 +277,11 @@ ns.Skin("Auctionator", {
                         elseif side == "Bottom" then line:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", -1, 0); line:SetPoint("TOPRIGHT", icon, "BOTTOMRIGHT", 1, 0)
                         elseif side == "Left" then line:SetPoint("TOPRIGHT", icon, "TOPLEFT", 0, 1); line:SetPoint("BOTTOMRIGHT", icon, "BOTTOMLEFT", 0, -1)
                         else line:SetPoint("TOPLEFT", icon, "TOPRIGHT", 0, 1); line:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 0, -1) end
-                        if side == "Top" or side == "Bottom" then line:SetHeight(1) else line:SetWidth(1) end
+                        if side == "Top" or side == "Bottom" then line:SetHeight(ns.PixelLine(line)) else line:SetWidth(ns.PixelLine(line)) end
                     elseif side == "Top" or side == "Bottom" then
-                        local edge = side:upper(); line:SetPoint(edge .. "LEFT"); line:SetPoint(edge .. "RIGHT"); line:SetHeight(1)
+                        local edge = side:upper(); line:SetPoint(edge .. "LEFT"); line:SetPoint(edge .. "RIGHT"); line:SetHeight(ns.PixelLine(line))
                     else
-                        local edge = side:upper(); line:SetPoint("TOP" .. edge); line:SetPoint("BOTTOM" .. edge); line:SetWidth(1)
+                        local edge = side:upper(); line:SetPoint("TOP" .. edge); line:SetPoint("BOTTOM" .. edge); line:SetWidth(ns.PixelLine(line))
                     end
                 end
                 itemBorders[f] = lines
@@ -672,7 +673,7 @@ ns.Skin("Auctionator", {
                 for _, key in ipairs(LEGACY_PANELS) do Panel(f[key]) end
             end
             for _, key in ipairs(modern and MODERN_FONTS or LEGACY_FONTS) do
-                H.Font(f[key], 0.9, 0.9, 0.92)
+                H.Font(f[key], ns.Palette.Grey("body"))
             end
             if H.Allowed(f.NineSlice) then S.FadeNineSlice(f.NineSlice) end
             if f.Bg then H.Fade(f.Bg) end

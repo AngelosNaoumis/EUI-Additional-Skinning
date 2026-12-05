@@ -184,10 +184,9 @@ Don't register `PLAYER_REGEN_ENABLED` in a skin: use the session's hold or `C.De
 | `H.Once(f, key)` | True the first time for this frame and key. |
 | `H.Ace(f, refresh)` | AceGUI widget frames: dropdown and checkbox styled; true when `f` was one. |
 | `H.Artwork(f)` | A panel's foreground art and alphas, to restore after a fade. |
-| `H.Shift(f, dx, dy)` / `H.Pixel(f)` | Move a frame keeping its anchors; one physical pixel. |
+| `H.Shift(f, dx, dy)` / `H.Pixel(f)` | Move a frame keeping its anchors; one physical pixel (`ns.OnePixel`). Size every one-pixel line texture with `ns.PixelLine(line)`, not `1`: one UI unit is not one pixel at most UI scales, and `PixelLine` also turns pixel-grid snapping off so the line never rounds away. |
 | `H.Safe(fn, ...)` | Call with one error report per distinct error. |
 | `H.ThinBackdrop(f)` | A backdrop frame redrawn with a 1px flat edge, keeping its colours. |
-| `H.Selection(f, selected)` | Flat row with an accent fill while selected. |
 | `H.Toggle(f, expanded)` | Expand/collapse button drawn as a `+` / `-` glyph. |
 | `H.Portrait(f, player, size)` | A window's round portrait replaced by a square one. |
 | `H.Resize(f, force)` | A size grabber's art faded, replaced by a small `+`. |
@@ -196,7 +195,7 @@ Also in `ns`:
 
 - `ns.CreateSoftSkin(S, module, borderless)` (`Engine/Controls.lua`): a thin proxy over `S` for the
   softer, borderless control variant; `borderless(f)` hides the soft edge on chosen controls.
-- `ns.BindPopupOwner(S, module, owner, options)` / `ns.BindPopupList(...)` (`Engine/Menus.lua`): skin the
+- `ns.BindPopupOwner(S, module, owner)` / `ns.BindPopupList(...)` (`Engine/Menus.lua`): skin the
   dropdown menus a target opens from `owner`. The shared menu hooks install on first use.
 
 ## `C.S`: the EUI facade
@@ -209,8 +208,10 @@ These are EllesmereUI's public primitives (its `SKINNING_API.md`):
 - **Fading and text:** `FadeRegions`, `FadeNineSlice`, `Font`, `White`, `ApplyBarFill`.
 - **Queries:** `GetAccentColor`, `GetPanelColor`, `GetFont`, `GetStyle`, `OnLooksChanged`.
   Derive shades and text colours with `ns.Palette`: `Panel`, `Accent`, `Shade(S, name)` with one
-  of the shared shades (`raised`, `control`, `track`, `inset`, `canvas`, `line`), `ReadableText`,
-  `ButtonText`, `AccentText`. Don't add your own amounts: every skin uses the same shades.
+  of the shared shades (`raised`, `control`, `track`, `inset`, `canvas`, `strip`, `line`;
+  `ShadeOf("selected", accent)` for a selected row), `ReadableText`, `ButtonText`, `AccentText`. Don't add your own amounts: every skin uses the same shades.
+  For a fixed text or icon grey, use `Palette.Grey(name)` with a name from `Palette.GREYS`, or add
+  one there (EllesmereUI has no muted-text colour); lint [grey] rejects grey numbers in colour calls.
 - **Anything else from EllesmereUI** goes through `ns.EUI` (`Engine/EUI.lua`); lint [eui] rejects
   direct reads of `EllesmereUI`, `EllesmereUIDB` or their internals.
 

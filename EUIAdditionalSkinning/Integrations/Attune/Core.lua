@@ -28,20 +28,6 @@ function P.IsSecret(value)
     return type(issecretvalue) == "function" and issecretvalue(value) and true or false
 end
 
-function P.CanAccess(value)
-    if type(canaccessvalue) == "function" then return canaccessvalue(value) and true or false end
-    return not P.IsSecret(value)
-end
-
-function P.SafeString(value, fallback)
-    if value == nil or P.IsSecret(value) then return fallback end
-    return tostring(value)
-end
-
-function P.Say(text)
-    if root.Print then root.Print(text) end
-end
-
 function P.Version()
     return root.VERSION or "?"
 end
@@ -53,14 +39,6 @@ end
 
 function P.SetSetting(key, value, default)
     if root.SetSkinSetting then root.SetSkinSetting("Attune", key, value, default) end
-end
-
-function P.OpenOptions()
-    local EUI = root.EUI.Host()
-    if EUI and EUI.OpenPlugin then
-        return EUI.OpenPlugin(ADDON)
-    end
-    return false
 end
 
 function P.RegisterMine(object)

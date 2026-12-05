@@ -26,6 +26,8 @@ same('control', {P.Shade(S, 'control')}, {0.14, 0.24, 0.34})
 same('track', {P.Shade(S, 'track')}, {0.25, 0.35, 0.45})
 same('inset', {P.Shade(S, 'inset')}, {0.05, 0.1, 0.15})
 same('canvas', {P.Shade(S, 'canvas')}, {0.078, 0.156, 0.234})
+same('strip', {P.Shade(S, 'strip')}, {0.04, 0.08, 0.12})
+same('selected accent', {P.ShadeOf('selected', 0.4, 0.8, 0.2)}, {0.1, 0.2, 0.05})
 same('lift cap', {P.ShadeOf('track', 0.9, 0.9, 0.9)}, {1, 1, 1})
 same('scale floor', {P.ShadeOf('inset', 0, 0.001, 0.3)}, {0.01, 0.01, 0.15})
 -- Line: 0.8 of a dark panel, 0.55 of a lighter one.
@@ -55,4 +57,25 @@ local dr = P.AccentText(0.6, 0.6, 0.6, {1, 1, 1}, {1, 1, 1}, true)
 assert(dr < 0.6, 'light-theme accent text did not darken')
 -- Dark by the brightest channel: a blue item name is coloured, not dark.
 assert(P.IsDarkText(0.2, 0.3, 0.1) and not P.IsDarkText(0, 0.44, 0.87), 'dark text test')
-print('PASS: palette: live panel and accent with fallbacks, shared shades, brightness, contrast, text on accent, readability rules')
+-- Fixed greys: each keeps the value it had as a literal in the skins (same look), and P.Grey
+-- reads P.GREYS on every call, so a skin never keeps its own copy.
+local GREYS = {
+    heading = {0.94, 0.94, 0.96}, title = {0.93, 0.93, 0.95}, label = {0.91, 0.91, 0.93},
+    body = {0.9, 0.9, 0.92}, text = {0.86, 0.86, 0.89}, soft = {0.85, 0.85, 0.88},
+    icon = {0.8, 0.8, 0.82}, arrow = {0.75, 0.75, 0.78}, dim = {0.72, 0.72, 0.75},
+    hint = {0.68, 0.68, 0.71}, muted = {0.65, 0.65, 0.68}, inactive = {0.63, 0.63, 0.65},
+    plain = {0.92, 0.92, 0.92}, tooltip = {0.82, 0.82, 0.82}, tooltipHint = {0.75, 0.75, 0.75},
+    plainSoft = {0.72, 0.72, 0.72}, dimIcon = {0.7, 0.7, 0.7}, disabledText = {0.63, 0.63, 0.63},
+    disabled = {0.5, 0.5, 0.5}, faded = {0.45, 0.45, 0.45}, menuDisabled = {0.4, 0.4, 0.4},
+    menuUnchecked = {0.3, 0.3, 0.3},
+}
+for name, want in pairs(GREYS) do
+    local r, g, b = P.Grey(name)
+    assert(r == want[1] and g == want[2] and b == want[3], 'grey ' .. name .. ' changed')
+end
+for name in pairs(P.GREYS) do assert(GREYS[name], 'grey ' .. name .. ' has no expected value here') end
+local saved = P.GREYS.muted
+P.GREYS.muted = {0.1, 0.2, 0.3}
+assert(select(3, P.Grey('muted')) == 0.3, 'P.Grey does not read P.GREYS live')
+P.GREYS.muted = saved
+print('PASS: palette: live panel and accent with fallbacks, shared shades, brightness, contrast, text on accent, readability rules, named greys')

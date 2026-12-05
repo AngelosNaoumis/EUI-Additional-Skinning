@@ -9,22 +9,8 @@ local ICON = 16
 local rows = {}
 local ofButton = setmetatable({}, { __mode = "k" })
 local shared
-local redrawCount = 0
-local stats = { at = nil, refreshes = 0, redraws = 0, maxRefreshes = 0, lastMs = 0, rowMs = 0 }
-
-local function Clock()
-    return type(debugprofilestop) == "function" and debugprofilestop() or nil
-end
-
 local function FrameStamp()
     return type(GetTime) == "function" and GetTime() or nil
-end
-
-local function Count(key)
-    local stamp = FrameStamp()
-    if stats.at ~= stamp then stats.at, stats.refreshes, stats.redraws = stamp, 0, 0 end
-    stats[key] = stats[key] + 1
-    if stats.refreshes > stats.maxRefreshes then stats.maxRefreshes = stats.refreshes end
 end
 
 ---------------------------------------------------------------------------
@@ -49,8 +35,9 @@ local function Shared(host)
     Fill(s.thumb)
     Bind(s.thumb, function(self, T) Paint(self.fill, T.thumb) end)
     s.divider = Skin.Mine(CreateFrame("Frame", nil, host))
-    s.divider:SetWidth(1)
+    s.divider:SetWidth(root.OnePixel(s.divider))
     Fill(s.divider)
+    root.PixelLine(s.divider.fill)
     Bind(s.divider, function(self, T) Paint(self.fill, self.hot and T.accent or T.border) end)
     s.track:Hide(); s.thumb:Hide(); s.divider:Hide()
     shared = s
@@ -306,7 +293,7 @@ local function Hot(dragger, on)
     if not (shared and A.IsOwnTree(dragger.obj)) then return end
     if type(dragger.SetBackdropColor) == "function" then dragger:SetBackdropColor(1, 1, 1, 0) end
     shared.divider.hot = on
-    shared.divider:SetWidth(on and 2 or 1)
+    shared.divider:SetWidth((on and 2 or 1) * root.OnePixel(shared.divider))
     Refresh(shared.divider)
 end
 
@@ -331,7 +318,7 @@ local function HideAll()
         shared.track.boundTo, shared.thumb.boundTo = nil, nil
         shared.thumbBar = nil
         shared.divider.hot = false
-        shared.divider:SetWidth(1)
+        shared.divider:SetWidth(root.OnePixel(shared.divider))
     end
 end
 
@@ -339,18 +326,12 @@ end
 -- Redraw and release
 ---------------------------------------------------------------------------
 
-local lastTree
 local drawnAt
 local pending
 
 local function Redraw(tree)
     if not A.IsOwnTree(tree) then return end
-    local start = Clock()
-    local rowTime = 0
-    redrawCount = redrawCount + 1
-    Count("redraws")
     drawnAt, pending = FrameStamp(), nil
-    lastTree = tree
     local parts, host = A.TreeParts(tree), A.MainFrame()
     if not parts or not host then return end
     Skin.Begin(tree)
@@ -365,10 +346,7 @@ local function Redraw(tree)
             d = NewRow(host)
             rows[i] = d
         end
-        local rowStart = Clock()
         local info = button:IsShown() and A.RowInfo(button) or nil
-        local rowStop = Clock()
-        if rowStart and rowStop then rowTime = rowTime + (rowStop - rowStart) end
         if info then
             StyleButton(tree, button, d)
             if d.anchor ~= button then
@@ -389,8 +367,6 @@ local function Redraw(tree)
 
     StyleScrollbar(tree, parts.scrollbar, s)
     StyleDivider(parts.dragger, s)
-    local stop = Clock()
-    if start and stop then stats.lastMs, stats.rowMs = stop - start, rowTime end
 end
 
 local function Flush()
@@ -401,7 +377,6 @@ end
 
 local function OnRefresh(tree)
     if not A.IsOwnTree(tree) then return end
-    Count("refreshes")
     local stamp = FrameStamp()
     if stamp == nil or drawnAt ~= stamp or not C_Timer then
         Redraw(tree)
@@ -437,14 +412,6 @@ end
 
 function Skin.ApplyIconView()
     if ns.Modules.IsActive("tree") then ns.Modules.Run("tree", ApplyIconView) end
-end
-
-function Skin.TreeState()
-    return {
-        rows = rows, shared = shared, ofButton = ofButton,
-        redraws = function() return redrawCount end,
-        lastTree = function() return lastTree end, stats = stats,
-    }
 end
 
 Theme.OnChange(function()

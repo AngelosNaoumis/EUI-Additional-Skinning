@@ -14,7 +14,7 @@ end
 EUIAdditionalSkinningDB = {skins = {NaowhForever = false}}
 local ns = T.Load()
 local style = {size = 1, texture = 'solid', r = 0, g = 0, b = 0, a = 1}
-ns.SetConfiguredBorderStyleProvider(function() return style end)
+T.SetBorderStyle(ns, function() return style end)
 assert(not T.loaded.NaowhForever and not ns.IsSwitchedOn('NaowhForever'),
     'test precondition did not represent absent/disabled Naowh Forever')
 
@@ -130,7 +130,7 @@ ns.ResetSkinBorderConfig('hud', 'hud')
 assert(ns.HudBorderMode() == 'blizzWin' and ns.BorderMode() == 'blizzWin')
 
 -- Off mode disables borders cleanly per domain or per skin without affecting other domains.
-ns.SetConfiguredBorderStyleProvider(nil) -- the fixed test style from the top would override every mode
+T.SetBorderStyle(ns, nil) -- back to the real settings: the fixed test style would override every mode
 ns.SetSkinBorderMode(nil, 'off', 'window')
 assert(ns.BorderMode() == 'off' and ns.ResolvedBorderMode('BugSack', 'window') == 'off'
     and not ns.HasConfiguredBorder('BugSack', 'window')
@@ -150,7 +150,7 @@ ns.ResetSkinBorderConfig('hud', 'hud')
 ns.SetSkinBorderMode(nil, 'blizzWin', 'window')
 
 -- Domain-scoped refresh only touches matching frames and notifies listeners with kind.
-ns.SetConfiguredBorderStyleProvider(function(_, kind)
+T.SetBorderStyle(ns, function(_, kind)
     return {size = kind == 'hud' and 2 or 1, texture = 'solid', r = 0, g = 0, b = 0, a = 1}
 end)
 local winFrame, hudFrame = T.Frame('Frame'), T.Frame('Frame')
@@ -159,7 +159,7 @@ assert(ns.ApplyConfiguredBorder(winFrame, 'Attune', 'window')
 local wCount, hCount = applied[winFrame], applied[hudFrame]
 local events = {}
 ns.OnBorderStyleChanged(function(id, onlyMode, kind) events[#events + 1] = {id = id, mode = onlyMode, kind = kind} end)
-ns.SetConfiguredBorderStyleProvider(function(_, kind)
+T.SetBorderStyle(ns, function(_, kind)
     return {size = kind == 'hud' and 4 or 3, texture = 'solid', r = 0.2, g = 0.3, b = 0.4, a = 1}
 end)
 ns.RefreshConfiguredBorders(nil, nil, 'hud')
@@ -174,4 +174,32 @@ ns.Naowh = nil
 local third = T.Frame('Frame')
 assert(ns.ApplyConfiguredBorder(third) and applied[third] == 1,
     'shared border lifecycle required the public Naowh integration namespace')
-print('PASS: configured border ownership, inheritance, colour and lifecycle are independent from Naowh Forever')
+-- EllesmereUI Windows border in accent mode: EllesmereUI's accent, or the palette's default
+-- accent when EllesmereUI has none.
+EllesmereUIDB = {blizzWinBorderColorMode = 'accent'}
+EllesmereUI.ELLESMERE_GREEN = {r = 0.2, g = 0.4, b = 0.6}
+local accentStyle = ns.GetWindowBorderStyle()
+assert(accentStyle.r == 0.2 and accentStyle.b == 0.6, 'accent border not in EllesmereUI accent')
+EllesmereUI.ELLESMERE_GREEN = nil
+local fallbackStyle = ns.GetWindowBorderStyle()
+local d = ns.Palette.DEFAULT_ACCENT
+assert(fallbackStyle.r == d[1] and fallbackStyle.g == d[2] and fallbackStyle.b == d[3],
+    'accent border without an EllesmereUI accent did not use the palette default')
+-- The window engine's button edge: only its alpha changes, compared before writing; a protected
+-- edge or a missing engine is left alone without an error.
+local button, edge = T.Frame('Button'), T.Frame('Frame')
+edge:SetAlpha(1)
+ns.SetNativeButtonBorderAlpha(button, 0) -- no engine yet
+EllesmereUI._ModuleNS = {EllesmereUIBlizzardSkin = {WSkin = {ButtonBorder = function(b) return b == button and edge or nil end}}}
+local writes, setAlpha = 0, edge.SetAlpha
+edge.SetAlpha = function(self, a) writes = writes + 1; return setAlpha(self, a) end
+ns.SetNativeButtonBorderAlpha(button, 0)
+assert(edge:GetAlpha() == 0 and writes == 1, 'button edge alpha not set')
+ns.SetNativeButtonBorderAlpha(button, 0)
+assert(writes == 1, 'button edge alpha rewritten with the same value')
+edge.IsProtected = function() return true end
+ns.SetNativeButtonBorderAlpha(button, 1)
+assert(edge:GetAlpha() == 0 and writes == 1, 'a protected button edge was changed')
+EllesmereUI._ModuleNS = nil
+
+print('PASS: configured border ownership, inheritance, colour and lifecycle are independent from Naowh Forever; accent window borders fall back to the palette')

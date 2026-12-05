@@ -86,6 +86,7 @@ local S = {GetFont = function() return 'eui-font', '' end, GetAccentColor = func
 function S.Shell(f, options) f.shell = true; assert(options.noTopBar) end
 local module = {enabled = true}
 assert(loadfile('EUIAdditionalSkinning/Engine/EUI.lua'))('EUIAdditionalSkinning', ns)
+assert(loadfile('EUIAdditionalSkinning/Engine/Palette.lua'))('EUIAdditionalSkinning', ns)
 assert(loadfile('EUIAdditionalSkinning/Engine/Menus.lua'))('EUIAdditionalSkinning', ns)
 local owner, unrelated = frame(), frame()
 DropDownList1 = frame('Frame', 'DropDownList1')
@@ -114,27 +115,10 @@ local a, b, c = ToggleDropDownMenu(); assert(a == 'native-original' and b == nil
 assert(DropDownList2.Backdrop.alpha == 0 and sub.regions[1].font[1] == 'eui-font', 'submenu exposed native style until timer')
 flush()
 assert(DropDownList2.Backdrop.alpha == 0 and sub.regions[1].font[1] == 'eui-font')
--- A visual variant follows the owning menu through the submenu chain.
-local forever, shellsBuilt = true, 0
-local variant = {noAccent = true, hoverColor = {0.8, 0.56, 0.32}, hoverAlpha = 0.38,
-    legacyShell = function(host) host.forever = true; shellsBuilt = shellsBuilt + 1 end}
-local options = {legacyLook = function() return forever and variant or nil end}
-DropDownList2.rxpBackground = frame()
-local separator = region()
-separator.GetTexture = function() return "Interface/Common/UI-TooltipDivider-Transparent" end
-sub.Icon = separator
+-- Clicks inside a skinned submenu still run the native handler.
 sub.scripts.OnClick = function() return 'native nested selection' end
-ns.BindPopupOwner(S, module, owner, options)
-local foreverRoot = DropDownList1.children[#DropDownList1.children]
-local foreverSub = DropDownList2.children[#DropDownList2.children]
-assert(foreverRoot.forever and foreverSub.forever and not foreverSub.mouse and layer.alpha == 0)
-assert(DropDownList2.rxpBackground.alpha == 0 and highlight.color[1] == 0.8 and highlight.color[4] == 0.38)
-assert(sub.scripts.OnClick() == 'native nested selection' and separator.color[1] == 0.75)
-ToggleDropDownMenu(); assert(shellsBuilt == 2)
-forever = false
 ns.RefreshPopupMenusNow()
-assert(foreverRoot.alpha == 0 and foreverSub.alpha == 0 and layer.alpha == 1)
-assert(DropDownList2.rxpBackground.alpha == 1 and highlight.color[4] == 0.1 and separator.color[2] == 0.82)
+assert(sub.scripts.OnClick() == 'native nested selection' and layer.alpha == 1)
 accent = 0.9; for _, fn in ipairs(looks) do fn() end; flush(); assert(arrow.color[1] == 0.9)
 DropDownList1:Hide(); DropDownList2:Hide()
 assert(layer.alpha == 0 and DropDownList1.MenuBackdrop.alpha == 1 and text.font[1] == 'native-font')
@@ -196,55 +180,36 @@ assert(unrelatedReads == 0, 'closed bound pool triggered a scan of an unrelated 
 custom:Toggle(unrelated)
 assert(customText.font[1] == 'native-font' and custom.Backdrop.alpha == 1 and customLayer.alpha == 0, 'unrelated pool owner inherited skin')
 custom:Toggle(emoteOwner); assert(custom.Backdrop.alpha == 0)
--- Compact menu checks are opt-in; defaults above keep their existing artwork.
+-- A library list (L_DropDownList1): plain 8x8 check markers in the accent, restored when the
+-- skin is off or the list is reused by an unrelated owner.
 local previousLibList = L_DropDownList1
-local compactOwner, compactModule = frame(), {enabled = true}
-local compactOptions = {compactChecks = true, noAccent = true, chevrons = true}
-local compactList = frame('Frame', 'L_DropDownList1')
-compactList.Backdrop = frame('Frame', nil, compactList)
-local compactRow = frame('Button', nil, compactList)
-local compactText = region('FontString'); compactRow.regions = {compactText}
-compactRow.GetFontString = function() return compactText end
-compactRow.Check, compactRow.UnCheck = region(), region()
-compactRow.Check.shown, compactRow.UnCheck.shown = false, true
--- The native texture stays shown while its actual submenu button is hidden.
-local expand = frame('Button', nil, compactRow); local expandTexture = region()
-expand.GetNormalTexture = function() return expandTexture end
-expand.scripts.OnMouseDown = function() return 'native submenu', nil, 17 end
-compactRow.ExpandArrow = expand
-compactList.dropdown, compactList.shown = compactOwner, true
-ns.BindPopupOwner(S, compactModule, compactOwner, compactOptions)
-local compactLayer = compactList.children[#compactList.children]
-assert(not compactLayer.accent, 'compact owner unexpectedly acquired a top accent stripe')
-local submenuChevron = compactRow.regions[2]
-assert(expandTexture:IsShown() and not expand:IsShown() and submenuChevron.alpha == 0, 'leaf row gained a false submenu arrow')
-expand.shown = true; ns.RefreshPopupMenusNow(); assert(submenuChevron.alpha == 1)
-local sa,sb,sc = expand.scripts.OnMouseDown(); assert(sa == 'native submenu' and sb == nil and sc == 17)
-expand:Hide(); ns.RefreshPopupMenusNow(); assert(submenuChevron.alpha == 0)
-local checkedMarker, firstBox = compactRow.regions[3], compactRow.regions[4]
-local uncheckedMarker, secondBox = compactRow.regions[5], compactRow.regions[6]
-assert(firstBox.alpha == 0 and secondBox.alpha == 1 and uncheckedMarker.color[1] == 0.05)
-compactRow.Check.shown, compactRow.UnCheck.shown = true, false
-compactRow.hooks.OnClick()
-assert(firstBox.alpha == 1 and secondBox.alpha == 0 and checkedMarker.color[1] == accent)
-local compactCount, markerWrites = #compactRow.regions, 0
-for _, marker in ipairs({checkedMarker, uncheckedMarker}) do
-    local original = marker.SetColorTexture
-    marker.SetColorTexture = function(...) markerWrites = markerWrites + 1; return original(...) end
-end
-for _ = 1, 1000 do compactRow.hooks.OnClick() end
-assert(#compactRow.regions == compactCount and markerWrites == 0, 'stable compact checks recreated or repainted artwork')
-compactRow.disabled = true; compactRow.hooks.OnClick(); assert(checkedMarker.color[1] == 0.4)
-compactRow.disabled = false; compactRow.hooks.OnClick(); assert(checkedMarker.color[1] == accent)
-compactModule.enabled = false; ns.RefreshPopupMenusNow()
-assert(firstBox.alpha == 0 and secondBox.alpha == 0 and compactRow.Check.alpha == 0.8)
-compactModule.enabled = true; ns.RefreshPopupMenusNow()
-compactList.dropdown = unrelated; ns.RefreshPopupMenusNow()
-assert(firstBox.alpha == 0 and secondBox.alpha == 0 and compactRow.Check.alpha == 0.8)
-assert(compactText.font[1] == 'native-font' and compactText.color[2] == 0.82)
-compactList.dropdown = emoteOwner; ns.RefreshPopupMenusNow()
-assert(firstBox.alpha == 0 and secondBox.alpha == 0 and uncheckedMarker.color[1] == 0.3, 'default owner inherited compact artwork')
-compactList:Hide(); L_DropDownList1 = previousLibList
+local libOwner, libModule = frame(), {enabled = true}
+local libList = frame('Frame', 'L_DropDownList1')
+libList.Backdrop = frame('Frame', nil, libList)
+local libRow = frame('Button', nil, libList)
+local libText = region('FontString'); libRow.regions = {libText}
+libRow.GetFontString = function() return libText end
+libRow.Check, libRow.UnCheck = region(), region()
+libRow.Check.shown, libRow.UnCheck.shown = false, true
+libList.dropdown, libList.shown = libOwner, true
+ns.BindPopupOwner(S, libModule, libOwner)
+local libLayer = libList.children[#libList.children]
+assert(libLayer.shell and not libLayer.accent and libList.Backdrop.alpha == 0)
+local checkedMarker, uncheckedMarker = libRow.regions[2], libRow.regions[3]
+assert(#libRow.regions == 3, 'a library row gained more than its two markers')
+assert(checkedMarker.alpha == 0 and uncheckedMarker.alpha == 1 and uncheckedMarker.color[1] == 0.3)
+libRow.Check.shown, libRow.UnCheck.shown = true, false
+libRow.hooks.OnClick()
+assert(checkedMarker.alpha == 1 and uncheckedMarker.alpha == 0 and checkedMarker.color[1] == accent)
+for _ = 1, 100 do libRow.hooks.OnClick() end
+assert(#libRow.regions == 3, 'repeated clicks recreated markers')
+libModule.enabled = false; ns.RefreshPopupMenusNow()
+assert(checkedMarker.alpha == 0 and uncheckedMarker.alpha == 0 and libRow.Check.alpha == 0.8)
+libModule.enabled = true; ns.RefreshPopupMenusNow()
+libList.dropdown = unrelated; ns.RefreshPopupMenusNow()
+assert(checkedMarker.alpha == 0 and libRow.Check.alpha == 0.8)
+assert(libText.font[1] == 'native-font' and libText.color[2] == 0.82)
+libList:Hide(); L_DropDownList1 = previousLibList
 -- Modern Menu.GetManager() proxies expose their current owner publicly.
 local modern = frame('Frame'); modern.NineSlice = frame('Frame', nil, modern)
 modern.shown, modern.owner = true, emoteOwner
@@ -357,6 +322,12 @@ ns.StyleTextureDialog(dialogSkin, module, popup, true)
 assert(edge.alpha == 0 and red.alpha == 0 and text.alpha == 0.8)
 assert(panels == 3 and popup.accept.scripts.OnClick == action)
 local a,b,c = popup.accept.scripts.OnClick(); assert(a=='accepted' and b==nil and c==7)
+-- The accept button's hover wash: white at the named dialog hover strength (0.08).
+local wash
+for _, child in ipairs(popup.accept.children or {}) do
+    for _, r in ipairs(child.regions or {}) do if r.color and r.layer == 'OVERLAY' then wash = r end end
+end
+assert(wash and wash.color[1] == 1 and wash.color[4] == 0.08, 'dialog button hover wash missing or not 0.08 white')
 for _=1,30 do
     ns.StyleTextureDialog(dialogSkin, module, popup, true)
     popup:Hide()

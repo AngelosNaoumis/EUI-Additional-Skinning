@@ -53,10 +53,14 @@ Built from Hunter's Field Guide 0.8.7's source (installed copy). **Not yet check
 - The classic look's already-contained portrait stays at its native position; the Forever
   `PortraitFrameTemplate` container receives the corrective anchor.
 - The welcome page moves up only enough to fit its visible footer controls inside the shell.
-  Filter and welcome navigation use an 18px face. EUI's window-button edge is hidden on these text
-  buttons (it sat far outside the label). In its place, as on GearQuest's buttons, four 1px black
-  lines sit on the button's own edges (`Engine/FieldGuides.lua`) when Compact Action Buttons is enabled. The Game Menu button style keeps its own
-  inner border and hides the lines; switching style needs no reload.
+  Filter and welcome navigation keep their own 22px height.
+  EllesmereUI's button edge is hidden on these text buttons: it sits outside the button and
+  overlapped its neighbours. In its place four 1px grey lines (the palette's control-edge shade,
+  `Palette.Shade(S, "track")`, so they follow EllesmereUI's panel colour) sit just inside the button's edges,
+  on a host frame above every child of the button (`Engine/FieldGuides.lua`), so EllesmereUI's
+  button background cannot cover them (lines on the button's own layers could vanish). The Game
+  Menu button style keeps its own inner border and hides the lines. The button style applies
+  without a reload.
 - The minimap button keeps the journal's look.
 
 ## History

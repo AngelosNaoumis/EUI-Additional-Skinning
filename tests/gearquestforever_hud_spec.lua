@@ -1,5 +1,6 @@
 -- GearQuest Forever tracker and guide (BeautifulSkins port): their arrow (Media/GearQuest art) replaces GearQuest's invisible sheet, turned from the sheet cell GearQuest picks, in the accent or by direction, with the distance in yards or meters and the hunt's name, a check on arrival; size, free mode, lock, saved position and its reset apply at once; the tracker gets a background at the set opacity and an accent divider, the title in the accent at the quest tracker's header size, hunt names and descriptions in the tracker's fonts, sizes and colours, accent guide labels and row highlights, EUI checkboxes; a font change makes GearQuest lay the rows out once more (not again in a loop); repeat refreshes create nothing; the opacity setting applies at once; the guide's X becomes a soft-grey multiplication sign with an accent hover and keeps its click; every GearQuest method still runs.
 local T = dofile('tests/support.lua')
+PixelUtil = {GetPixelToUIUnitFactor = function() return 0.75 end} -- one screen pixel at scale 1
 local ns = T.Load('Skins/GearQuestForever.lua')
 
 local calls = {}
@@ -118,7 +119,7 @@ assert(row.highlight.color[1] == r and row.highlight.color[4] == 0.10, 'row high
 assert(GQ.Tracker.collapseBtn.normal.vertex[1] == r and GQ.Tracker.collapseBtn.normal.desaturated, 'collapse not accent')
 local bg, divider = tracker.regions[2], tracker.regions[3]
 assert(bg.color[1] == 0.035 and bg.color[4] == 0.6, 'tracker background not 60 %')
-assert(divider.color[1] == r and divider.height == 1, 'no accent divider')
+assert(divider.color[1] == r and divider.height == 0.75, 'no accent divider, or not one screen pixel tall')
 
 -- The font change asks GearQuest for one more layout; that layout does not loop.
 assert(#T.timers == 1, 'no relayout queued')

@@ -34,7 +34,7 @@ local function frame(kind)
     function f:HookScript(key, fn) self.scripts[key] = fn; hooks = hooks + 1 end
     return f
 end
-for _, file in ipairs({'FrameWalk', 'Art', 'Controls'}) do
+for _, file in ipairs({'Palette', 'FrameWalk', 'Art', 'Controls'}) do
     assert(loadfile('EUIAdditionalSkinning/Engine/' .. file .. '.lua'))('EUIAdditionalSkinning', ns)
 end
 local S = {Font = function() end, EditBox = function(f) f.skinned = true; painted = painted + 1 end}

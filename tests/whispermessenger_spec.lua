@@ -36,6 +36,8 @@ local badge = ours.children[1]
 local badgeText = badge.regions[2]
 assert(badge:IsShown() and badgeText:GetText() == '2', 'unread whispers not counted')
 assert(badge.regions[1].color[1] == T.accent[1], 'badge not in the accent')
+local tr, tg, tb = ns.Palette.TextOn(T.accent[1], T.accent[2], T.accent[3])
+assert(badgeText.textColor[1] == tr and badgeText.textColor[3] == tb, 'badge text not readable on the accent')
 window:Show()
 assert(not badge:IsShown(), 'opening the window did not clear the count')
 T.Fire('CHAT_MSG_WHISPER')

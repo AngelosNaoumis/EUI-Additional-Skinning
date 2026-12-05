@@ -59,15 +59,12 @@ local windowControls, RefreshAccentBorders
 local itemPlates = setmetatable({}, {__mode = "k"})
 
 local function Accent()
-    if skin and skin.GetAccentColor then
-        local r, g, b = skin.GetAccentColor()
-        if r and g and b then return Rgb(r, g, b) end
-    end
-    return Rgb(12 / 255, 210 / 255, 157 / 255)
+    local r, g, b = A.Palette.Accent(skin)
+    return Rgb(r, g, b)
 end
 
 local function PanelColor()
-    local r, g, b = A.PanelColor(skin, 0.06, 0.06, 0.07)
+    local r, g, b = A.Palette.Panel(skin)
     return Rgb(r, g, b)
 end
 

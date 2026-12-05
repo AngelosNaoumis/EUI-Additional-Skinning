@@ -183,10 +183,6 @@ local function OnView()
     if not A.IsListView() then Apply() end
 end
 
-function Skin.ResultsState()
-    return { stripes = stripes, bars = bars, apply = Apply, zebra = Zebra, rows = OnRows }
-end
-
 Theme.OnChange(function()
     if ns.Modules.IsActive("results") and not A.IsListView() then ns.Modules.Run("results", Apply, true) end
 end)

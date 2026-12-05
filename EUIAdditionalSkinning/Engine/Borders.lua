@@ -3,12 +3,13 @@ local ADDON, ns = ...
 local SOLID = "solid"
 local MAX_LEVEL = 9000
 
-local provider
 local layers = setmetatable({}, {__mode = "k"})
 local clipHosts = setmetatable({}, {__mode = "k"})
 local DIVIDER_AXES = {"vertical", "horizontal"}
 local STYLE_FIELDS = {"size", "px", "texture", "r", "g", "b", "a", "offX", "offY", "shiftX", "shiftY", "sizeKey", "behind"}
 -- Border size steps, as EllesmereUI.BORDER_LABEL_OF_STEP (copied: we load before its options).
+-- EllesmereUI's default accent, for an EllesmereUI without its accent colour.
+local ACCENT_FALLBACK = {r = ns.Palette.DEFAULT_ACCENT[1], g = ns.Palette.DEFAULT_ACCENT[2], b = ns.Palette.DEFAULT_ACCENT[3]}
 local STEP_OF = { none = 0, thin = 1, normal = 2, heavy = 3, strong = 4 }
 ns.BORDER_STEP_OF = STEP_OF
 ns.BORDER_LABEL_OF_STEP = { [0] = "none", "thin", "normal", "heavy", "strong" }
@@ -390,7 +391,7 @@ local function ResolveBlizzWindowBorderStyle()
     local colorMode = Setting("blizzWinBorderColorMode") or "custom"
     local color
     if colorMode == "accent" then
-        color = (E and E.ELLESMERE_GREEN) or {r = 0.27, g = 0.86, b = 0.49}
+        color = (E and E.ELLESMERE_GREEN) or ACCENT_FALLBACK
     elseif colorMode == "class" and UnitClass and RAID_CLASS_COLORS then
         local _, class = UnitClass("player")
         color = RAID_CLASS_COLORS[class]
@@ -455,6 +456,8 @@ local function ResolveBorderStyle(id, kind)
 end
 
 local combatQueue = {}
+-- Run fn once when combat ends. Only Skins/EllesmereUIBags.lua uses it (it has no skin session);
+-- skins use the session's C.Defer instead.
 function ns.AfterCombat(fn)
     if type(fn) ~= "function" then return end
     combatQueue[fn] = true
@@ -471,16 +474,9 @@ ns.OnEvent("PLAYER_REGEN_ENABLED", function()
     end
 end)
 
--- Register a custom style resolver; when unset, unified Element/Window Borders config is used.
-function ns.SetConfiguredBorderStyleProvider(resolve)
-    if type(resolve) == "function" or resolve == nil then
-        provider = resolve
-        ns.InvalidateBorderStyle()
-    end
-end
-
+-- The border style for a skin and domain from the Window/HUD border settings, or nil when off.
 function ns.GetConfiguredBorderStyle(id, kind)
-    local style = provider and provider(id, kind) or ResolveBorderStyle(id, kind)
+    local style = ResolveBorderStyle(id, kind)
     if type(style) == "table" and type(style.size) == "number" and style.size > 0 then return style end
 end
 

@@ -42,27 +42,27 @@ python -c "import lupa.lua51 as l; r = l.LuaRuntime(); r.execute(\"table.unpack 
 | --- | --- | --- |
 | `tests/support.lua` | Shared fakes | WoW API, frames, the recording EUI facade, load/install helpers |
 | `tests/<addon>_spec.lua` | Skin spec | One skin's behaviour on a mirror of the target's frames |
-| `tests/skin_spec.lua` | Framework | `ns.Skin`: roots and modes, passes (a click queues one, enable/disable none), combat, visibility, events, gates, `ace`; `ns.SkinModule`: install, refresh, combat hold, `C.Defer`, `runInCombat`, `looks` |
-| `tests/buttonlabels_spec.lua` | Framework | Button labels: state repaint through `OnEnable`/`OnDisable`, hover hooks only with a highlight font, warm repaints write nothing |
-| `tests/helpers_spec.lua` | Helpers | Every art and control building block (`Engine/Art.lua`, `Engine/Controls.lua`) |
+| `tests/skin_spec.lua` | Framework | `ns.Skin`: roots and modes, passes (a click queues one, enable/disable none), combat, visibility, events, gates, `ace`, the unnamed close-button guess, status bar fill (again after a recolour); `ns.SkinModule`: install, refresh, combat hold, `C.Defer`, `runInCombat`, `looks` |
+| `tests/buttonlabels_spec.lua` | Framework | Button labels: state repaint after `Enable`/`Disable`/`SetEnabled` (label and overlay), hover hooks only with a highlight font, warm repaints write nothing |
+| `tests/helpers_spec.lua` | Helpers | Every art and control building block (`Engine/Art.lua`, `Engine/Controls.lua`); `ns.OnePixel` is one screen pixel at the region's scale and falls back to 1; `ns.PixelLine` turns snapping off; the legacy slider thumb and the default portrait keep their sizes |
 | `tests/widgets_spec.lua` | Scanner | `H.Scan` scroll scoping, discovery, exclusions, fades |
 | `tests/settings_spec.lua` | Settings | Declarative registration, defaults, validation, per-skin isolation, no migrations and reset |
 | `tests/eui_spec.lua` | EllesmereUI gateway | `ns.EUI`: public calls, settings, guarded internals, the `/eas` untested-version and missing-internal report |
-| `tests/palette_spec.lua` | Palette | `ns.Palette`: live panel and accent with fallbacks, shades, brightness, contrast, text readability rules |
-| `tests/test_lint.py` | Lint | `[eui]` reports every direct EllesmereUI reach outside `Engine/EUI.lua` and none of the gateway calls; `[state]` reports `_eui*` frame fields and not weak-table state |
+| `tests/palette_spec.lua` | Palette | `ns.Palette`: live panel and accent with fallbacks, shades, brightness, contrast, text readability rules; every named grey keeps its value and `Grey` reads `GREYS` live |
+| `tests/test_lint.py` | Lint | `[eui]` reports every direct EllesmereUI reach outside `Engine/EUI.lua` and none of the gateway calls; `[state]` reports `_eui*` frame fields and not weak-table state; `[grey]` reports fixed greys in colour calls and not palette reads, white, black, dark fills, tints or texture coordinates |
 | `tests/deadlybossmods_spec.lua` | Skin spec | Unified both/left/right/no-icon geometry, dividers, pooled reuse, style transitions, native-edge suppression, disabled and protected paths |
 | `tests/battlegroundenemiesfixed_spec.lua` | Skin spec | Native role/raid/castbars, immediate combat-safe icon/highlight updates, operation-level protected deferral, recycling and idempotence |
-| `tests/borders_spec.lua` | Shared borders | Target-addon independence, one-owner lifecycle, in-place style updates, internal-frame ownership, isolated colour overrides and normal-colour restoration |
+| `tests/borders_spec.lua` | Shared borders | Target-addon independence, one-owner lifecycle, in-place style updates, internal-frame ownership, isolated colour overrides and normal-colour restoration, the window engine's button edge alpha (compared, protected edges left alone) |
 | `tests/core_spec.lua` | Core | TOC order, lazy activation, EUI toggles for enabled targets, GUID enable state, no old-addon guard or import, combat-end pass only after a deferral, `/eas` and `/easnf` only (no legacy commands, one handler each), Debug Mode help |
 | `tests/loader_spec.lua` | Loader | Factories per enabled, loaded target; combat; EUI toggle; failure isolation |
 | `tests/media_spec.lua` | SharedMedia | Bundled `.ttf` registration into `LibSharedMedia-3.0` and skipping `SharedMedia_SyntaxErrorUI`'s font when loaded |
 | `tests/menus_spec.lua` | Menus | Bound popup and dropdown menus, no top accent allocation, restoration, combat |
 | `tests/naowh_spec.lua` | Naowh Forever | Load order, factory wrapping, saved settings, unified cog settings, independent Window/HUD borders, segmented `Parts.Tabs` switch, `/easnf`, `Reset to Defaults` and player-only GCD event |
-| `tests/options_spec.lua` | Options | Compact rows, native cogs, style/component settings, isolation, reload lifecycle and `/eas options` |
+| `tests/options_spec.lua` | Options | Compact rows, native cogs, style/component settings, the Default Window/HUD Border cogs (source and reset per domain), a skin's saved setting (save and apply), isolation, reload lifecycle, `/eas options` and `/eas euibags` |
 | `tests/dev_spec.lua` | Dev tools | Debug Mode gate (off: no work), `/eas dump`, `probe` (secret-safe) and `perf` |
 | `tests/limits_spec.lua` | Headroom | Every skin handler at or under 50 upvalues |
 | `tests/auctionator_*_spec.lua` | Skin specs | Auctionator; they keep their own fakes |
-| `tests/<addon>_spec.lua` (AnglersFieldGuide, Attune, BugSack, ForeverDungeonJournal, GearQuestForever, HuntersFieldGuide, WhatsTraining, OneForAll x2) | Skin specs | One per skin; OneForAll has two (source-shaped and Forever API) |
+| `tests/<addon>_spec.lua` (AnglersFieldGuide, Attune, BugSack, ForeverDungeonJournal, GearQuestForever, HuntersFieldGuide, WhatsTraining, OneForAll x2) | Skin specs | One per skin; OneForAll has two (source-shaped and Forever API); the source-shaped one also covers HUD borders (info bar host, protected tracker marks beside it and following their visibility, HUD Border Off) |
 | `tests/test_*.py` | Tool tests | `read_dump.py` round trip; the docs' Lua examples; scripts compile and `new_skin.py` output passes the suite |
 
 ## `tests/support.lua`
@@ -76,6 +76,7 @@ Load it first. It installs the fake WoW API as globals and returns `T`:
 | `T.Entry(id)` | The skin's catalog entry (created for a test skin). |
 | `T.Refresh(id)` | Queue a pass for that skin and run it. |
 | `T.Flush()` | Run every queued pass (`C_Timer.After(0)` work); fails on a refresh loop. |
+| `T.Delayed(delay, since)` | Whether a `C_Timer.After` with that delay was queued after the first `since` ones (`since = #T.delays` before the action). |
 | `T.Fire(event, ...)` | Deliver an event to every frame registered for it (`ADDON_LOADED`, `PLAYER_REGEN_ENABLED`, ...). |
 | `T.Frame(kind, parent, name)` | A frame: `"Frame"`, `"Button"`, `"EditBox"`, `"CheckButton"`, `"Slider"`, ... A name makes it a global. |
 | `T.Texture(parent, layer, kind)` / `T.FontString(parent, text)` | Regions on a frame. |
@@ -84,6 +85,7 @@ Load it first. It installs the fake WoW API as globals and returns `T`:
 | `T.loaded.Addon = true` | `C_AddOns.IsAddOnLoaded("Addon")` returns true (e.g. `T.loaded.OtherSkins = true`). `T.enabled.Addon = true`: enabled but not loaded. |
 | `T.chat` | Chat lines the addon printed. `T.looks`: functions registered with `OnLooksChanged` (call them to simulate a theme change). |
 | `T.Module(id)` / `T.ns` | The registered module; the loaded namespace. |
+| `T.SetBorderStyle(ns, resolve)` | Fix the configured border style: `resolve(id, kind)` returns a style table; `nil` goes back to the real Window/HUD border settings. |
 
 **Frames** are plain tables, so a spec sets their state as fields and builds them the way the
 target does:
@@ -181,64 +183,66 @@ print('PASS: Foo window, buttons, pooled rows, warm passes')
 
 ## In-Game Window Border Checks
 
-- [ ] Compare the rewrite with the previous build using the same profile. Check every enabled
+Ticked items were confirmed in game on 2026-12-05; open ones still need a check or a fix.
+
+- [x] Compare the rewrite with the previous build using the same profile. Check every enabled
   skin's main window, one lazy dialog, option reloads, combat deferral, and `/eas` commands.
-- [ ] Test DBM's left, right and two-icon timer variants and BGE target/focus swaps in combat.
-- [ ] Open a menu attached to a skinned window, then open an unrelated menu that reuses the list.
-- [ ] On EllesmereUI 10, check one edge on the character sheet with its side pane open and closed,
+- [x] Test DBM's left, right and two-icon timer variants and BGE target/focus swaps in combat.
+- [x] Open a menu attached to a skinned window, then open an unrelated menu that reuses the list.
+- [x] On EllesmereUI 10, check one edge on the character sheet with its side pane open and closed,
   the merchant in compact and expanded layouts, and the world map quest log and quest dialog.
-- [ ] Switch Window Skins Border Style and Corner Radius while a third-party window is open.
+- [x] Switch Window Skins Border Style and Corner Radius while a third-party window is open.
   Check that its border follows the host and that embedded panels keep their own layout.
-- [ ] Open a Naowh Forever 1.7 window and its settings. Compare the native backdrop with
+- [x] Open a Naowh Forever 1.8 window and its settings. Compare the native backdrop with
   EllesmereUI at several opacities and window sizes. Switch between the EllesmereUI and
   Modern styles and check that the gray-brown house backdrop and black bars fit the
   rounded corners. Check that the selected Modern color still follows EllesmereUI. Check the
   character panel and HUD borders, then open and close windows during combat and look for taint
   or blocked actions.
-- [ ] Open The Market standalone, docked, and covering the auction house. Check tab labels
+- [x] Open The Market standalone, docked, and covering the auction house. Check tab labels
   and counts, selection, the category menu, both Buy searches, and sorting on real results.
-- [ ] Open the Naowh profession overview and a recipe. Check that Shopping List and Crafting Queue sit fully inside the title strip. Check card contrast, the skill fills,
+- [x] Open the Naowh profession overview and a recipe. Check that Shopping List and Crafting Queue sit fully inside the title strip. Check card contrast, the skill fills,
   reagent controls, and the Shopping List in both docked and detached modes. Confirm the
   Blizzard view still works when Naowh steps aside.
-- [ ] In a profession recipe list, expand and collapse categories, scroll pooled rows, then
+- [x] In a profession recipe list, expand and collapse categories, scroll pooled rows, then
   change the EllesmereUI accent. Check the selection, recipe colors, and craft/quantity button
   visuals. Verify disabled Create, Add to List and druid form handling still behave normally.
-- [ ] Check the outer border and close glyph on Home, PvP, Threat Meter and Buff Reminders.
-- [ ] Compare Merchant alongside Mining, Shopping List, Junk List and Training Planner.
+- [x] Check the outer border and close glyph on Home, PvP, Threat Meter and Buff Reminders.
+- [x] Compare Merchant alongside Mining, Shopping List, Junk List and Training Planner.
   Check the warm body, subdued panels, Mining labels, and Training Planner's Skip and
   Restore buttons. Confirm Hide Learned still shows its accent when active.
-- [ ] Open a window from Naowh Home and check Reload UI before and after a reload is required.
+- [x] Open a window from Naowh Home and check Reload UI before and after a reload is required.
   Check GearQuest panel edges and Journal loot-filter inputs.
-- [ ] Resize a modern Auctionator results list through the native and fitted header layouts.
+- [x] Resize a modern Auctionator results list through the native and fitted header layouts.
   Check that only one strip and hover are visible and that sorting still works.
-- [ ] Compare the Naowh Junk List with EllesmereUI Friends. Change Window Skins Border Style
+- [x] Compare the Naowh Junk List with EllesmereUI Friends. Change Window Skins Border Style
   and check the Junk List corners, search icon and focus, Close, and Clear All. Confirm that
   item filtering and drag-and-drop still work.
-- [ ] Trigger both Field Guide notifications. Check their border, fade, click targets and reuse.
+- [x] Trigger both Field Guide notifications. Check their border, fade, click targets and reuse.
 
 ## One skin lifecycle (in game)
 
 Every skin now runs on one session. Check each moved skin once with the same profile as the
 previous build, in and out of combat (a target dummy is enough):
 
-- [ ] Attune: open the window, search, zoom and change chains; switch EllesmereUI's accent.
+- [x] Attune: open the window, search, zoom and change chains; switch EllesmereUI's accent.
   In combat, open the window and change a chain: it keeps painting.
-- [ ] Deadly Boss Mods: start test bars (`/dbm test`) in and out of combat; change the HUD
+- [x] Deadly Boss Mods: start test bars (`/dbm test`) in and out of combat; change the HUD
   border style while bars run.
-- [ ] Whisper Messenger: the chat button sits in the sidebar chain after login and after
+- [x] Whisper Messenger: the chat button sits in the sidebar chain after login and after
   `/reload`. Turn **Hide Original Button** on in combat: the original hides when combat ends.
-- [ ] BattlegroundEnemiesFixed: in a battleground, enemy frames, target and focus highlights and
+- [x] BattlegroundEnemiesFixed: in a battleground, enemy frames, target and focus highlights and
   new icons in combat; frames created in combat get their borders once combat ends.
-- [ ] GearQuest Forever: the window, a popup, the tracker (collapse and expand) and the arrow;
+- [x] GearQuest Forever: the window, a popup, the tracker (collapse and expand) and the arrow;
   switch EllesmereUI's accent with the window open.
-- [ ] Forever Dungeon Journal: open the journal in combat, then leave combat: it is styled once.
+- [x] Forever Dungeon Journal: open the journal in combat, then leave combat: it is styled once.
   Search boxes created in combat get styled afterwards. Check the run tracker.
-- [ ] OneForAll: open a section first in combat, then after it; switch EllesmereUI's accent.
+- [x] OneForAll: open a section first in combat, then after it; switch EllesmereUI's accent.
   The auction house tab still styles, also when its page opens in combat (styled after combat).
 - [ ] BugSack, What's Training? and Auctionator (soft borders): buttons and inputs look as before.
-- [ ] Naowh Forever: window backdrops, mirrors, cast bar hulls and nameplates look as before
+- [x] Naowh Forever: window backdrops, mirrors, cast bar hulls and nameplates look as before
   (its state moved to weak tables).
-- [ ] Debug Mode on, `/eas perf`: every skin reports pass timings; no Lua errors or taint in
+- [x] Debug Mode on, `/eas perf`: every skin reports pass timings; no Lua errors or taint in
   BugSack.
 
 ## Performance pass (in game)
@@ -247,11 +251,41 @@ previous build, in and out of combat (a target dummy is enough):
   label changes on hover (a highlight font): it still changes.
 - [ ] Disable and enable buttons (BugSack's Previous/Next at the ends of the list, Auctionator's
   Buy, a Forever Dungeon Journal action): labels switch between the enabled and disabled colours.
-- [ ] Open an Attune quest's details and rewards for an item not cached yet (first open after
+- [x] Open an Attune quest's details and rewards for an item not cached yet (first open after
   login): the rows that arrive later are styled too.
-- [ ] Open GearQuest Forever's window, switch slots and open a popup: no unstyled flash.
-- [ ] Debug Mode on, `/eas perf`: compare pass counts and times with the previous build while
+- [x] Open GearQuest Forever's window, switch slots and open a popup: no unstyled flash.
+- [x] Debug Mode on, `/eas perf`: compare pass counts and times with the previous build while
   clicking through Auctionator and BugSack.
+
+## Fixed values (in game)
+
+- [x] Text greys look as before: the Dungeon Journal (titles, captions, empty states, search
+  placeholder), OneForAll (disabled and enabled labels), menu arrows and Auctionator labels.
+- [x] OneForAll's Auction House navigation buttons follow the EllesmereUI panel colour; change it
+  and `/reload`.
+- [x] Whisper Messenger's unread badge and Attune's done badge: the number reads clearly on a light
+  and on a dark accent.
+- [x] At a UI scale that is not EllesmereUI's pixel-perfect one, thin lines are one sharp pixel:
+  Auctionator icon edges, OneForAll card edges and tab underline, the Dungeon Journal's tracker
+  separators, GearQuest's tracker divider and arrow pill, Attune's dividers and zoom bar, Ace
+  check boxes.
+- [ ] Hunter's and Angler's Field Guide: every action button keeps its 22px height and
+  shows four grey edges inside its own outline, with nothing overlapping its neighbours, also
+  after scrolling, resizing the window and changing the UI scale. (Lines on the button broke and the EllesmereUI edge overlapped,
+  2026-12-05; now lines on a host above the button.)
+
+## Cleanup audit (in game)
+
+- [ ] OneForAll in a dungeon with the run tracker's marks shown: their HUD border shows with them,
+  and goes away when the marks hide (leaving the dungeon, closing the tracker).
+- [x] Dropdown menus in What's Training?, BugSack and the Dungeon Journal look as before: accent
+  submenu arrows, plain check marks, white hover; closing and reusing a list restores it.
+- [x] Attune search: choose a result in another chain. The card pulses at once and the arrow
+  points at it a moment later. Click a result in the list: it opens before the list closes.
+- [x] OneForAll Armory: every gear slot keeps its rarity border on first open and after reopening,
+  before you click any slot.
+- [x] GearQuest Forever tracker: change EllesmereUI's quest tracker font or size. The rows are
+  laid out again once, with no overlap or cut-off text.
 
 ## Button and footer fixes
 
@@ -259,12 +293,12 @@ previous build, in and out of combat (a target dummy is enough):
   at the usual UI scale. Compare the Filter button in the main view.
 - [ ] Scroll a long BugSack error above Previous, Send, and Next. Check label contrast when each
   button is enabled and disabled.
-- [ ] Switch between OneForAll's Armory and Dungeons & Raids. Check that the selected underline shows
+- [x] Switch between OneForAll's Armory and Dungeons & Raids. Check that the selected underline shows
   on the borderless tabs. Check the Journal's settings gear and WoW logo for bare icons.
 
 ## Live color audit
 
-The source review used EllesmereUI 10.0.7 and Naowh Forever 1.7.1 on Forever.
+The source review used EllesmereUI 10.0.7 and Naowh Forever 1.8.0 on Forever.
 
 | Surface | Color owner and refresh path |
 | --- | --- |
@@ -276,15 +310,15 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.7.1 on Forever.
 | BattlegroundEnemiesFixed and DBM timers | Shared EllesmereUI border and divider renderer (**Default HUD Border** + per-skin HUD overrides). Existing custom edges replay when **EllesmereUI Windows** or HUD border settings change. |
 | Naowh windows, settings, Market and Professions | Host shell and control primitives plus live bindings for Naowh palette text and fills. The neutral image tint and black header/footer are intentional Naowh treatments. |
 
-- [ ] With all relevant windows open, change the EllesmereUI accent, then change Window Skin
+- [x] With all relevant windows open, change the EllesmereUI accent, then change Window Skin
   Background and Border Style. Check native windows, Naowh open windows, Auctionator, the
   Journal, OneForAll and popup menus. Change an item selection to confirm its state color survives.
-- [ ] Disable Naowh Forever in EllesmereUI's third-party skin list and reload. Open Naowh before
+- [x] Disable Naowh Forever in EllesmereUI's third-party skin list and reload. Open Naowh before
   and after enabling the skin again. Check its first-open windows and HUD, plus the independent bag
   overlay with Naowh disabled.
-- [ ] Change EllesmereUI's Window Skin Border Style or Color with **Default Window Border** and **Default HUD Border** set to
+- [x] Change EllesmereUI's Window Skin Border Style or Color with **Default Window Border** and **Default HUD Border** set to
   **EllesmereUI Windows**. Check Naowh item/HUD borders, a DBM timer, BGE, EllesmereUI Bags, and GearQuest.
-- [ ] Switch **Default Window Border**, **Default HUD Border**, or one skin's **Window Border** / **HUD Border** to **Manual** with a custom style.
+- [x] Switch **Default Window Border**, **Default HUD Border**, or one skin's **Window Border** / **HUD Border** to **Manual** with a custom style.
   Verify changing HUD borders never alters open windows and changing Window borders never alters open HUD elements.
 
 ## Other tests

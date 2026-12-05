@@ -31,7 +31,7 @@ on item buttons, HUD elements, trackers, PvP and raid aura icons, GCD icons, the
 on the Skins page. They work without Naowh Forever (ARCHITECTURE.md). Naowh's metal "Forever" look is left
 alone (a chat line says so). No border on on-screen alerts or the minimap layer readout.
 
-Reference sources checked on Forever with Naowh Forever 1.7.1 and EllesmereUI 10.0.7.
+Reference sources checked on Forever with Naowh Forever 1.8.0 and EllesmereUI 10.0.7.
 
 ## Frame map
 

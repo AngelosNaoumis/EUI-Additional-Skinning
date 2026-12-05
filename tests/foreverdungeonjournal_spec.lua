@@ -108,6 +108,10 @@ for _, callback in ipairs(T2.looks) do callback() end
 local content = ForeverDungeonJournal_NS.THEMES.current.content
 assert(content[1] == 0.12 and content[2] == 0.09 and content[3] == 0.07 and content[4] == 0.85,
     'Journal palette did not adopt the current EllesmereUI panel color')
+-- A selected row is the palette's "selected" shade of the accent.
+local selected, ar, ag, ab = ForeverDungeonJournal_NS.THEMES.current.rowSelected, T2.S.GetAccentColor()
+assert(math.abs(selected[1] - math.max(0.01, ar * 0.25)) < 1e-6 and math.abs(selected[2] - math.max(0.01, ag * 0.25)) < 1e-6
+    and selected[4] == 0.95, 'selected row is not the palette selected shade of the accent')
 -- Combat holds the journal's pass: a field added in combat is styled once combat ends.
 local late = T2.Frame('EditBox', journal.lootFilterWindow)
 T2.combat = true

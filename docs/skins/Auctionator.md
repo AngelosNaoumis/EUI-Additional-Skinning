@@ -59,7 +59,8 @@ public `S.SortHeaderBar` primitive.
   only that layer while an Auctionator panel is visible and restores its previous alpha on return.
 - Standard modern lists use `S.SortHeaderBar` when the scroll area follows the list's width and
   the header is deep enough for the native strip. The strip is reapplied when the layout changes
-  or a new column arrives. Resizing can switch between the native and fitted strips without
+  or a new column arrives. The fitted strip is the palette's `strip` shade of the panel at half
+  opacity. Resizing can switch between the native and fitted strips without
   showing both. Offset and short headers use a strip fitted to their own scroll area.
 - Rows use the pack's white hover (0.1) and selection (0.15) washes and are restyled per
   `ScrollBox:Update` (`H.Pooled`).

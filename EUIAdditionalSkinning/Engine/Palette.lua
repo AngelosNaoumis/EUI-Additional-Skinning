@@ -13,6 +13,41 @@ P.DEFAULT_ACCENT = {0.047, 0.824, 0.616} -- EllesmereUI's default accent
 -- The dark used for text on a light accent fill.
 P.DARK_TEXT = {0.05, 0.05, 0.06}
 
+-- Fixed greys for text and small art on EllesmereUI's dark panels, brightest first. EllesmereUI
+-- has no getter for muted text, so these stay fixed; read them with P.Grey.
+P.GREYS = {
+    -- Cool greys (a touch of blue), for text on EllesmereUI panels.
+    heading = {0.94, 0.94, 0.96},  -- section headings
+    title = {0.93, 0.93, 0.95},    -- window and page titles
+    body = {0.9, 0.9, 0.92},       -- labels and dropdown text
+    text = {0.86, 0.86, 0.89},     -- running text
+    label = {0.91, 0.91, 0.93},    -- control labels
+    soft = {0.85, 0.85, 0.88},     -- secondary labels
+    icon = {0.8, 0.8, 0.82},       -- carets, small glyphs and soft white text
+    arrow = {0.75, 0.75, 0.78},    -- menu arrows
+    dim = {0.72, 0.72, 0.75},      -- empty-state text
+    hint = {0.68, 0.68, 0.71},     -- hints under a value
+    muted = {0.65, 0.65, 0.68},    -- captions, placeholders, grips
+    inactive = {0.63, 0.63, 0.65}, -- labels of disabled controls
+    -- Neutral greys.
+    plain = {0.92, 0.92, 0.92},    -- tracker text
+    tooltip = {0.82, 0.82, 0.82},  -- tooltip detail lines
+    tooltipHint = {0.75, 0.75, 0.75}, -- tooltip usage hints
+    plainSoft = {0.72, 0.72, 0.72}, -- secondary tracker text
+    dimIcon = {0.7, 0.7, 0.7},     -- tint for a dimmed icon
+    disabledText = {0.63, 0.63, 0.63}, -- text of a disabled action
+    disabled = {0.5, 0.5, 0.5},    -- tint for a disabled check mark
+    faded = {0.45, 0.45, 0.45},    -- faded tracker text, disabled check marks
+    menuDisabled = {0.4, 0.4, 0.4}, -- a disabled menu entry's marker
+    menuUnchecked = {0.3, 0.3, 0.3}, -- an unchecked menu entry's marker
+}
+
+-- A fixed grey from P.GREYS: r, g, b. No table is created.
+function P.Grey(name)
+    local c = P.GREYS[name]
+    return c[1], c[2], c[3]
+end
+
 local function Plain(v)
     return type(v) == "number" and not (issecretvalue and issecretvalue(v))
 end
@@ -41,6 +76,8 @@ P.SHADES = {
     track = {lift = 0.15},    -- scroll and slider tracks, control edges, highlight lines
     inset = {scale = 0.5},    -- input fields, check boxes, sunken side panels
     canvas = {scale = 0.78},  -- large content canvases (graphs, trees)
+    strip = {scale = 0.4},    -- dark strips behind list column headers
+    selected = {scale = 0.25}, -- a selected row: a shade of the accent, not the panel
 }
 
 local function Brightness(r, g, b) return 0.299 * r + 0.587 * g + 0.114 * b end

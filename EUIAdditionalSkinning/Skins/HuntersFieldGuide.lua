@@ -10,7 +10,7 @@ local PlainNumber = ns.PlainNumber
 local function Layout(C)
     local H, journal = C.H, _G.FieldGuideFrame
     if not H.Allowed(journal) then return end
-    ns.CompactGuideButton(H, journal.filter, "HuntersFieldGuide")
+    ns.GuideActionButton(C, journal.filter, "HuntersFieldGuide")
     local welcome = journal.modeChoice
     if not H.Allowed(welcome) then return end
 
@@ -18,7 +18,7 @@ local function Layout(C)
     for _, key in ipairs(WELCOME_ACTIONS) do
         local action = welcome[key]
         if H.Allowed(action) then
-            ns.CompactGuideButton(H, action, "HuntersFieldGuide")
+            ns.GuideActionButton(C, action, "HuntersFieldGuide")
             local visible = action:IsVisible()
             if not (issecretvalue and issecretvalue(visible)) and visible then
                 local bottom = action:GetBottom()

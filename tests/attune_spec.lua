@@ -1,6 +1,18 @@
 -- Attune: flat window shell, header (Attunes/Results switch, options, close), status strip and survey menu, list rows and thin scrollbar, graph cards/connectors/OR pills/side boxes/chain header, detail panel, results table, Next window, live looks, combat deferral and off switch.
 local T = dofile('tests/support.lua')
 local ns = T.Load('Skins/Attune.lua')
+-- Before EllesmereUI's panel colour is read, Attune's panel tokens are the palette's default panel
+-- and its shades, not colours of its own.
+do
+    local tokens, Pal = ns.AttunePort.Theme.Get(), ns.Palette
+    local d = Pal.DEFAULT_PANEL
+    local cr, cg, cb = Pal.ShadeOf('control', d[1], d[2], d[3])
+    local ir = Pal.ShadeOf('inset', d[1], d[2], d[3])
+    assert(tokens.bg[1] == d[1] and tokens.bg[3] == d[3] and tokens.bg[4] == 0.97
+        and tokens.control[1] == cr and tokens.control[3] == cb and tokens.control[4] == 0.9
+        and tokens.inputBg[1] == ir and tokens.onAccent[3] == Pal.DARK_TEXT[3],
+        'Attune starts from its own panel colours instead of the palette default')
+end
 
 -- Minimal Attune environment matching Adapters/AttuneCompat.lua.
 UIParent = T.Frame('Frame', nil, 'UIParent')
@@ -118,8 +130,11 @@ node1:SetPoint('TOP', Attune_GraphRoot, 'TOP', 0, -20)
 _G.Attune_Icon_1 = T.Texture(node1, 'ARTWORK')
 _G.Attune_Title_1 = T.FontString(node1, 'Attunement to the Core')
 _G.Attune_Type_1 = T.FontString(node1, 'Quest')
-_G.Attune_Notif_1 = T.Frame('Button', node1); _G.Attune_Notif_1:Hide()
-_G.Attune_NotifText_1 = T.FontString(node1, '')
+-- Its completion badge: Attune's notif button with its count and completion art.
+_G.Attune_Notif_1 = T.Frame('Button', node1)
+local notifArt = T.Texture(_G.Attune_Notif_1); notifArt:SetTexture('Interface/Attune/Completion')
+_G.Attune_Notif_1.GetNormalTexture = function() return notifArt end
+_G.Attune_NotifText_1 = T.FontString(node1, '3')
 local or1 = T.Frame('Frame', Attune_GraphRoot, 'Attune_OrLabel_1')
 or1.ring = T.Texture(or1); or1.fill = T.Texture(or1); or1.label = T.FontString(or1, 'OR')
 local sideBox = T.Frame('Frame', Attune_GraphRoot, 'Attune_SideBox')
@@ -200,6 +215,12 @@ Attune_Select('10')
 assert(P.Attune.GraphHeight() ~= nil and P.Attune.FitGraphContent(), 'chain height not noted on selection')
 local gs = P.Skin.GraphState()
 assert(gs.decos[node1] and gs.decos[node1]:IsShown(), 'node decoration not shown')
+-- The done badge's text is readable on its fill (the palette's text-on-fill rule).
+local doneBadge = gs.decos[node1].badge
+local success = P.Theme.Get().success
+local br, bg, bb = T.ns.Palette.TextOn(success[1], success[2], success[3])
+assert(doneBadge.kind == 'done' and doneBadge:IsShown(), 'completion badge not shown')
+assert(doneBadge.text.textColor[1] == br and doneBadge.text.textColor[3] == bb, 'done badge text not readable on its fill')
 assert(gs.orDecos[or1] and gs.orDecos[or1]:IsShown(), 'OR pill not shown')
 assert(gs.side and gs.side:IsShown(), 'side box not styled')
 assert(gs.head and gs.head.clip:IsShown(), 'chain header not shown')

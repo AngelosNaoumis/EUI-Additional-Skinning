@@ -113,7 +113,7 @@ function S.EditBox(f, options) f.input = true; f.inputOptions = options end
 function S.Dropdown(f) f.dropdown = true end
 function S.FadeNineSlice() end
 SetPortraitTexture = function(t) t:SetTexture('player-face') end
-for _, file in ipairs({'FrameWalk', 'Art', 'Controls'}) do
+for _, file in ipairs({'Palette', 'FrameWalk', 'Art', 'Controls'}) do
     assert(loadfile('EUIAdditionalSkinning/Engine/' .. file .. '.lua'))('EUIAdditionalSkinning', ns)
 end
 local function flush()

@@ -1,7 +1,11 @@
 local ADDON, ns = ...
 ns.PanelSources = setmetatable({}, {__mode = "k"})
 
-local SHELLS = {window = {}, content = {noTopBar = true}, dialog = {bottomBar = 32}}
+-- A dialog shell's button row height, as on Blizzard's dialogs.
+local DIALOG_FOOTER = 32
+local SHELLS = {window = {}, content = {noTopBar = true}, dialog = {bottomBar = DIALOG_FOOTER}}
+-- An unnamed close button: a top-right button this near the corner and in this size range.
+local CLOSE_CORNER, CLOSE_MIN, CLOSE_MAX = 8, 18, 36
 local EVENTS = {"ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"}
 local CLOSE_KEYS = {"CloseButton", "closeButton"}
 local EMPTY = {}
@@ -98,10 +102,6 @@ function ns.StartSkinSession(id, S, module, define)
         H.Scan(root, C.refresh, visit, exclude)
     end
 
-    function C.WalkNow(root, visit, exclude)
-        if H.Allowed(root) then Run(H.Scan, root, C.refresh, visit, exclude) end
-    end
-
     pass = define(C)
     runInCombat = pass.runInCombat
     Listen(function(event, ...)
@@ -142,8 +142,8 @@ local function BuildWindowSkin(id, C, spec)
         end
     end
 
-    function C.MenuOwner(owner, options)
-        if ns.BindPopupOwner then ns.BindPopupOwner(S, C.module, owner, options) end
+    function C.MenuOwner(owner)
+        if ns.BindPopupOwner then ns.BindPopupOwner(S, C.module, owner) end
     end
 
     function C.Panel(f, why)
@@ -180,8 +180,8 @@ local function BuildWindowSkin(id, C, spec)
                 and not (f.GetFontString and f:GetFontString()) then
                 local point, _, _, x, y = f:GetPoint(1)
                 local w, h = f:GetWidth(), f:GetHeight()
-                if point == "TOPRIGHT" and x and y and math.abs(x) <= 8 and math.abs(y) <= 8
-                    and w >= 18 and w <= 36 and h >= 18 and h <= 36 then
+                if point == "TOPRIGHT" and x and y and math.abs(x) <= CLOSE_CORNER and math.abs(y) <= CLOSE_CORNER
+                    and w >= CLOSE_MIN and w <= CLOSE_MAX and h >= CLOSE_MIN and h <= CLOSE_MAX then
                     S.CloseButton(f)
                     return true
                 end

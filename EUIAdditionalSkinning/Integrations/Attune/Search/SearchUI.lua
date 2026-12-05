@@ -11,6 +11,10 @@ local ROOM, COLUMN_FALLBACK = 44, 265
 local ROW_H, GROUP_H, MORE_H, CHIP_H, PAD = 36, 24, 24, 22, 8
 local OVERLAY_MIN, OVERLAY_MAX = 380, 560
 local PULSE_SECONDS, NOTE_SECONDS = 3, 4
+-- Seconds until a chosen result's final reveal (pulse and arrow): Attune's graph has settled by then.
+local REVEAL_SETTLE_DELAY = 0.3
+-- Seconds the results list stays open after the search box loses focus, so a click on a result lands.
+local CLOSE_AFTER_BLUR_DELAY = 0.15
 
 local searchOn = false
 local W
@@ -185,7 +189,7 @@ local function Jump(entry)
         C_Timer.After(0, function()
             if S.reveal == entry then ns.Modules.Run("search", RevealEntry, entry, false) end
         end)
-        C_Timer.After(0.3, function()
+        C_Timer.After(REVEAL_SETTLE_DELAY, function()
             if S.reveal == entry then
                 ns.Modules.Run("search", RevealEntry, entry, true)
                 S.reveal = nil
@@ -746,7 +750,7 @@ local function Build(host)
     end)
     edit:HookScript("OnEditFocusLost", function()
         if C_Timer then
-            C_Timer.After(0.15, function()
+            C_Timer.After(CLOSE_AFTER_BLUR_DELAY, function()
                 if W and S.open and not edit:HasFocus()
                     and not (W.overlay.IsMouseOver and W.overlay:IsMouseOver()) then
                     CloseOverlay()
@@ -806,12 +810,6 @@ end
 Theme.OnChange(function()
     if W and searchOn and S.open then ns.Modules.Run("search", Render) end
 end)
-
-function Skin.SearchFilters()
-    local values, order = {}, { "all", "attune", "quest", "npc", "item", "zone" }
-    for _, key in ipairs(order) do values[key] = FilterLabel(key) end
-    return values, order
-end
 
 function Skin.SearchApplySettings()
     if not W or not searchOn then return end

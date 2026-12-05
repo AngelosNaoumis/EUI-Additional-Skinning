@@ -7,6 +7,7 @@ local Paint, Bind, Refresh = Theme.Paint, Theme.Bind, Theme.Refresh
 
 local G = A.GRAPH
 local OWN = {}
+local BADGE_TEXT = { 0, 0, 0, 1 } -- text on the done badge, set from its fill
 local decos = setmetatable({}, { __mode = "k" })
 local orDecos = setmetatable({}, { __mode = "k" })
 local crisp = setmetatable({}, { __mode = "k" })
@@ -95,12 +96,14 @@ local function PaintDeco(d, T)
     Paint(d.stripe, stripe)
     Paint(d.iconBack, { 0, 0, 0, 0.8 })
     d.icon:SetDesaturated(s.dim and true or false)
-    if s.dim then d.icon:SetVertexColor(0.7, 0.7, 0.7) else d.icon:SetVertexColor(1, 1, 1) end
+    if s.dim then d.icon:SetVertexColor(root.Palette.Grey("dimIcon")) else d.icon:SetVertexColor(1, 1, 1) end
     Paint(d.mark.fill, stripe)
     local badge = d.badge
     if badge.kind == "done" then
         Paint(badge.fill, T.success)
-        Paint(badge.text, { 0.03, 0.08, 0.05, 1 })
+        local s = T.success
+        BADGE_TEXT[1], BADGE_TEXT[2], BADGE_TEXT[3] = root.Palette.TextOn(s[1], s[2], s[3])
+        Paint(badge.text, BADGE_TEXT)
     else
         Paint(badge.fill, T.accent)
         Paint(badge.text, T.onAccent)

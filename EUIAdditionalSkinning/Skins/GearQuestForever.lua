@@ -317,7 +317,7 @@ local function Install(Ctx)
             deco.bg:SetPoint("TOPLEFT", frame, "TOPLEFT", -6, 4)
             deco.bg:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 4, -4)
             deco.divider = frame:CreateTexture(nil, "ARTWORK")
-            deco.divider:SetHeight(1)
+            deco.divider:SetHeight(ns.PixelLine(deco.divider))
             deco.border = CreateFrame("Frame", nil, frame)
             deco.border:SetAllPoints(deco.bg)
             deco.border:EnableMouse(false)
@@ -381,6 +381,7 @@ local function Install(Ctx)
             changed = StyleRow(row, font, titleSize, lineSize) or changed
         end
         -- GearQuest measured the rows with the old font: lay them out once more (our hook skips that pass).
+        -- Exception to post-hooks only: see docs/skins/GearQuestForever.md "Tracker relayout".
         if changed and not relayout then
             C_Timer.After(0, function()
                 relayout = true

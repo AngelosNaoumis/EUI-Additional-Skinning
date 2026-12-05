@@ -1,5 +1,7 @@
 local ADDON, ns = ...
 -- Notes: docs/skins/OneForAll.md.
+local Grey = ns.Palette.Grey
+local NAV_FILL_ALPHA = 0.7 -- the main navigation buttons' fill
 
 -- The "OFA" Auction House tab (UI/AHTab.lua): its tab and its page live inside AuctionHouseFrame,
 -- built at the first AUCTION_HOUSE_SHOW (the tab one frame later). Plain Blizzard templates, so
@@ -39,7 +41,8 @@ local function AuctionHouse(Ctx, A)
         end
         if kind == "Button" and frame.text and (frame.view ~= nil or frame.key ~= nil) and frame.sel then
             if frame.bg and H.Once(frame, "ofaNavBg") then
-                frame.bg:SetColorTexture(0.08, 0.08, 0.08, 0.7)
+                local r, g, b = ns.Palette.Shade(S, "raised")
+                frame.bg:SetColorTexture(r, g, b, NAV_FILL_ALPHA)
             end
             H.Font(frame.text)
             return true
@@ -218,15 +221,15 @@ local function Install(Ctx)
                 -- class and status colour escapes and semantic fields stay native.
                 if d.control and d.control.IsEnabled and not d.control:IsEnabled() then
                     if not d.disabled then d.enabledColour = {t:GetTextColor()}; d.disabled = true end
-                    t:SetTextColor(.63, .63, .65)
+                    t:SetTextColor(Grey("inactive"))
                 elseif d.disabled then
                     d.disabled = nil
                     local c = d.enabledColour
                     if c and Quality(c[1], c[2], c[3]) then t:SetTextColor(unpack(c))
-                    else t:SetTextColor(.91, .91, .93) end
+                    else t:SetTextColor(Grey("label")) end
                 elseif d.neutral and not Semantic(t) then
                     local r, g, b, a = t:GetTextColor()
-                    if r > .7 and g > .35 and b < g * .95 and not Quality(r, g, b) then t:SetTextColor(.91, .91, .93, a) end
+                    if r > .7 and g > .35 and b < g * .95 and not Quality(r, g, b) then local lr, lg, lb = Grey("label"); t:SetTextColor(lr, lg, lb, a) end
                 end
                 d.painting = nil
             end
@@ -279,7 +282,7 @@ local function Install(Ctx)
                     -- data, even when the in-log colour is itself gold.
                     if not StatusFill(cr, cg, cb) then cr, cg, cb = S.GetPanelColor() end
                 elseif d.role == "line" then cr, cg, cb = .22, .22, .24
-                elseif d.role == "white" then cr, cg, cb = .8, .8, .82
+                elseif d.role == "white" then cr, cg, cb = Grey("icon")
                 elseif d.role == "border" then
                     -- Normal card chrome is neutral; a native quality/class/
                     -- quest-state colour supplied later remains authoritative.
@@ -324,8 +327,8 @@ local function Install(Ctx)
                 if i <= 4 then
                     t:SetTexture("Interface\\Buttons\\WHITE8X8"); t:SetTexCoord(0, 1, 0, 1); t:ClearAllPoints()
                     local side = ({"TOP", "BOTTOM", "LEFT", "RIGHT"})[i]
-                    if i <= 2 then t:SetPoint(side.."LEFT", anchor, side.."LEFT"); t:SetPoint(side.."RIGHT", anchor, side.."RIGHT"); t:SetHeight(1)
-                    else t:SetPoint("TOP"..side, anchor, "TOP"..side); t:SetPoint("BOTTOM"..side, anchor, "BOTTOM"..side); t:SetWidth(1) end
+                    if i <= 2 then t:SetPoint(side.."LEFT", anchor, side.."LEFT"); t:SetPoint(side.."RIGHT", anchor, side.."RIGHT"); t:SetHeight(ns.PixelLine(t))
+                    else t:SetPoint("TOP"..side, anchor, "TOP"..side); t:SetPoint("BOTTOM"..side, anchor, "BOTTOM"..side); t:SetWidth(ns.PixelLine(t)) end
                     Colour(t, role, t:GetVertexColor())
                 else H.Fade(t) end
             end
@@ -444,7 +447,7 @@ local function Install(Ctx)
                     f.euiOfaSelection = t
                     t:SetColorTexture(1, 1, 1, 1); t:ClearAllPoints()
                     t:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 1, 0); t:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 0)
-                    t:SetHeight(1); t:SetDrawLayer("OVERLAY", 6); Colour(t, "accent")
+                    t:SetHeight(ns.PixelLine(t)); t:SetDrawLayer("OVERLAY", 6); Colour(t, "accent")
                 end
             end
             local keys = {"icon", "Icon", "glyph", "check", "del", "euiOfaSelection", "euiOfaChevron"}
@@ -838,6 +841,8 @@ local function Install(Ctx)
     end)
     Wrap(UI, "WindowFrame", function(_, deco) for _, t in ipairs(H.Regions(deco)) do if H.Texture(t) then H.Fade(t) end end end)
     Wrap(UI, "SmallCaps", function(v, owner, text, big) Caption(v[1], text, big); Queue(owner) end)
+    -- Exception to post-hooks only (ARCHITECTURE.md "OneForAll factories"): wraps paintSlots to
+    -- keep a quality OneForAll already gave for the same worn item.
     local function GearQuality(f)
         if not H.Allowed(f) or type(f.paintSlots) ~= "function" or State(f).gearQuality then return end
         local slots = {}
@@ -922,8 +927,15 @@ local function Install(Ctx)
                 host:SetFrameStrata(f:GetFrameStrata() or "DIALOG")
             end
             if sibling then
-                H.Script(f, "OnShow", function() if Ready() then host:Show() end end)
-                H.Script(f, "OnHide", function() host:Hide() end)
+                -- The marks are protected, and H.Script skips frames H.Allowed rejects, so the
+                -- host follows them through a plain post-hook. It only shows or hides our own
+                -- host, which is safe in combat too.
+                f:HookScript("OnShow", function()
+                    if ns.IsEnabled(module) and ns.HasConfiguredBorder and ns.HasConfiguredBorder("OneForAll", "hud") then
+                        host:Show()
+                    end
+                end)
+                f:HookScript("OnHide", function() host:Hide() end)
                 if f.IsShown and not f:IsShown() then host:Hide() end
             end
             ns.OwnFrames[host] = true

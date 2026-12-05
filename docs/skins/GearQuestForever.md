@@ -80,6 +80,13 @@ tracker and the arrow and queues the window pass. That pass runs on the next fra
 once (`Skin.done`), so a pass over an unchanged window only walks it. Fonts are compared by signature before writing. The tracker's
 two textures are created once.
 
+**Tracker relayout (an exception to post-hooks only):** the tracker rows are restyled in a post-hook
+on `Tracker:Refresh`, after GearQuest measured them with its own font. When a row's font or size
+actually changed, the skin calls `pcall(tracker.Refresh, tracker)` once on the next frame so
+GearQuest lays the rows out with the new font. The `relayout` flag skips our restyle on that pass,
+so it cannot loop. It runs on the first open and after an EllesmereUI font change, never on an
+unchanged tracker (`gearquestforever_hud_spec.lua` checks it runs once).
+
 ## The arrow
 
 GearQuest picks one of 32 cells of its arrow sheet every frame (`SetTexCoord`). A post-hook on that

@@ -107,6 +107,16 @@ assert(select(2, naowhButton.label:GetFont()) == 12,
     'Naowh native button typography was modified')
 original.ApplyThemeColors()
 assert(math.abs(original.THEME.accent.g - 0.8) < 1e-6, 'theme not repainted with the EUI accent')
+-- Without the facade's colours, Naowh gets the palette's defaults.
+local publicAccent, publicPanel = T.S.GetAccentColor, T.S.GetPanelColor
+T.S.GetAccentColor, T.S.GetPanelColor = nil, nil
+original.ApplyThemeColors()
+local defaultAccent = T.ns.Palette.DEFAULT_ACCENT
+assert(math.abs(original.THEME.accent.r - defaultAccent[1]) < 1e-6 and math.abs(original.THEME.accent.b - defaultAccent[3]) < 1e-6,
+    'theme accent did not fall back to the palette default')
+assert(math.abs(original.THEME.bg.b - T.ns.Palette.DEFAULT_PANEL[3]) < 1e-6, 'theme panel did not fall back to the palette default')
+T.S.GetAccentColor, T.S.GetPanelColor = publicAccent, publicPanel
+original.ApplyThemeColors()
 original.Border(T.Frame('Frame'), original.THEME.line)
 assert(original.calls.border == 1, 'wrapped Border did not call through')
 assert(T.ns.skinCatalogByID.NaowhForever.active(), 'integration not reported active')

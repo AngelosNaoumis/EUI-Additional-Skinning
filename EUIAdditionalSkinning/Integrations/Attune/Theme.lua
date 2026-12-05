@@ -31,14 +31,17 @@ local function DerivePanelColors(tokens, pr, pg, pb)
     tokens.popup[1], tokens.popup[2], tokens.popup[3] = tokens.bgAlt[1], tokens.bgAlt[2], tokens.bgAlt[3]
 end
 
+-- The panel tokens hold only their opacity here: their colour comes from DerivePanelColors,
+-- first from the palette's default panel, then from EllesmereUI's live one.
 local function EUITokens(label)
+    local dark = Palette.DARK_TEXT
     return {
         label = label, mode = "dark", live = true, inset = 1, pad = 8, borderSize = 1,
-        bg = { 0.06, 0.06, 0.07, 0.97 }, bgAlt = { 0.085, 0.085, 0.095, 1 }, border = { 1, 1, 1, 0.08 },
+        bg = { 0, 0, 0, 0.97 }, bgAlt = { 0, 0, 0, 1 }, border = { 1, 1, 1, 0.08 },
         text = { 1, 1, 1, 0.92 }, textDim = { 1, 1, 1, 0.53 }, header = { 1, 1, 1, 0.78 },
-        accent = { FALLBACK_ACCENT[1], FALLBACK_ACCENT[2], FALLBACK_ACCENT[3], 1 }, onAccent = { 0.05, 0.05, 0.06, 1 },
-        danger = Hex("e5484d"), control = { 0.095, 0.095, 0.105, 0.9 }, inputBg = { 0.027, 0.027, 0.032, 0.85 },
-        canvasBg = { 0.047, 0.047, 0.055, 1 },
+        accent = { FALLBACK_ACCENT[1], FALLBACK_ACCENT[2], FALLBACK_ACCENT[3], 1 }, onAccent = { dark[1], dark[2], dark[3], 1 },
+        danger = Hex("e5484d"), control = { 0, 0, 0, 0.9 }, inputBg = { 0, 0, 0, 0.85 },
+        canvasBg = { 0, 0, 0, 1 },
     }
 end
 
@@ -51,8 +54,7 @@ local T = EUITokens("EllesmereUI")
 T.success = Hex("30a46c")
 T.white = { 1, 1, 1, 1 }
 Opaque(T)
-T.baseAccent = { T.accent[1], T.accent[2], T.accent[3] }
-T.baseOnAccent = { T.onAccent[1], T.onAccent[2], T.onAccent[3], T.onAccent[4] or 1 }
+DerivePanelColors(T, Palette.DEFAULT_PANEL[1], Palette.DEFAULT_PANEL[2], Palette.DEFAULT_PANEL[3])
 
 
 local function AccentText(tokens)
@@ -233,7 +235,7 @@ end
 local function ReadEUI()
     local S = ns.S
     local er, eg, eb = Palette.Accent(S)
-    -- No fallback: without EllesmereUI's panel colour Attune keeps its own default shades.
+    -- No fallback: without EllesmereUI's panel colour Attune keeps the palette's default panel shades.
     local pr, pg, pb = root.PanelColor(S)
     return er, eg, eb, pr, pg, pb
 end
@@ -257,8 +259,6 @@ end
 ---------------------------------------------------------------------------
 -- Status palette
 ---------------------------------------------------------------------------
-
-local STATUS_ORDER = { "modern", "classic" }
 
 local STATUS = {
     modern = {
@@ -298,16 +298,6 @@ end
 function Theme.Status(state)
     local scheme = STATUS[Theme.StatusScheme()]
     return scheme[state] or scheme.unknown
-end
-
-function Theme.StatusSchemes()
-    local labels = { modern = L["Modern"], classic = L["Attune classic"] }
-    local values, order = {}, {}
-    for _, key in ipairs(STATUS_ORDER) do
-        values[key] = labels[key]
-        order[#order + 1] = key
-    end
-    return values, order
 end
 
 function Theme.SetStatusScheme(key)

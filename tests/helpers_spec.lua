@@ -9,9 +9,25 @@ local f = T.Frame()
 assert(H.Once(f, 'a') and not H.Once(f, 'a') and H.Once(f, 'b'), 'Once')
 
 -- Pixel follows the frame's scale; Shift keeps every anchor and offsets it.
-PixelUtil = {GetNearestPixelSize = function(size, scale) return size / scale end}
+PixelUtil = {GetPixelToUIUnitFactor = function() return 1 end}
 f.GetEffectiveScale = function() return 2 end
 assert(H.Pixel(f) == 0.5, 'Pixel')
+-- ns.OnePixel: one screen pixel in the region's units; a texture uses its parent's scale; 1
+-- when the pixel size or the scale is unknown, zero or secret.
+PixelUtil = {GetPixelToUIUnitFactor = function() return 0.5 end}
+local line = T.Texture(f)
+assert(ns.OnePixel(f) == 0.25 and ns.OnePixel(line) == 0.25, 'OnePixel not one screen pixel at the region scale')
+line.snap = true
+assert(ns.PixelLine(line) == 0.25 and line.snap == false and line.snapBias == 0,
+    'PixelLine left pixel-grid snapping on (a one-pixel line can vanish) or wrong width')
+f.GetEffectiveScale = function() return 0 end
+assert(ns.OnePixel(f) == 1, 'OnePixel with a zero scale')
+f.GetEffectiveScale = function() return 2 end
+PixelUtil = {GetPixelToUIUnitFactor = function() return 0 end}
+assert(ns.OnePixel(f) == 1, 'OnePixel with no screen size')
+PixelUtil = nil
+assert(ns.OnePixel(f) == 1, 'OnePixel without PixelUtil')
+PixelUtil = {GetPixelToUIUnitFactor = function() return 1 end}
 f:SetPoint('TOPLEFT', nil, 'TOPLEFT', 10, -5); f:SetPoint('BOTTOMRIGHT', nil, 'BOTTOMRIGHT', -3, 4)
 H.Shift(f, 2, 1)
 assert(f.points[1][4] == 12 and f.points[1][5] == -4 and f.points[2][4] == -1 and f.points[2][5] == 5, 'Shift')
@@ -90,4 +106,17 @@ H.Ace(boxFrame); assert(#boxFrame.regions == edges and edges == 7, 'checkbox edg
 checkWidget.disabled = true; H.Ace(boxFrame); assert(checkWidget.check.vertex[1] == 0.5, 'disabled check is grey')
 checkWidget:SetDisabled(true); assert(refreshed == 1, 'SetDisabled does not refresh')
 assert(not H.Ace(T.Frame()), 'plain frame claimed')
+-- LegacySlider: a horizontal thumb becomes 8 x 14 in the accent at 0.8.
+local slider = T.Frame('Slider', T.Frame())
+local thumb = T.Texture(slider)
+slider.GetThumbTexture = function() return thumb end
+slider.GetOrientation = function() return 'HORIZONTAL' end
+H.LegacySlider(slider)
+assert(thumb.width == 8 and thumb.height == 14 and thumb.color and thumb.color[4] == 0.8, 'legacy slider thumb size or opacity')
+-- Portrait: a 28px icon 8px from the left and 6px down by default.
+local pframe = T.Frame()
+pframe.portrait = T.Texture(pframe)
+H.Portrait(pframe)
+local icon = pframe.regions[#pframe.regions]
+assert(icon.width == 28 and icon.points[1][4] == 8 and icon.points[1][5] == -6, 'portrait size or place')
 print('PASS: Once, Pixel, Shift, Readable secret safety, Strip, ScrollBar, Glyph and its fallback, Squared refills, Pooled rows, Font skip, Ace dropdown/checkbox')

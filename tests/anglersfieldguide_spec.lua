@@ -1,15 +1,25 @@
--- Angler's Field Guide: text actions with 1px black edge lines (none with the Game Menu style); journal/export shells; dark singleton toast, native panel border and native
+-- Angler's Field Guide: text actions kept at 22px with 1px grey lines (the palette's control-edge shade) inside their edges on a host above the button's children (none with the Game Menu style); journal/export shells; dark singleton toast, native panel border and native
 -- suppression; preserved entries, tabs, map/page controls, movement, notification lifecycle and gates.
 local T = dofile('tests/support.lua')
-local function BlackLines(button)
-    local count, shown = 0, 0
-    for _, region in ipairs(button.regions) do
-        if region.layer == 'BORDER' and region.color and region.color[1] == 0 and region.color[4] == 1 then
-            count = count + 1
-            if region:IsShown() then shown = shown + 1 end
+-- The edge lines: on our own host frame (ns.OwnFrames) over the button, in the palette's
+-- control-edge grey (Palette.Shade "track"). Returns the line count, how many show (the host
+-- shown), and the host.
+local function EdgeLines(button)
+    local count, shown, host = 0, 0, nil
+    local r, g, b = T.ns.Palette.Shade(T.S, 'track')
+    for _, child in ipairs(button.children) do
+        if T.ns.OwnFrames[child] then
+            host = child
+            for _, region in ipairs(child.regions) do
+                local c = region.color
+                if c and c[1] == r and c[2] == g and c[3] == b and c[4] == 1 then
+                    count = count + 1
+                    if child:IsShown() and region:IsShown() then shown = shown + 1 end
+                end
+            end
         end
     end
-    return count, shown
+    return count, shown, host
 end
 local BasePanel = T.S.Panel
 local panelCalls = setmetatable({}, {__mode = 'k'})
@@ -111,6 +121,8 @@ local gear = T.Frame('Button', window); gear.normal = T.Texture(gear, 'ARTWORK')
 local page = T.Frame('Button', window); page.normal = T.Texture(page, 'ARTWORK'); page.normal.path = 'Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up'
 local back = T.Frame('Button', window); back.label = T.FontString(back, 'Back')
 local filterButton = T.Frame('Button', window); filterButton:SetSize(60, 22)
+-- EllesmereUI's button background frame sits above the button (frame stack: button 2, background 4).
+local filterButtonBackground = T.Frame('Frame', filterButton); filterButtonBackground:SetFrameLevel(filterButton:GetFrameLevel() + 2)
 filterButton.label = T.FontString(filterButton, 'Filter')
 local search = T.Frame('EditBox', window, 'AnglerGuideSearch')
 local slot = T.Frame('Frame', window); slot.backdrop = {bgFile = 'Interface\\Buttons\\WHITE8x8', edgeFile = 'Interface\\Buttons\\WHITE8x8', edgeSize = 2}
@@ -143,19 +155,37 @@ assert(not entry.skin.Button and not (entry.icon.skin and entry.icon.skin.Square
 assert(not tab.skin.Button and not classicTab.skin.Checkbox and not window.home.skin.Button,
     'journal tab or portrait home target was restyled')
 assert(not gear.skin.Button and not page.skin.Button, 'gear or page-arrow art was restyled')
-assert(filterButton.skin.Button and filterButton:GetHeight() == 18 and filterButton:GetWidth() == 60
-    and back:GetHeight() == 24, 'a 22px text action not compacted, or another button resized')
-assert(edgeAlpha[filterButton] == 0 and edgeAlpha[back] == nil, 'text action kept the wide window-button edge')
--- In place of EUI's edge: four 1px black lines on the button's own edges (as on GearQuest's
--- buttons), hidden with the Game Menu style and back with the window style, without a reload.
-assert(select(1, BlackLines(filterButton)) == 4 and select(2, BlackLines(filterButton)) == 4, 'no 1px black lines on a text action')
+assert(filterButton.skin.Button and filterButton:GetHeight() == 22 and filterButton:GetWidth() == 60
+    and back:GetHeight() == 24, 'a text action or another button resized')
+assert(edgeAlpha[filterButton] == 0 and edgeAlpha[back] == nil, 'text action kept the EllesmereUI edge that overlaps neighbours')
+-- EllesmereUI's edge (it sits outside the button and overlapped its neighbours) gives way to four
+-- 1px grey lines inside the button's edges, on a host frame above every child of the button, so
+-- EllesmereUI's button background cannot cover them. The Game Menu style hides them; both apply
+-- without a reload. The buttons keep their own 22px height (there is no compact option).
+local lineCount, lineShown, edgeHost = EdgeLines(filterButton)
+assert(lineCount == 4 and lineShown == 4 and edgeAlpha[filterButton] == 0, 'no 1px grey lines in place of the EllesmereUI edge')
+assert(edgeHost:GetFrameLevel() > filterButtonBackground:GetFrameLevel(), 'edge lines sit below the button background and can be covered')
+for _, region in ipairs(edgeHost.regions) do
+    assert(region.snap == false and region.snapBias == 0, 'edge line snapped to the pixel grid; it can vanish')
+end
 EUIAdditionalSkinningDB = EUIAdditionalSkinningDB or {}
 EUIAdditionalSkinningDB.buttonStyles = {AnglersFieldGuide = 'gamemenu'}
 ns.RefreshButtonStyle('AnglersFieldGuide')
-assert(select(2, BlackLines(filterButton)) == 0, 'black lines kept with the Game Menu style')
+assert(select(2, EdgeLines(filterButton)) == 0, 'edge lines kept with the Game Menu style')
 EUIAdditionalSkinningDB.buttonStyles = nil
 ns.RefreshButtonStyle()
-assert(select(1, BlackLines(filterButton)) == 4 and select(2, BlackLines(filterButton)) == 4, 'lines not back, or created again')
+lineCount, lineShown = EdgeLines(filterButton)
+assert(lineCount == 4 and lineShown == 4, 'lines not back, or created again')
+assert(not ns.skinSettings['AnglersFieldGuide'] and filterButton:GetHeight() == 22,
+    'Compact Action Buttons option still registered, or a guide button resized')
+-- A new EllesmereUI panel colour recolours the lines (its shade, not a fixed grey).
+local panelColor = T.S.GetPanelColor
+T.S.GetPanelColor = function() return 0.2, 0.1, 0.1, 1 end
+for _, fn in ipairs(T.looks) do fn() end
+lineCount, lineShown = EdgeLines(filterButton)
+assert(lineCount == 4 and lineShown == 4, 'edge lines did not follow a new panel colour')
+T.S.GetPanelColor = panelColor
+for _, fn in ipairs(T.looks) do fn() end
 assert(back.skin.Button and search.skin.EditBox, 'button or search box not styled')
 assert(slot.backdrop.edgeSize == 1 and filter.backdrop.edgeSize == 1,
     'icon slot or filter menu did not receive a flat edge')
