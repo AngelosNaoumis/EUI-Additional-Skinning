@@ -63,7 +63,7 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | No secret-value comparisons or arithmetic (12.x combat data). | Judgment |
 | Auctionator's repository asks AI tools not to use it as a reference: work from its frames. | Judgment |
 | BattlegroundEnemiesFixed: use the GitHub version (github.com/rbgdevx/battleground-enemies-fixed, GPL-2.0, no AI restriction) as the reference. Its code may be used (this addon is GPL-2.0 too): keep its copyright notice with any copied code and name it in README's credits. | Judgment |
-| This addon is GPL-2.0. Code or art taken from elsewhere needs a GPL-2.0-compatible licence (MIT, BSD, GPL-2.0); keep its notice in the file. One exception: the Gilroy fonts (`Media/Fonts/Gilroy-*.ttf`) are bundled under the author's own commercial licence, noted in `LICENSE` and README's credits; and the Font Awesome Free icons (`Media/Zygor/fontawesome-*.tga`) are CC BY 4.0, noted the same way. Don't add other non-free files. | Judgment |
+| This addon is GPL-2.0. Code or art taken from elsewhere needs a GPL-2.0-compatible licence (MIT, BSD, GPL-2.0); keep its notice in the file. One exception: the Gilroy fonts (`Media/Fonts/Gilroy-*.ttf`) are bundled under the author's own commercial licence, noted in `LICENSE`; and the Font Awesome Free icons (`Media/Zygor/fontawesome-*.tga`) are CC BY 4.0, noted in `LICENSE` and README's credits. Don't add other non-free files. | Judgment |
 
 Exceptions: a tag on the line or the line above, naming who and why; an optional date expires it.
 Keys: `format`, `forever-global`, `polling`, `combat`, `setscript`, `docs`, `eui`, `state`, `grey`.
