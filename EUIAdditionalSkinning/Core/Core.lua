@@ -327,7 +327,7 @@ end
 
 local function ShowStatus()
     ns.Print("v" .. ns.VERSION .. " | /eas options, on, off, refresh, euibags; /easnf for Naowh Forever")
-    if ns.DebugMode() then ns.Print("Debug Mode: /eas dump <frame|mouse|clear>, probe <frame|mouse>, perf [off|reset]") end
+    if ns.DebugMode() then ns.Print("Debug Mode: /eas dump <frame|mouse|clear>, probe <frame|mouse>, perf [off|reset], attached") end
     if not ns.IsEnabled() then ns.Print("Skinning disabled. Enable it and run /reload.") end
     local missing = ns.EUI.MissingInternals()
     if not ns.EUI.IsSupportedVersion() then

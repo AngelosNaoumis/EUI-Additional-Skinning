@@ -12,6 +12,7 @@ local T = {}
 ns.Meter.Threat = T
 
 T.PAD = 8
+T.NAME = "EUIAdditionalSkinningThreat" -- its global name
 T.HEAD_H = 16      -- the heading: THREAT and the mob's name
 T.ROW_H = 16
 T.ROW_GAP = 2
@@ -102,7 +103,7 @@ local function Row(i)
 end
 
 local function Build()
-    frame = CreateFrame("Frame", nil, UIParent)
+    frame = CreateFrame("Frame", T.NAME, UIParent) -- named for /eas dump and probe
     frame:SetClampedToScreen(true)
     frame.head = K.Text(frame, "tiny", "LEFT", "label")
     frame.head:SetPoint("TOPLEFT", T.PAD, -T.PAD)
@@ -126,8 +127,7 @@ local function UnitColor(u)
     return K.Tone("value")
 end
 
-local function Draw()
-    if not (frame and frame:IsShown()) then return end
+local function DrawRows()
     local got, hidden = Collect()
     if UnitExists("target") then frame.mob:SetText((UnitName("target"))) else frame.mob:SetText("") end
     local n = got and #got or 0
@@ -152,6 +152,14 @@ local function Draw()
         frame.h = h
         frame:SetHeight(h)
     end
+end
+-- /eas perf (Debug Mode) times each draw; off, it costs one check.
+T.PERF = "Threat meter: draw"
+local function Draw()
+    if not (frame and frame:IsShown()) then return end
+    local started = ns.profiling and debugprofilestop()
+    DrawRows()
+    if started then ns.RecordPass(T.PERF, debugprofilestop() - started) end
 end
 T.Draw = Draw
 
@@ -233,12 +241,25 @@ local function Listen(out)
     end
 end
 
+-- Seen in game: after the meter has been hidden once, its panel fill could lose its anchors and its
+-- border could go (cause not found), leaving rows with no background. Each time the meter comes
+-- out, the fill is anchored again and the border drawn again.
+local function Restore()
+    frame.fill:ClearAllPoints()
+    frame.fill:SetAllPoints()
+    local style = ns.GetConfiguredBorderStyle and ns.GetConfiguredBorderStyle("hud", "hud")
+    if style and ns.DrawConfiguredBorder then ns.DrawConfiguredBorder(frame, style) end
+end
+
 function Sync()
     local out = Wanted()
     if out and not frame then Build() end
     if frame then
         if out and card then Anchor() end
-        if frame:IsShown() ~= (out and true or false) then frame:SetShown(out) end
+        if frame:IsShown() ~= (out and true or false) then
+            frame:SetShown(out)
+            if out then Restore() end
+        end
     end
     Listen(out)
     Draw()

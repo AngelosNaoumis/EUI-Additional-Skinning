@@ -13,6 +13,10 @@ K.DEFAULTS = {
     hideEUI = true,      -- hide EllesmereUI's damage meters where the card shows
     session = "current", -- "current" or "overall"
     width = 260,
+    matchEUI = false,    -- the card's width follows EllesmereUI's damage meter window 1
+    anchor = "placed",   -- Anchor Point: "placed" (Unlock Mode's point) or the corner that stays put (Runtime.lua R.CORNERS)
+    attachedEUI = false, -- frames anchored to EllesmereUI's meter windows hide with them (Attached.lua)
+    attachedCard = false, -- frames anchored to the card hide with it
     show = "always",     -- "always" or "auto" (in a fight and a few seconds after)
     hideAfter = 5,
     threat = true,       -- Show Threat Meter
@@ -68,7 +72,13 @@ function K.Reset()
     ns.DB().meter = next(keep) and keep or nil
 end
 
+-- With Match EllesmereUI Meter Width, window 1's width (at least K.MIN_W, the card's own layout
+-- needs it); else the Width setting.
 function K.Width()
+    if K.Get("matchEUI") then
+        local width = ns.EUI.DamageMeterWidth()
+        if width then return math.max(K.MIN_W, math.floor(width + 0.5)) end
+    end
     return math.max(K.MIN_W, math.min(K.MAX_W, tonumber(K.Get("width")) or K.DEFAULTS.width))
 end
 

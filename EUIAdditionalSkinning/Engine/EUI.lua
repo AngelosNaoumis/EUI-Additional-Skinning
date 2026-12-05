@@ -268,6 +268,64 @@ function EUI.DamageMeterSettings()
     if ok and type(settings) == "table" then return settings end
 end
 
+-- EllesmereUI's damage meter window i (its frame, EllesmereUIDMFrame<i>), or nil.
+EUI.DAMAGE_METER_WINDOWS = 10 -- the most windows looked for
+function EUI.DamageMeterWindow(i)
+    local window = _G["EllesmereUIDMFrame" .. i]
+    if type(window) == "table" and type(window.GetObjectType) == "function" then return window end
+end
+
+-- The width of EllesmereUI's damage meter window 1: its frame's (kept while hidden, live while it
+-- is resized), else its saved setting; nil without the meters.
+function EUI.DamageMeterWidth()
+    local window = EUI.DamageMeterWindow(1)
+    local ok, width = false, nil
+    if window then ok, width = pcall(window.GetWidth, window) end
+    if ok and type(width) == "number" and ns.IsPlain(width) and width > 0 then return width end
+    local settings = EUI.DamageMeterSettings()
+    local windows = settings and settings.windows
+    local first = type(windows) == "table" and windows[1]
+    width = type(first) == "table" and first.width
+    if type(width) == "number" and ns.IsPlain(width) and width > 0 then return width end
+end
+
+-- Unlock Mode's Anchor To keeps no real anchor: it saves the link (EllesmereUIDB.unlockAnchors[key]
+-- = {target = key}) and places the element against UIParent. The frames of the elements linked that
+-- way to the element whose frame is `frame`, and to those in turn; empty without that data. Also
+-- returns the element keys found for `frame` itself and the linked keys (for /eas attached).
+local function UnlockFrame(key, element)
+    local get = type(element) == "table" and element.getFrame
+    if type(get) ~= "function" then return nil end
+    local ok, frame = pcall(get, key)
+    if ok and type(frame) == "table" then return frame end
+end
+
+function EUI.UnlockAnchoredFrames(frame)
+    local found, own, linked = {}, {}, {}
+    local host = EUI.Host()
+    local elements = host and host._unlockRegisteredElements
+    local db = _G.EllesmereUIDB
+    local anchors = type(db) == "table" and db.unlockAnchors
+    if type(elements) ~= "table" or type(anchors) ~= "table" then return found, own, linked end
+    local keys = {}
+    for key, element in pairs(elements) do
+        if UnlockFrame(key, element) == frame then keys[key] = true; own[#own + 1] = tostring(key) end
+    end
+    local grew = next(keys) ~= nil
+    while grew do
+        grew = false
+        for key, info in pairs(anchors) do
+            if not keys[key] and type(info) == "table" and info.target ~= nil and keys[info.target] then
+                keys[key], grew = true, true
+                local child = UnlockFrame(key, elements[key])
+                linked[#linked + 1] = tostring(key) .. (child and "" or " (no frame)")
+                if child and child ~= frame then found[#found + 1] = child end
+            end
+        end
+    end
+    return found, own, linked
+end
+
 -- The damage meters' bar texture path, or nil.
 function EUI.DamageMeterBarTexture()
     local meters = DamageMeters()
@@ -280,6 +338,16 @@ end
 
 -- Register a frame of ours in EllesmereUI's Unlock Mode (public API). opts are
 -- EllesmereUI.MakeUnlockElement's. Returns true when registered.
+-- Runs fn after each RegisterUnlockElements call (a post-hook). EllesmereUI's modules register their
+-- Unlock Mode elements once their frames exist: the damage meter windows, made one per frame after
+-- login, register when the last one is made. True when hooked.
+function EUI.AfterUnlockRegistered(fn)
+    local host = EUI.Host()
+    if not (host and type(host.RegisterUnlockElements) == "function") then return false end
+    hooksecurefunc(host, "RegisterUnlockElements", fn)
+    return true
+end
+
 function EUI.RegisterUnlockElement(opts)
     local host = EUI.Host()
     if not (host and type(host.MakeUnlockElement) == "function" and type(host.RegisterUnlockElements) == "function") then
@@ -307,6 +375,7 @@ EUI.INTERNALS = {
         local h = EUI.Host()
         return h ~= nil and type(h.BorderPxSliderCfg) == "function" and type(h.BorderOffsetRowCfgs) == "function"
     end, "EllesmereUIOptions"},
+    {"_unlockRegisteredElements", function() local h = EUI.Host(); return h and type(h._unlockRegisteredElements) == "table" end},
     {"DamageMeters ToggleDMWindows, _toggleHidden", EUI.HasDamageMeterToggle, "EllesmereUIDamageMeters"},
     {"DamageMeters EDM.DB", function() return EUI.DamageMeterSettings() ~= nil end, "EllesmereUIDamageMeters"},
     {"DamageMeters _dmInternals.GetBarTexturePath", function() return EUI.DamageMeterBarTexture() ~= nil end,

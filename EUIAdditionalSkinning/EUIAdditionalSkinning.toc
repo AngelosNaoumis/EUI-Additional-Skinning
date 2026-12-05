@@ -69,5 +69,6 @@ Integrations\DamageMeter\Kit.lua
 Integrations\DamageMeter\Data.lua
 Integrations\DamageMeter\Card.lua
 Integrations\DamageMeter\Threat.lua
+Integrations\DamageMeter\Attached.lua
 Integrations\DamageMeter\Runtime.lua
 Integrations\DamageMeter\Options.lua

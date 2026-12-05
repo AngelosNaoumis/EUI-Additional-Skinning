@@ -118,7 +118,7 @@ local function Spells(getSource, where, kind)
 end
 
 -- Reads the fight to show (record: the fight that just ended, totals only).
-function D.Read(record)
+local function Read(record)
     data.live, data.ok, data.hasDps, data.hasTaken = false, false, false, false
     data.me, data.pet, data.total, data.dps, data.taken, data.petName = 0, 0, 0, nil, nil, nil
     for i = #data.spells, 1, -1 do data.spells[i] = nil end
@@ -160,6 +160,15 @@ function D.Read(record)
     end
     Spells(getSource, where, DT.DamageDone)
     return data
+end
+
+-- /eas perf (Debug Mode) times each read of the game's damage meter; off, it costs one check.
+D.PERF_READ, D.PERF_RECORD = "Damage Meter Card: game data read", "Damage Meter Card: best DPS read"
+function D.Read(record)
+    local started = ns.profiling and debugprofilestop()
+    local result = Read(record)
+    if started then ns.RecordPass(record and D.PERF_RECORD or D.PERF_READ, debugprofilestop() - started) end
+    return result
 end
 
 -- The fight's length in seconds, or nil.

@@ -12,6 +12,8 @@ local SESSIONS = {current = "This Fight", overall = "Overall"}
 local POSITIONS = {bottom = "Bottom", top = "Top", leftTop = "Left Top", rightTop = "Right Top",
     leftBottom = "Left Bottom", rightBottom = "Right Bottom"}
 local COLORS = {class = "Class", accent = "Accent", custom = "Custom"}
+local CORNERS = {placed = "As Placed", topLeft = "Top Left", topRight = "Top Right",
+    bottomLeft = "Bottom Left", bottomRight = "Bottom Right"}
 
 local function Refresh()
     if ns.RefreshOptions then ns.RefreshOptions() end
@@ -89,7 +91,12 @@ function O.Sections()
             {min = 0, max = 60, step = 1, hidden = function() return K.Get("show") ~= "auto" end}),
         Row("dropdown", "Damage Session", "The current fight, or all fights the game's damage meter keeps.", "session",
             {values = SESSIONS, order = {"current", "overall"}}),
-        Row("slider", "Width", "The card's width.", "width", {min = K.MIN_W, max = K.MAX_W, step = 2}),
+        Row("toggle", "Match EllesmereUI Meter Width", "The card takes the width of EllesmereUI's first damage meter window.",
+            "matchEUI", {refresh = true}),
+        Row("slider", "Width", "The card's width.", "width",
+            {min = K.MIN_W, max = K.MAX_W, step = 2, hidden = function() return K.Get("matchEUI") end}),
+        Row("dropdown", "Anchor Point", "The corner that stays put: the card grows away from it. As Placed: where Unlock Mode pins it.",
+            "anchor", {values = CORNERS, order = R.CORNER_ORDER}),
         Row("slider", "Skills Shown", "How many of your skills the card lists after a fight.", "skills",
             {min = 0, max = 12, step = 1}),
         Row("toggle", "You Against Your Target", "In a fight: your health and your target's, side by side.", "duel"),
@@ -129,6 +136,12 @@ function O.Sections()
         -- Threat shows only with EllesmereUI's damage meters hidden.
         {title = "THREAT METER CARD", rows = threat, hidden = function() return not K.Get("hideEUI") end},
         {title = "LOOK", rows = look},
+        {title = "ATTACHED ELEMENTS", rows = {
+            Row("toggle", "Hide With EllesmereUI's Meter", "Other addons' frames attached to EllesmereUI's damage meter windows hide when those windows hide.",
+                "attachedEUI"),
+            Row("toggle", "Hide With the Card", "Other addons' frames attached to this card hide when the card hides.",
+                "attachedCard"),
+        }},
         {title = "RESET", stackLast = true, rows = {
             {type = "button", label = "Reset Best DPS", action = R.ResetRecord},
             {type = "button", label = "Reset to Defaults", action = function()

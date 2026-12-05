@@ -31,7 +31,9 @@ A skin's code runs only when its addon is enabled and loaded; otherwise it costs
 A card with your own side of the fight in the look of EllesmereUI's damage meters: your DPS, your
 pet's share, your skills, you against your target, the fight picker and a DPS gauge with your best
 fight. **Show Solo** or **Show Everywhere**; it can hide EllesmereUI's damage meters where it shows
-and show a threat meter under, over or beside itself. Move it in EllesmereUI's Unlock Mode. Off by default. Details:
+and show a threat meter under, over or beside itself. It can match the width of EllesmereUI's
+damage meter, and other addons' frames attached to either meter can hide with it. Move it in
+EllesmereUI's Unlock Mode. Off by default. Details:
 [docs/DamageMeter.md](docs/DamageMeter.md).
 
 ## Requirements
@@ -61,7 +63,7 @@ A matching EllesmereUI profile: import it from
 Open **EllesmereUI > Additional Skinning** (`/eas options`):
 
 - **Global settings:** Master skinning toggle, **Enable Debug Mode**, **Default Window Border** & **Default HUD Border** (cog to pick **EllesmereUI Windows**, customize **Manual** borders, or turn **Off**), **Default button style** (**Game Menu**, the default, or **EllesmereUI windows**), and **Border EllesmereUI bags**.
-- **Damage meter:** **Damage Meter Card** (its settings under the three dots: Show Solo or Show Everywhere, when it shows, session, width, skills, duel, gauge, Show Threat Meter and its Position, and the row look) and **Hide EllesmereUI Damage Meters** beside it (locked while the card is off). Changes apply at once.
+- **Damage meter:** **Damage Meter Card** (its settings under the three dots: Show Solo or Show Everywhere, when it shows, session, width, skills, duel, gauge, Show Threat Meter and its Position, the row look, Anchor Point, Match EllesmereUI Meter Width and the two Attached Elements switches) and **Hide EllesmereUI Damage Meters** beside it (locked while the card is off). Changes apply at once.
 - **Per-skin settings:** Each addon has an enable toggle (also synced with **Blizzard Skins+ > Window Skins > Third-Party Addons**) and a three-dot cog popup with only its applicable options (**Button Style**: Default, except OneForAll and Naowh Forever, which start on EllesmereUI windows; **Window Border**, **HUD Border**, **COMPONENTS**, skin-specific sections, and **Reset to Defaults**). Preferences remain editable even when the target addon is disabled.
 - **Naowh Forever:** Appearance (font, colours, window shells, item plates, divider/button-border strength), **Window Border** / **HUD Border**, **SKINNED COMPONENTS**, **PET EXPERIENCE BAR**, and **Reset to Defaults** all live in its three-dot popup.
 - **Bundled SharedMedia fonts:** Registers **EAS Gilroy Medium**, **EAS Gilroy SemiBold**, **EAS Quicksand SemiBold**, **EAS Adobe Blank 2** (draws no visible text, to hide a text element), and **SEUI Outfit Semibold** in `LibSharedMedia-3.0` (`SEUI Outfit Semibold` is skipped automatically if `SharedMedia_SyntaxErrorUI` is loaded).
@@ -76,7 +78,7 @@ Open **EllesmereUI > Additional Skinning** (`/eas options`):
 | `/eas refresh` | Re-apply active skins |
 | `/eas euibags` | Toggle the EllesmereUI Bags outer border |
 | `/easnf <cmd>` | Naowh Forever: `font`, `colors`, `shell`, `slots`, `edge [window\|hud] default\|windows\|off\|<0-4>`, `border <0-100>`, `button <0-100>`, `reset`, `debug [all]` |
-| `/eas dump <frame\|mouse\|clear>`, `/eas probe <frame\|mouse>`, `/eas perf [off\|reset]` | Debug Mode diagnostics (off by default) |
+| `/eas dump <frame\|mouse\|clear>`, `/eas probe <frame\|mouse>`, `/eas perf [off\|reset]`, `/eas attached` | Debug Mode diagnostics (off by default) |
 
 ## Compatibility
 

@@ -96,7 +96,7 @@ assert(ns.DebugMode() == false, 'Debug Mode on by default')
 T.chat = {}; SlashCmdList.EUIADDITIONALSKINNING('')
 assert(said('/easnf') and not said('dump') and not said('probe') and not said('perf'), 'dev commands in help with Debug Mode off')
 EUIAdditionalSkinningDB.debug = true
-T.chat = {}; SlashCmdList.EUIADDITIONALSKINNING(''); assert(said('probe') and said('dump') and said('perf'), 'Debug Mode help')
+T.chat = {}; SlashCmdList.EUIADDITIONALSKINNING(''); assert(said('probe') and said('dump') and said('perf') and said('attached'), 'Debug Mode help')
 EUIAdditionalSkinningDB.debug = nil
 T.chat = {}; SlashCmdList.EUIADDITIONALSKINNING('off')
 assert(EUIAdditionalSkinningDB.disabled and not ns.IsEnabled() and said('Disabled'), 'off')

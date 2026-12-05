@@ -1,7 +1,7 @@
 -- Damage meter card (Integrations/DamageMeter): off costs nothing; Show Solo / Show Everywhere;
 -- Hide EllesmereUI Damage Meters through their own toggle; drawing after and in a fight (secret
 -- numbers); coalesced redraws; In a Fight with its fade; the record; threat and its tab; the
--- look; Unlock Mode; settings and their options.
+-- look; Unlock Mode; settings and their options; Match EllesmereUI Meter Width; Hide Attached Elements.
 local T = dofile('tests/support.lua')
 
 -- The game -------------------------------------------------------------------------------------
@@ -198,6 +198,7 @@ assert(D.Read().fight.sessionID == 5, 'picked fight not read')
 pet = true; T.combat = true; T.Fire('PLAYER_REGEN_DISABLED'); T.Flush()
 local threat = ns.Meter.Threat
 assert(threat.Shown() and threat.frame.points[1][2] == card, 'threat not out under the card')
+assert(_G.EUIAdditionalSkinningThreat == threat.frame, 'threat meter has no global name for /eas dump and probe')
 local threatRows = {}
 for _, child in ipairs(threat.frame.children) do if child.name and child:IsShown() then threatRows[#threatRows + 1] = child end end
 assert(#threatRows == 2 and threatRows[1].pct.text == '100%' and threatRows[1].mine.color[4] == threat.MINE_ALPHA, 'threat rows wrong')
@@ -206,7 +207,18 @@ for _, f in ipairs(UIParent.children) do if f.glyph then tab = f end end
 assert(tab and tab:IsShown() and tab.points[1][2] == threat.frame, 'threat tab not under the threat')
 tab.scripts.OnClick(tab)
 assert(not threat.Shown() and tab.points[#tab.points][2] == card, 'tab click did not put threat away')
+-- Coming out again: the panel fill anchored again and the border drawn again (in game the fill
+-- lost its anchors and the border went after the meter had been hidden once).
+local drawn, realDraw, fill = 0, ns.DrawConfiguredBorder, threat.frame.fill
+T.SetBorderStyle(ns, function(id, kind) if id == 'hud' and kind == 'hud' then return {size = 1} end end)
+ns.DrawConfiguredBorder = function(f) if f == threat.frame then drawn = drawn + 1 end return true end
+fill.all = nil
 tab.scripts.OnClick(tab)
+assert(threat.Shown() and fill.all == true and drawn == 1, 'threat fill not anchored again, or border not drawn again')
+T.Flush()
+assert(drawn == 1, 'threat border drawn again while it stayed out')
+ns.DrawConfiguredBorder = realDraw
+T.SetBorderStyle(ns, nil)
 -- Position: over the card at its width; beside it at its width with the top (Top) or the bottom
 -- (Bottom) edges lined up. The tab follows: on the threat meter's outer edge (upright on the sides),
 -- and on the card's same edge while threat is put away.
@@ -256,6 +268,18 @@ local function Fight(body)
     if body then body() end
     T.combat = false; T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
 end
+-- /eas perf: with timing on, a fight times the card's reads (and the best DPS read) and its draws
+-- by face, and the threat meter's draws; with timing off, nothing is timed.
+local timed, realRecord, Card = {}, ns.RecordPass, ns.Meter.Card
+ns.RecordPass = function(id) timed[id] = (timed[id] or 0) + 1 end
+Fight(function() threat.Draw() end)
+assert(next(timed) == nil, 'timed with /eas perf off')
+ns.profiling = true
+Fight(function() threat.Draw() end)
+ns.profiling = false
+ns.RecordPass = realRecord
+assert(timed[Card.PERF_FIGHT] and timed[Card.PERF_AFTER] and timed[D.PERF_READ] and timed[D.PERF_RECORD] and timed[threat.PERF],
+    'a fight did not time the card reads, best DPS read, both draws and the threat draw')
 tab.scripts.OnClick(tab) -- shown by hand out of a fight
 Fight(function() assert(threat.Shown(), 'Show on Combat: not shown in the fight') end)
 assert(threat.Shown(), 'threat shown before the fight not shown after it')
@@ -316,7 +340,8 @@ assert(EUIAdditionalSkinningDB.meter.pos == nil, 'Unlock Mode spot not cleared')
 
 -- The options: three-dot sections, hidden rows, the hide toggle's locks.
 local sections = O.Sections()
-assert(sections[1].title == 'DAMAGE METER CARD' and sections[3].title == 'LOOK' and sections[4].stackLast, 'option sections wrong')
+assert(sections[1].title == 'DAMAGE METER CARD' and sections[3].title == 'LOOK' and sections[4].title == 'ATTACHED ELEMENTS'
+    and sections[5].stackLast, 'option sections wrong')
 for _, row in ipairs(sections[1].rows) do assert(not row.key and not tostring(row.label):find('Threat') and row.label ~= 'Position' and row.label ~= 'Show on Combat', 'threat setting left in DAMAGE METER CARD') end
 local byLabel = {}
 for _, section in ipairs(sections) do for _, row in ipairs(section.rows) do byLabel[row.label] = row end end
@@ -328,6 +353,210 @@ assert(sections[2].hidden(), 'threat section shown with EllesmereUI meters not h
 K.Set('hideEUI', nil)
 byLabel.Show.set('solo')
 assert(K.Get('mode') == 'solo' and EUIAdditionalSkinningDB.meter.mode == nil, 'Show not stored as a difference')
+
+-- Anchor Point: As Placed keeps Unlock Mode's point; a corner moves the spot onto that corner with
+-- the card where it is (it then grows away from it), both when picked and when Unlock Mode saves.
+local function LastPoint() return card.points[#card.points] end
+assert(K.DEFAULTS.anchor == 'placed', 'Anchor Point not As Placed by default')
+unlock[1].savePos(nil, 'CENTER', 'CENTER', 10, 20)
+assert(LastPoint()[1] == 'CENTER' and LastPoint()[4] == 10 and LastPoint()[5] == 20, 'As Placed moved the card off its point')
+local w, h = card:GetWidth(), card:GetHeight()
+byLabel['Anchor Point'].set('bottomRight')
+local spot = EUIAdditionalSkinningDB.meter.pos
+assert(spot.point == 'BOTTOMRIGHT' and spot.relPoint == 'CENTER' and spot.x == 10 + w / 2 and spot.y == 20 - h / 2,
+    'bottom right corner spot wrong: ' .. tostring(spot.point) .. ' ' .. tostring(spot.x) .. ',' .. tostring(spot.y))
+assert(LastPoint()[1] == 'BOTTOMRIGHT' and LastPoint()[3] == 'CENTER' and LastPoint()[4] == spot.x, 'card not hung on its corner')
+byLabel['Anchor Point'].set('topLeft')
+spot = EUIAdditionalSkinningDB.meter.pos
+assert(spot.point == 'TOPLEFT' and spot.x == 10 - w / 2 and spot.y == 20 + h / 2, 'corner to corner spot wrong')
+unlock[1].savePos(nil, 'TOP', 'TOP', 0, -10)
+spot = EUIAdditionalSkinningDB.meter.pos
+assert(spot.point == 'TOPLEFT' and spot.relPoint == 'TOP' and spot.x == -w / 2 and spot.y == -10, 'Unlock Mode spot not moved onto the corner')
+card:SetHeight(h + 40); R.Apply()
+assert(LastPoint()[1] == 'TOPLEFT' and LastPoint()[4] == -w / 2 and LastPoint()[5] == -10, 'a taller card moved its corner')
+byLabel['Anchor Point'].set('placed')
+unlock[1].clearPos()
+
+-- Match EllesmereUI Meter Width: window 1's frame width, else its saved width; the Width slider hides;
+-- the card follows a resize of window 1.
+local window1 = T.Frame('Frame', UIParent, 'EllesmereUIDMFrame1')
+window1:SetWidth(333)
+assert(K.DEFAULTS.matchEUI == false and not byLabel.Width.hidden(), 'width matching on by default, or Width hidden')
+byLabel['Match EllesmereUI Meter Width'].set(true); T.Flush()
+assert(byLabel.Width.hidden(), 'Width slider shown while matching EllesmereUI')
+assert(K.Width() == 333 and card.width == 333, 'card width does not match window 1: ' .. tostring(card.width))
+window1:SetWidth(300)
+window1:GetScript('OnSizeChanged')(window1); T.Flush()
+assert(card.width == 300, 'card did not follow window 1 resizing')
+window1:SetWidth(50)
+assert(K.Width() == K.MIN_W, 'a narrow window 1 squeezed the card under its minimum')
+_G.EllesmereUIDMFrame1 = nil
+dmSettings.windows = {{width = 280}}
+assert(K.Width() == 280, 'saved width of window 1 not used without its frame')
+_G.EllesmereUIDMFrame1 = window1
+window1:SetWidth(333)
+byLabel['Match EllesmereUI Meter Width'].set(false); T.Flush()
+assert(K.Width() == K.DEFAULTS.width and card.width == K.DEFAULTS.width, 'Width setting not back after matching off')
+
+-- Hide Attached Elements: other addons' frames anchored to a meter (or into it), and chained to
+-- those, hide with it and come back with it. Off by default; children of the meter, protected
+-- frames, our own frames and frames already hidden are left alone.
+local all = {}
+EnumerateFrames = function(previous)
+    if previous == nil then return all[1] end
+    for i, f in ipairs(all) do if f == previous then return all[i + 1] end end
+end
+local function Add(f) all[#all + 1] = f; return f end
+Add(UIParent); Add(window1)
+local header = Add(T.Frame('Frame', window1))
+local inner = Add(T.Frame('Frame', window1)); inner:SetPoint('TOP', window1, 'TOP')
+local other = Add(T.Frame('Frame', UIParent)); other:SetPoint('TOP', window1, 'BOTTOM', 0, 0)
+local chained = Add(T.Frame('Frame', UIParent)); chained:SetPoint('TOP', other, 'BOTTOM', 0, 0)
+local onHeader = Add(T.Frame('Frame', UIParent)); onHeader:SetPoint('LEFT', header, 'RIGHT', 0, 0)
+local title = window1:CreateTexture(nil, 'ARTWORK') -- a region of the meter
+local onTitle = Add(T.Frame('Frame', UIParent)); onTitle:SetPoint('LEFT', title, 'RIGHT', 0, 0)
+local locked = Add(T.Frame('Frame', UIParent)); locked.protected, locked.protectedExplicit = true, true
+locked:SetPoint('TOP', window1, 'BOTTOM')
+-- Protected only through a secure child (EllesmereUI's data bar with its Hearth button).
+local held = Add(T.Frame('Frame', UIParent, 'HeldBar')); held.protected = true; held:SetPoint('TOP', window1, 'BOTTOM')
+local mine = Add(T.Frame('Frame', UIParent)); ns.OwnFrames[mine] = true; mine:SetPoint('TOP', window1, 'BOTTOM')
+local loose = Add(T.Frame('Frame', UIParent)); loose:SetPoint('CENTER', UIParent, 'CENTER')
+local away = Add(T.Frame('Frame', UIParent)); away:SetPoint('TOP', window1, 'BOTTOM'); away:Hide()
+local onCard = Add(T.Frame('Frame', UIParent)); onCard:SetPoint('TOP', card, 'BOTTOM', 0, 0)
+Add(card)
+-- Unlock Mode's Anchor To: placed against UIParent, linked only in EllesmereUIDB.unlockAnchors.
+local gold = Add(T.Frame('Frame', UIParent)); gold:SetPoint('CENTER', UIParent, 'CENTER', 10, 20)
+local goldNext = Add(T.Frame('Frame', UIParent)); goldNext:SetPoint('CENTER', UIParent, 'CENTER', 30, 40)
+local onCardUnlock = Add(T.Frame('Frame', UIParent)); onCardUnlock:SetPoint('CENTER', UIParent, 'CENTER')
+local function Element(f) return {getFrame = function() return f end} end
+EllesmereUI._unlockRegisteredElements = {DM1 = Element(window1), Gold = Element(gold), GoldNext = Element(goldNext),
+    Card = Element(card), OnCard = Element(onCardUnlock), Loose = Element(loose)}
+EllesmereUIDB = {unlockAnchors = {Gold = {target = 'DM1'}, GoldNext = {target = 'Gold'}, OnCard = {target = 'Card'}, Loose = {}}}
+local function AllShown(list)
+    for _, f in ipairs(list) do if not f:IsShown() then return false end end
+    return true
+end
+assert(K.DEFAULTS.attachedEUI == false and K.DEFAULTS.attachedCard == false, 'hide attached elements on by default')
+window1:Hide(); T.Flush()
+assert(AllShown({other, chained, onHeader}), 'attached frames hidden while the switch is off')
+window1:Show()
+byLabel["Hide With EllesmereUI's Meter"].set(true); T.Flush()
+assert(AllShown({other, chained, onHeader}), 'attached frames hidden while window 1 is shown')
+window1:Hide(); T.Flush()
+assert(not other:IsShown() and not chained:IsShown() and not onHeader:IsShown() and not onTitle:IsShown(),
+    'frames anchored to window 1, to its header or a region, or chained to them not hidden with it')
+assert(not gold:IsShown() and not goldNext:IsShown() and onCardUnlock:IsShown(),
+    "elements anchored to window 1 in EllesmereUI's Unlock Mode (or to those) not hidden with it")
+assert(AllShown({inner, header, locked, mine, loose, onCard}), 'a child, protected, own or unrelated frame was hidden')
+other:Show()
+assert(not other:IsShown(), 'an attached frame its addon showed again stayed while window 1 is hidden')
+window1:Show()
+assert(AllShown({other, chained, onHeader, gold, goldNext}) and not away:IsShown(), 'attached frames not given back, or a hidden one shown')
+-- Already hidden when the switch turns on: hidden at once; switched off: given back.
+window1:Hide(); T.Flush()
+byLabel["Hide With EllesmereUI's Meter"].set(false); T.Flush()
+assert(AllShown({other, chained, onHeader}), 'switching off did not give attached frames back')
+window1:Hide(); window1:Show(); window1:Hide(); T.Flush()
+assert(other:IsShown(), 'attached frames hidden after the switch was turned off')
+byLabel["Hide With EllesmereUI's Meter"].set(true); T.Flush()
+assert(not other:IsShown(), 'switching on while window 1 is hidden did not hide its attached frames')
+-- After the one scan: an element linked in Unlock Mode later is read live and hides with the meter;
+-- a frame anchored later is not found (no rescan) until /eas attached (Debug Mode only) scans again.
+-- The report names the meter, its Unlock Mode key and each frame.
+window1:Show()
+local late = Add(T.Frame('Frame', UIParent, 'LateGoldBar')); late:SetPoint('CENTER', UIParent, 'CENTER')
+EllesmereUI._unlockRegisteredElements.Late = Element(late)
+EllesmereUIDB.unlockAnchors.Late = {target = 'DM1'}
+local lateAnchored = Add(T.Frame('Frame', UIParent, 'LateAnchored')); lateAnchored:SetPoint('TOP', window1, 'BOTTOM')
+local starts, enumerate = 0, EnumerateFrames
+EnumerateFrames = function(previous) if previous == nil then starts = starts + 1 end return enumerate(previous) end
+window1:Hide()
+assert(not late:IsShown(), 'an element linked in Unlock Mode after the scan did not hide with the meter')
+assert(lateAnchored:IsShown() and starts == 0, 'hiding the meter scanned again: ' .. starts)
+T.chat = {}; SlashCmdList.EUIADDITIONALSKINNING('attached')
+assert(lateAnchored:IsShown() and T.chat[1]:find('Debug Mode is off'), '/eas attached worked with Debug Mode off')
+EUIAdditionalSkinningDB.debug = true
+local scanTimed, realRecordPass = 0, ns.RecordPass
+ns.RecordPass = function(id) if id == ns.Meter.Attached.PERF then scanTimed = scanTimed + 1 end end
+ns.profiling = true
+T.chat = {}; SlashCmdList.EUIADDITIONALSKINNING('attached')
+ns.profiling = false
+ns.RecordPass = realRecordPass
+local report = table.concat(T.chat, '\n')
+assert(not lateAnchored:IsShown(), '/eas attached did not find a frame anchored after the scan')
+assert(starts == 1 and scanTimed == 1, '/eas attached did not scan once, timed with /eas perf: ' .. starts .. ', ' .. scanTimed)
+assert(report:find('EllesmereUIDMFrame1 (attachedEUI on, hidden)', 1, true) and report:find('Unlock Mode keys: DM1', 1, true)
+    and report:find('LateGoldBar: hidden by us', 1, true) and report:find('LateAnchored: hidden by us', 1, true), '/eas attached report:\n' .. report)
+EUIAdditionalSkinningDB.debug = nil
+EnumerateFrames = enumerate
+-- Protected only through a secure child: hidden and given back out of combat; in combat left as it
+-- is until combat ends.
+window1:Show()
+assert(held:IsShown(), 'a frame protected through a secure child not given back out of combat')
+window1:Hide()
+assert(not held:IsShown(), 'a frame protected through a secure child not hidden out of combat')
+window1:Show()
+assert(held:IsShown(), 'a frame protected through a secure child not given back out of combat')
+T.combat = true; T.Fire('PLAYER_REGEN_DISABLED'); T.Flush()
+window1:Hide(); T.Flush()
+assert(held:IsShown(), 'a frame protected through a secure child hidden in combat')
+T.combat = false; T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
+assert(not held:IsShown(), 'a frame protected through a secure child not hidden when combat ended')
+T.combat = true; T.Fire('PLAYER_REGEN_DISABLED'); T.Flush()
+window1:Show()
+assert(not held:IsShown(), 'a frame protected through a secure child shown in combat')
+T.combat = false; T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
+assert(held:IsShown(), 'a frame protected through a secure child not given back when combat ended')
+-- A fight that held nothing ends with no scan of every frame, even with the meter hidden (that
+-- scan was a hitch at the end of every fight).
+window1:Hide(); T.Flush()
+local scans = 0
+EnumerateFrames = function(previous) if previous == nil then scans = scans + 1 end return enumerate(previous) end
+T.combat = true; T.Fire('PLAYER_REGEN_DISABLED'); T.Flush()
+T.combat = false; T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
+assert(scans == 0, 'the end of a fight that held nothing scanned every frame ' .. scans .. ' times')
+EnumerateFrames = enumerate
+assert(not held:IsShown(), 'a frame attached to the hidden meter came back after a fight')
+window1:Show()
+-- A window made after the world loaded (EllesmereUI makes them a frame apart) and hidden at once:
+-- watched and scanned once when EllesmereUI registers it in Unlock Mode, and what is attached hides.
+local window2 = Add(T.Frame('Frame', UIParent)); window2:Hide()
+local onLate = Add(T.Frame('Frame', UIParent)); onLate:SetPoint('TOP', window2, 'BOTTOM')
+_G.EllesmereUIDMFrame2 = window2
+assert(onLate:IsShown(), 'a frame on a window not yet registered was hidden')
+starts = 0
+EnumerateFrames = function(previous) if previous == nil then starts = starts + 1 end return enumerate(previous) end
+EllesmereUI:RegisterUnlockElements({{}}); T.Flush()
+assert(not onLate:IsShown() and starts == 1, 'a late window was not watched and scanned once when EllesmereUI registered it: ' .. starts)
+window2:Show()
+assert(onLate:IsShown(), 'a late window did not give back its attached frame')
+-- No scan after each meter's first: hiding (its frames hide at once), a setting change, a module
+-- registering in Unlock Mode (EllesmereUI's options loading registers them all: a scan each was a
+-- hitch), a switch turned off and on, or a later loading screen.
+starts = 0
+window1:Hide(); window2:Hide()
+assert(not onLate:IsShown() and not other:IsShown(), 'frames of hidden windows not hidden at once')
+R.Apply(); T.Flush()
+EllesmereUI:RegisterUnlockElements({{}}); T.Flush()
+byLabel["Hide With EllesmereUI's Meter"].set(false); T.Flush()
+byLabel["Hide With EllesmereUI's Meter"].set(true); T.Flush()
+T.Fire('PLAYER_ENTERING_WORLD'); T.Flush()
+assert(starts == 0 and not other:IsShown(), 'scanned again after the first scan: ' .. starts)
+window1:Show(); window2:Show()
+EnumerateFrames = enumerate
+_G.EllesmereUIDMFrame2 = nil
+byLabel["Hide With EllesmereUI's Meter"].set(false); T.Flush()
+-- The card's own switch.
+card:Hide(); T.Flush()
+assert(onCard:IsShown(), 'a frame on the card hidden without its switch')
+card:Show()
+byLabel['Hide With the Card'].set(true); T.Flush()
+card:Hide(); T.Flush()
+assert(not onCard:IsShown() and not onCardUnlock:IsShown() and other:IsShown() and gold:IsShown(),
+    'a frame on the card (anchored or in Unlock Mode) not hidden with it, or the meter switch acted')
+card:Show()
+assert(onCard:IsShown(), 'a frame on the card not given back')
+byLabel['Hide With the Card'].set(false); T.Flush()
 
 -- Off again: meters back, card away, nothing meter-related listening; the hide option locked.
 hideRow.setValue(true); T.Flush()
@@ -354,4 +583,4 @@ local missing = table.concat(ns.EUI.MissingInternals(), ',')
 assert(missing:find('ToggleDMWindows') and missing:find('EDM.DB') and missing:find('GetBarTexturePath'), 'missing meter internals not reported')
 
 assert(#T.tickers == 0, 'a repeating timer was started')
-print('PASS: damage meter card: off costs nothing, Show Solo / Everywhere, EllesmereUI meters hidden through their toggle and given back, after/in-fight faces, secret numbers, coalesced redraws, record, threat and tab, In a Fight fade, look, Unlock Mode, settings and options')
+print('PASS: damage meter card: off costs nothing, Show Solo / Everywhere, EllesmereUI meters hidden through their toggle and given back, after/in-fight faces, secret numbers, coalesced redraws, record, threat and tab, In a Fight fade, look, Unlock Mode, settings and options, width matching, attached elements')

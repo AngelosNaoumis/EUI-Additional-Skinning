@@ -518,8 +518,7 @@ local function DrawGauge(d)
     Place(g, C.GAUGE_BLOCK)
 end
 
-function C.Draw()
-    if not (frame and frame:IsShown()) then return end
+local function DrawCard()
     local d, look = D.Read(), K.ReadLook()
     y, ruled = C.PAD, 0
     local width = K.Width()
@@ -562,6 +561,15 @@ function C.Draw()
         frame.h = h
         frame:SetHeight(h)
     end
+end
+
+-- /eas perf (Debug Mode) times each draw, by face; off, it costs one check.
+C.PERF_FIGHT, C.PERF_AFTER = "Damage Meter Card: draw in a fight", "Damage Meter Card: draw after a fight"
+function C.Draw()
+    if not (frame and frame:IsShown()) then return end
+    local started = ns.profiling and debugprofilestop()
+    DrawCard()
+    if started then ns.RecordPass(D.state.inFight and C.PERF_FIGHT or C.PERF_AFTER, debugprofilestop() - started) end
 end
 
 -- Forces a full relayout on the next draw (after a fight starts or ends, or a setting changes).

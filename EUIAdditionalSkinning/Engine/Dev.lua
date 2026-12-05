@@ -28,6 +28,9 @@ local function Read(object, method, ...)
     if type(object) ~= "table" and type(object) ~= "userdata" then return false end
     return Checked(pcall(Call, object, method, ...))
 end
+-- Shared with code that reads other addons' frames (Integrations/DamageMeter/Attached.lua).
+ns.SafeRead = Read
+
 -- One plain result or nil.
 local function Value(object, method)
     local ok, value = Read(object, method)
@@ -224,6 +227,16 @@ end
 
 local function Fmt(pattern, value) return type(value) == "number" and string.format(pattern, value) or "?" end
 
+-- fn(frame) for every frame, one at a time (no list); nothing without EnumerateFrames.
+function ns.EachFrame(fn)
+    if not EnumerateFrames then return end
+    local ok, f = pcall(EnumerateFrames)
+    while ok and f do
+        fn(f)
+        ok, f = pcall(EnumerateFrames, f)
+    end
+end
+
 -- Every frame once: EnumerateFrames where the client has it, else the target's tree.
 local function AllFrames(target)
     local frames = {}
@@ -350,7 +363,9 @@ end
 
 ns.SlashCommands.probe = DebugOnly(function(argument, Print)
     local mouse = argument == "mouse"
-    local target = mouse and MouseFrame() or _G[argument or ""]
+    -- GetMouseFoci lists only frames that take the mouse: over art without one (a HUD panel, the
+    -- world) it is empty, so the whole screen is probed at the cursor instead.
+    local target = mouse and (MouseFrame() or UIParent) or _G[argument or ""]
     if mouse and target then target = TopLevel(target) end
     if type(target) ~= "table" or type(target.GetRect) ~= "function" then
         return Print("Usage: /eas probe <GlobalFrameName> (textures covering that window) or probe mouse (under the cursor)")
@@ -371,7 +386,8 @@ ns.SlashCommands.probe = DebugOnly(function(argument, Print)
     if skipped.restricted + skipped.geometry + skipped.errors > 0 then Print(note) end
 end)
 
--- /eas perf [off|reset]: time every skin pass in game (count, average and worst ms), plus
+-- /eas perf [off|reset]: time every skin pass in game (count, average and worst ms), the Damage
+-- Meter Card's reads and draws, the threat meter's draws and Attached Elements' scans, plus
 -- WoW's own addon CPU metric where the client has it. Off by default; then a pass costs one check.
 local stats = {}
 function ns.RecordPass(id, ms)
@@ -385,14 +401,14 @@ ns.SlashCommands.perf = DebugOnly(function(argument, Print)
     if argument == "reset" then wipe(stats); return Print("Pass timings cleared.") end
     if not ns.profiling then
         ns.profiling = true
-        return Print("Pass timing on: use the addons' windows, then /eas perf to read it (off, reset).")
+        return Print("Pass timing on: use the addons' windows or fight with the Damage Meter Card, then /eas perf to read it (off, reset).")
     end
     local any = false
     for id, entry in pairs(stats) do
         any = true
         Print(string.format("%s: %d passes, %.2f ms average, %.2f ms worst", id, entry.count, entry.total / entry.count, entry.worst))
     end
-    if not any then Print("No skin passes timed yet.") end
+    if not any then Print("Nothing timed yet.") end
     local profiler = C_AddOnProfiler and C_AddOnProfiler.GetAddOnMetric
     local metric = Enum and Enum.AddOnProfilerMetric
     if profiler and metric and metric.RecentAverageTime then

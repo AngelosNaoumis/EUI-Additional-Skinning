@@ -67,7 +67,7 @@ SlashCmdList.EUIADDITIONALSKINNING('perf')
 local readout = table.concat(T.chat, '\n', before + 1)
 assert(readout:find('Timed: 2 passes, [%d.]+ ms average, [%d.]+ ms worst'), readout)
 assert(readout:find('Addon CPU %(WoW profiler%): 0.012 ms recent average, 0.50 ms peak'), readout)
-SlashCmdList.EUIADDITIONALSKINNING('perf reset'); SlashCmdList.EUIADDITIONALSKINNING('perf'); assert(T.chat[#T.chat - 1]:find('No skin passes'))
+SlashCmdList.EUIADDITIONALSKINNING('perf reset'); SlashCmdList.EUIADDITIONALSKINNING('perf'); assert(T.chat[#T.chat - 1]:find('Nothing timed yet'))
 SlashCmdList.EUIADDITIONALSKINNING('perf off'); assert(not ns.profiling)
 ClearCheck()
 print('PASS: dump clear, dump keys/names/types/sizes, hidden/protected, anchors, own methods and cap, atlas and text, truncation, usage; perf timing, readout, profiler metric, reset, off')
@@ -110,6 +110,14 @@ GetMouseFoci = function() return {button} end
 GetCursorPosition = function() return 115, 115 end
 local under = Probe('mouse')
 assert(#under == 4 and under[3]:find('HIGH 101 ARTWORK'), 'mouse probe: textures under the cursor\n' .. table.concat(under, '\n'))
+-- No frame that takes the mouse under the cursor (art on a frame without mouse, as a HUD panel):
+-- the screen (UIParent) is probed at the cursor, not the usage line.
+local screen = UIParent
+UIParent = host
+GetMouseFoci = function() return {} end
+under = Probe('mouse')
+assert(#under == 4 and not T.chat[1]:find('Usage'), 'mouse probe over a frame without mouse gave no textures\n' .. table.concat(under, '\n'))
+UIParent = screen
 
 -- Secret values (12.x restricted frames): any test, comparison, arithmetic, concatenation or
 -- formatting of one is an error in game. The stand-in raises on every operation Lua lets a

@@ -151,4 +151,5 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.RecordPass(id, ms)` | - | `Engine/Dev.lua:377` |
+| `ns.EachFrame(fn)` | fn(frame) for every frame, one at a time (no list); nothing without EnumerateFrames. | `Engine/Dev.lua:231` |
+| `ns.RecordPass(id, ms)` | - | `Engine/Dev.lua:393` |

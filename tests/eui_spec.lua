@@ -76,6 +76,7 @@ C_AddOns.GetAddOnMetadata = function(name, key) if name == 'EllesmereUI' and key
 T.loaded.EllesmereUIBlizzardSkin = true
 EllesmereUI._applyBlizzardConfiguredBorder = function() end
 EllesmereUI._bdBorderData = {}
+EllesmereUI._unlockRegisteredElements = {}
 EllesmereUI.PP = {GetBorders = function() end}
 EllesmereUI._ModuleNS.EllesmereUIBlizzardSkin.WSkin.ButtonBorder = function() end
 assert(EUI.IsSupportedVersion() and #EUI.MissingInternals() == 0, 'supported version with every internal')
@@ -91,6 +92,10 @@ assert(#EUI.MissingInternals() == 0, 'engine internals reported without Ellesmer
 EllesmereUI.PP = nil
 assert(table.concat(EUI.MissingInternals(), ','):find('PP.GetBorders', 1, true), 'PP.GetBorders not reported')
 EllesmereUI.PP = {GetBorders = function() end}
+-- Unlock Mode's element registry (Attached Elements reads its getFrame).
+EllesmereUI._unlockRegisteredElements = nil
+assert(table.concat(EUI.MissingInternals(), ','):find('_unlockRegisteredElements', 1, true), 'Unlock Mode registry not reported')
+EllesmereUI._unlockRegisteredElements = {}
 T.loaded.EllesmereUIOptions = true
 assert(table.concat(EUI.MissingInternals(), ','):find('BorderOffsetRowCfgs', 1, true), 'border controls not reported')
 EllesmereUI.BorderPxSliderCfg = function() end

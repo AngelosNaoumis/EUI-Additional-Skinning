@@ -26,6 +26,7 @@ the root one; `scripts/package.py` refuses anything else). Lua paths in the docs
 | Write or fix a test | `TESTING.md` | Other specs' fakes |
 | A target's frames and hooks | Debug Mode on (Skins page), `/eas dump <Frame>`, `/reload`, `python scripts/read_dump.py <Frame>` | Guessing keys, the target's source |
 | What draws over a window | Debug Mode on, `/eas probe <Frame|mouse>` | Inferring from screenshots |
+| Why a frame doesn't hide with a meter | Debug Mode on, `/eas attached` | Guessing anchors |
 | Real cost in game | Debug Mode on, `/eas perf` | Mock timings alone |
 
 ## Commands
@@ -51,8 +52,8 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | No globals WoW Forever lacks (`GetItemInfo`, ...): use the `C_` form. | `lint.py` [forever-global] |
 | No `OnUpdate` scripts or repeating timers in skins; hooks and events only. | `lint.py` [polling] |
 | Skins don't handle combat themselves (`ns.Skin`/`Scoped` defer passes). | `lint.py` [combat] |
-| Visual only: post-hooks (`H.Hook`, `H.Script`), never `SetScript` on a target's frames, never replace a target's callbacks, fade art with alpha. **Factory exceptions:** Naowh Forever and OneForAll wrap selected factories and preserve their return values; OneForAll also wraps its gear planner's `paintSlots` to keep a known item quality (ARCHITECTURE.md), and GearQuest Forever calls `Tracker:Refresh` once after a font change so rows are laid out again (`docs/skins/GearQuestForever.md`). Zygor Guides Viewer writes values into Zygor's active style table (`ZGV.CurrentSkinStyle`, never its saved settings) and, when the player asks, hides Zygor's world map and auction house buttons (`docs/skins/ZygorGuidesViewerForever.md`). | `lint.py` [setscript]; review |
-| Reject protected and forbidden frames (`H.Allowed` first). OneForAll handles inherited protection out of combat within target windows and skips explicitly protected controls. | `H.Scan` skips them; review |
+| Visual only: post-hooks (`H.Hook`, `H.Script`), never `SetScript` on a target's frames, never replace a target's callbacks, fade art with alpha. **Factory exceptions:** Naowh Forever and OneForAll wrap selected factories and preserve their return values; OneForAll also wraps its gear planner's `paintSlots` to keep a known item quality (ARCHITECTURE.md), and GearQuest Forever calls `Tracker:Refresh` once after a font change so rows are laid out again (`docs/skins/GearQuestForever.md`). Zygor Guides Viewer writes values into Zygor's active style table (`ZGV.CurrentSkinStyle`, never its saved settings) and, when the player asks, hides Zygor's world map and auction house buttons (`docs/skins/ZygorGuidesViewerForever.md`). The Damage Meter Card's Attached Elements switches, when the player turns them on, `Hide()` and `Show()` other addons' frames anchored to a meter (`docs/DamageMeter.md`). | `lint.py` [setscript]; review |
+| Reject protected and forbidden frames (`H.Allowed` first). OneForAll handles inherited protection out of combat within target windows and skips explicitly protected controls. The Damage Meter Card's Attached Elements hide and show frames with inherited protection out of combat only, and skip explicitly protected ones. | `H.Scan` skips them; review |
 | Every skin is a catalog entry plus `ns.DefineSkin`; never add option rows by hand. | `tests/options_spec.lua` |
 | Every skin has `docs/skins/<Addon>.md` and a spec that loads it; `docs/API.md` matches the code. | `lint.py` [docs] |
 | Only `Engine/EUI.lua` touches EllesmereUI directly (`_G.EllesmereUI`, `EllesmereUIDB`, `_` fields, WSkin, its media paths); everything else calls `ns.EUI`. A new internal gets one guarded function there and a line in `EUI.INTERNALS`. | `lint.py` [eui] |
@@ -107,8 +108,8 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
   `H.Readable` on its FontStrings, and never paint a fill over its panels (fade the page art).
 - Code that inspects arbitrary frames (dev tools, `EnumerateFrames`) meets restricted frames whose
   getters return secret values: even `if f:IsVisible()` is an error that taints. Read them only
-  through `Engine/Dev.lua`'s helpers (`pcall` plus `issecretvalue` on every result) and treat a
-  secret as unknown.
+  through `Engine/Dev.lua`'s helpers (`ns.SafeRead`, `ns.EachFrame`: `pcall` plus `issecretvalue`
+  on every result) and treat a secret as unknown.
 - A skin's `hooks` / `setup` runs on every pass unless guarded (`setup` runs once; `hooks` in autoControls runs per pass unless using `H.Hook`).
 - Every skin runs on one session (`ns.Skin` or `ns.SkinModule`): no `PLAYER_REGEN_ENABLED`
   listener or `module.combatDeferred` flag in a skin; use the session's hold or `C.Defer(key, fn)`.
@@ -144,7 +145,11 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
 - EllesmereUI Damage Meters internals for the Damage Meter Card (`ns.EUI.SetDamageMetersHidden`,
   `DamageMeterSettings`, `DamageMeterBarTexture`): `_ModuleNS.EllesmereUIDamageMeters` `ToggleDMWindows`
   and `_toggleHidden`, `EDM.DB()` and `_dmInternals.GetBarTexturePath`; without them the hide option is
-  locked and the card uses its own look.
+  locked and the card uses its own look. Match EllesmereUI Meter Width and Attached Elements read the
+  window frames by name (`EllesmereUIDMFrame<i>`, `ns.EUI.DamageMeterWindow`) and window 1's saved
+  width (`EDM.DB().windows[1].width`); Attached Elements also reads Unlock Mode's links
+  (`EllesmereUIDB.unlockAnchors`, `_unlockRegisteredElements` `getFrame`; `ns.EUI.UnlockAnchoredFrames`), and post-hooks
+  `RegisterUnlockElements` to watch windows made after login (`ns.EUI.AfterUnlockRegistered`).
 - Attune (`Integrations/Attune/*`, ported from BeautifulSkins_Attune, MIT, HeartOfD2) reads Attune internals
   listed in `Integrations/Attune/Adapters/AttuneCompat.lua` (`Attune_MainFrame`, `AttuneBronzeChrome`,
   `Attune_Line*`/`Attune_Node_*`, `Attune_DB`, `Attune_Data`, `AttuneLang`, `Attune_Select`,

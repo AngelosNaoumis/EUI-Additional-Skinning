@@ -16,7 +16,7 @@ FontObjects `Engine/Menus.lua` creates on first use. Nothing else.
 | Borders & Menus | `Engine/Borders.lua`, `Engine/Menus.lua` | Unified border inheritance (`db.borders` + per-skin overrides) and popup/dropdown menu skinning |
 | Skins & Guides | `Skins/*.lua`, `Engine/FieldGuides.lua` | Source-verified frame mapping, target-specific layout and lifecycle hooks |
 | Integrations | `Integrations/Attune/*`, `Integrations/GearQuest/*`, `Integrations/NaowhForever/*.lua` | Attune, GearQuest Forever kits & Naowh Forever theme/border bridges |
-| Damage meter card | `Integrations/DamageMeter/*.lua` | `ns.Meter`: a card of our own with your side of the fight, its threat rows, Unlock Mode, and EllesmereUI's damage meters hidden through their own toggle ([docs/DamageMeter.md](docs/DamageMeter.md)) |
+| Damage meter card | `Integrations/DamageMeter/*.lua` | `ns.Meter`: a card of our own with your side of the fight, its threat rows, Unlock Mode, other addons' frames hidden with a meter (Attached Elements), and EllesmereUI's damage meters hidden through their own toggle ([docs/DamageMeter.md](docs/DamageMeter.md)) |
 | Options and tools | `Core/Options.lua`, `Engine/Dev.lua` | The EUI options section; `/eas dump`, `/eas probe`, `/eas perf` (only in Debug Mode, `db.debug`) |
 
 Load order is the TOC's: catalog, the EllesmereUI gateway and palette, core, helpers, shapes, menus, dev tools, the Naowh

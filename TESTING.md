@@ -61,7 +61,7 @@ python -c "import lupa.lua51 as l; r = l.LuaRuntime(); r.execute(\"table.unpack 
 | `tests/naowh_spec.lua` | Naowh Forever | Load order, factory wrapping, saved settings, unified cog settings, independent Window/HUD borders, segmented `Parts.Tabs` switch, `/easnf`, `Reset to Defaults` and player-only GCD event |
 | `tests/options_spec.lua` | Options | Compact rows, native cogs, style/component settings, the Default Window/HUD Border cogs (source and reset per domain), a skin's saved setting (save and apply), isolation, reload lifecycle, `/eas options` and `/eas euibags` |
 | `tests/damagemeter_spec.lua` | Damage meter card | Off costs nothing; Show Solo / Show Everywhere; EllesmereUI's meters hidden through their own toggle, given back in a group or when off, hidden again after their toggle was reset; the hide option's locks; after-fight and in-fight faces; secret numbers; coalesced redraws; the record (10 s minimum, weaker fights, reset); the fight picker; threat, its six positions, Show on Combat (back to the earlier state; off: the tab only) and its tab; In a Fight with its fade; the look (follow or own); Unlock Mode; settings stored as differences and Reset to Defaults; missing internals reported only while the meters are loaded |
-| `tests/dev_spec.lua` | Dev tools | Debug Mode gate (off: no work), `/eas dump`, `probe` (secret-safe) and `perf` |
+| `tests/dev_spec.lua` | Dev tools | Debug Mode gate (off: no work), `/eas dump`, `probe` (secret-safe) and `perf` (the Damage Meter Card's timings are in `damagemeter_spec.lua`) |
 | `tests/limits_spec.lua` | Headroom | Every skin handler at or under 50 upvalues |
 | `tests/auctionator_*_spec.lua` | Skin specs | Auctionator; they keep their own fakes |
 | `tests/<addon>_spec.lua` (AnglersFieldGuide, Attune, BugSack, ForeverDungeonJournal, GearQuestForever, HuntersFieldGuide, WhatsTraining, ZygorGuidesViewerForever, OneForAll x2) | Skin specs | One per skin; OneForAll has two (source-shaped and Forever API); the source-shaped one also covers HUD borders (info bar host, protected tracker marks beside it and following their visibility, HUD Border Off) |
@@ -318,6 +318,32 @@ previous build, in and out of combat (a target dummy is enough):
   they come back and the hide option greys out.
 - [ ] With the meters hidden and your pet out, fight: threat shows under the card; the tab puts it
   away and brings it back.
+- [ ] **Anchor Point** Bottom Right: the card doesn't move when picked; its bottom-right corner
+  stays put while it grows (a fight with skills listed) and it grows up and left. Move it in Unlock
+  Mode and `/reload`: it stays where it was put. The same for the other three corners.
+- [ ] **Match EllesmereUI Meter Width** on: the card takes the width of EllesmereUI's first meter
+  window; resize that window in Unlock Mode: the card follows. Off: the Width slider is back.
+- [ ] Anchor another addon's frame to EllesmereUI's meter window (and one to the card). With **Hide
+  With EllesmereUI's Meter** on, hiding the meters (their hotkey or the card's hide option) hides
+  that frame, showing them brings it back; the same with **Hide With the Card** when the card
+  hides after a fight (In a Fight). No error and no lag when they hide.
+- [ ] With an Attached Elements switch on and a meter hidden, open and close the settings, and hide
+  and show the meters: no freeze. Debug Mode, `/eas perf` after a `/reload`: `Attached Elements:
+  scan` ran at login only (once or twice: the card, then EllesmereUI's windows), and its count does
+  not grow when the meters hide or the settings open.
+- [ ] Debug Mode on, `/eas perf`, a few fights with the card (one in a group), `/eas perf`: the card's
+  reads and draws, the threat meter's draws and Attached Elements' scans are listed with counts and
+  times. Note the worst times and how many after-fight draws each fight makes.
+- [ ] With Debug Mode on and a meter hidden, `/eas attached` lists that meter and the frames
+  attached to it (an Unlock Mode Anchor To link included), and hides any still shown, including
+  a frame anchored to the meter after login.
+- [ ] An EllesmereUI data bar with a Hearth button (Gold/Durability), anchored to Damage Meter 1 in
+  Unlock Mode: it hides and shows with the meter out of combat. Hide or show the meter in combat:
+  the bar waits and follows when combat ends, with no blocked-action error.
+- [ ] With the meter hidden (the card's Hide EllesmereUI Damage Meters, or its hotkey), `/reload` and
+  log in again: the Gold/Durability bar is hidden from the start, without a fight.
+- [ ] Threat meter after several fights (Show on Combat), and after the tab put it away and back:
+  its background and border show every time.
 - [ ] Show on Combat on: threat opens in a fight whether it was shown or hidden, and is back as it
   was after the fight. Off: a fight doesn't open it; only the tab does, and it stays as left.
 - [ ] Show Threat Meter, each Position: Top sits over the card; Left/Right Top line up with the

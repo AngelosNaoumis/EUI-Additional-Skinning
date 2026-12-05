@@ -176,7 +176,7 @@ Frame.__index = Frame
 function Frame:GetObjectType() return self.kind end
 function Frame:IsObjectType(kind) return self.kind == kind end
 function Frame:IsForbidden() return self.forbidden end
-function Frame:IsProtected() return self.protected end
+function Frame:IsProtected() return self.protected, self.protectedExplicit end -- protectedExplicit: a secure frame itself
 function Frame:GetName() return self.name end
 function Frame:GetParent() return self.parent end
 function Frame:SetParent(parent)

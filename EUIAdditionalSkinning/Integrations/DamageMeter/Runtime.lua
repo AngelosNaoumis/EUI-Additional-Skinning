@@ -8,11 +8,11 @@ local _, ns = ...
 --     saved). The card switched off gives them back.
 --   * With them hidden, a small tab on the threat meter's outer edge (by its Position) takes threat
 --     (Threat.lua) out or in.
---   * Moved in EllesmereUI's Unlock Mode.
+--   * Moved in EllesmereUI's Unlock Mode. Anchor Point pins one corner, and the card grows away from it.
 -- Off: no frames, no events. Shown, it redraws on the game's damage meter events, a burst
 -- coalesced into one redraw (a one-shot timer, never a repeating one).
 
-local K, D, C, T = ns.Meter.Kit, ns.Meter.Data, ns.Meter.Card, ns.Meter.Threat
+local K, D, C, T, Att = ns.Meter.Kit, ns.Meter.Data, ns.Meter.Card, ns.Meter.Threat, ns.Meter.Attached
 local R = {}
 ns.Meter.Runtime = R
 
@@ -38,6 +38,7 @@ local state = D.state
 local lingering = false -- In a Fight: still shown for a while after the fight
 local hidingEUI = false -- EllesmereUI's meters are hidden by us (and come back when we stop)
 local registered = false
+local widthHooked = false -- Match EllesmereUI Meter Width follows window 1's resizes
 
 -- The master switch and the card's own.
 function R.On()
@@ -235,15 +236,42 @@ end
 
 -- Position and Unlock Mode --------------------------------------------------------------------
 
+-- Anchor Point: the corner that stays put; the card grows away from it.
+R.CORNERS = {topLeft = "TOPLEFT", topRight = "TOPRIGHT", bottomLeft = "BOTTOMLEFT", bottomRight = "BOTTOMRIGHT"}
+R.CORNER_ORDER = {"placed", "topLeft", "topRight", "bottomLeft", "bottomRight"}
+
+-- Where a point lies on a frame: 0 to 1 from left to right, and from bottom to top.
+local function Across(point)
+    local x = point:find("LEFT") and 0 or point:find("RIGHT") and 1 or 0.5
+    local y = point:find("BOTTOM") and 0 or point:find("TOP") and 1 or 0.5
+    return x, y
+end
+
+-- The saved spot, or the card's home before it is moved.
+local function Spot()
+    local pos = K.Get("pos")
+    if type(pos) == "table" and type(pos.point) == "string" and K.Num(pos.x) and K.Num(pos.y) then return pos end
+    return {point = R.HOME[1], relPoint = R.HOME[2], x = R.HOME[3], y = R.HOME[4]}
+end
+
+-- With a corner picked, a spot on another point is moved onto that corner (the card stays where it
+-- is at its size now) and saved; then a change of size grows away from the corner.
+local function OnCorner(pos)
+    local corner = R.CORNERS[K.Get("anchor")]
+    if not corner or pos.point == corner then return pos end
+    local fromX, fromY = Across(pos.point)
+    local toX, toY = Across(corner)
+    local moved = {point = corner, relPoint = pos.relPoint or pos.point,
+        x = pos.x + (toX - fromX) * frame:GetWidth(), y = pos.y + (toY - fromY) * frame:GetHeight()}
+    K.Set("pos", moved)
+    return moved
+end
+
 local function Position()
     if not frame then return end
-    local pos = K.Get("pos")
+    local pos = OnCorner(Spot())
     frame:ClearAllPoints()
-    if type(pos) == "table" and type(pos.point) == "string" and K.Num(pos.x) and K.Num(pos.y) then
-        frame:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x, pos.y)
-    else
-        frame:SetPoint(R.HOME[1], UIParent, R.HOME[2], R.HOME[3], R.HOME[4])
-    end
+    frame:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x, pos.y)
 end
 
 local function RegisterUnlock()
@@ -269,6 +297,20 @@ end
 -- Applying ------------------------------------------------------------------------------------
 
 -- Reads the settings and puts everything in place; after any change of the card's settings.
+-- Match EllesmereUI Meter Width: window 1 resized (or its first size) lays the card out again.
+local function FollowWidth()
+    if widthHooked or not K.Get("matchEUI") then return end
+    local window = ns.EUI.DamageMeterWindow(1)
+    if not window then return end
+    widthHooked = true
+    window:HookScript("OnSizeChanged", function()
+        if frame and R.On() and K.Get("matchEUI") then
+            C.Relayout()
+            Visible() -- redraws the card and hangs threat again at the new width
+        end
+    end)
+end
+
 function R.Apply()
     if not R.On() then
         if frame then frame:Hide() end
@@ -276,6 +318,7 @@ function R.Apply()
         PlaceTab()
         SyncEUI()
         Listen()
+        Att.Sync(frame)
         return
     end
     if not frame then
@@ -286,9 +329,12 @@ function R.Apply()
     Wake()
     K.Panel(frame)
     C.FacesChanged()
+    FollowWidth()
     C.Relayout()
     Position()
     Visible()
+    Att.card = frame
+    Att.Sync(frame)
 end
 
 -- A border or look change: the panels again.

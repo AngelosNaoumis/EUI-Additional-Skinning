@@ -17,11 +17,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   XP bar's border on its left, right and bottom edges and the pet's XP percent inside. Shown on
   mouseover of the XP bar or the pet bar by default; its width, height and text size are
   settings.
+- Damage Meter Card: **Anchor Point** (As Placed by default): pin one corner (Top Left, Top Right,
+  Bottom Left or Bottom Right) and the card grows away from it; Bottom Right grows up and to the left.
+- Damage Meter Card: **Match EllesmereUI Meter Width** (off by default) gives the card the width of
+  EllesmereUI's first damage meter window and follows it when that window is resized.
+- Damage Meter Card: **ATTACHED ELEMENTS**, two switches, both off by default. **Hide With
+  EllesmereUI's Meter** and **Hide With the Card** hide other addons' frames attached to that meter
+  (anchored to it, anchored to it in EllesmereUI's Unlock Mode, or to frames attached to it) when it
+  hides, and show them again with it. A frame with a secure button inside (EllesmereUI's data bars,
+  such as Gold or Durability with a Hearth button) changes only out of combat; combat's end catches up.
+  Each meter's attached frames are found once at login, so hiding and showing a meter costs almost
+  nothing; a frame anchored to a meter later is found by `/eas attached` or a `/reload`.
+- `/eas attached` (Debug Mode): lists the watched meters and the frames attached to each, with
+  what was done with them; it scans again and hides any still shown while their meter is hidden.
 
 ### Changed
 
+- `/eas perf` (Debug Mode) also times the Damage Meter Card's reads of the game's damage meter
+  and its draws (in a fight and after it), the threat meter's draws and Attached Elements' scans.
 - `LICENSE` now carries the SIL Open Font License 1.1 notice for the bundled Quicksand, Outfit and
   Adobe Blank 2 fonts.
+
+### Fixed
+
+- Damage Meter Card: after the threat meter had been hidden once (after a fight), it could come
+  back with its rows but no background or border. Each time it comes out, its background and border
+  are put back.
+- `/eas probe mouse` showed only its usage line when the cursor was over art on a frame that
+  doesn't take the mouse (a HUD panel, the world): it now probes the whole screen at the cursor.
 
 ## [3.0.0] - 2026-12-05
 
