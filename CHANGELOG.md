@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **EAS Adobe Blank 2** font (`Media/Fonts/AdobeBlank2.ttf`, Adobe, SIL Open Font License 1.1),
+  registered with SharedMedia like the other bundled fonts. It has no visible glyphs, so text set
+  in it draws nothing: a way to hide a text element.
+
+### Changed
+
+- `LICENSE` now carries the SIL Open Font License 1.1 notice for the bundled Quicksand, Outfit and
+  Adobe Blank 2 fonts.
+
 ## [3.0.0] - 2026-12-05
 
 Upgrade notes: EllesmereUI 10.0 or newer with skin API 4 is now required. The addon is now

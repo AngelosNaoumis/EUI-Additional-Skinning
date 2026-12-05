@@ -9,6 +9,8 @@ local FONTS = {
     {name = "|cFF0CD29FEAS|r |cFFFFFF00Gilroy Medium|r", file = "Gilroy-Medium.ttf"},
     {name = "|cFF0CD29FEAS|r |cFFFFFF00Gilroy SemiBold|r", file = "Gilroy-SemiBold.ttf"},
     {name = "|cFF0CD29FEAS|r |cFFFFFF00Quicksand SemiBold|r", file = "Quicksand-SemiBold.ttf"},
+    -- No visible glyphs: text set in it draws nothing (a way to hide a text element).
+    {name = "|cFF0CD29FEAS|r |cFFFFFF00Adobe Blank 2|r", file = "AdobeBlank2.ttf"},
     {name = "|cFF8C1616SEUI|r |cFFFFFF00Outfit Semibold|r", file = "Outfit-SemiBold.ttf", skipIfLoaded = SEUI_ADDON},
 }
 

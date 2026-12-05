@@ -28,9 +28,9 @@ EUIAdditionalSkinningDB = {}
 T.Fire('ADDON_LOADED', 'SomeOtherAddon')
 assert(#registered == 0, 'fonts registered on another addon loading')
 
--- Case 1: switched on, SharedMedia_SyntaxErrorUI is NOT loaded -> all 4 fonts register.
+-- Case 1: switched on, SharedMedia_SyntaxErrorUI is NOT loaded -> all 5 fonts register.
 T.Fire('ADDON_LOADED', T.ADDON)
-assert(#registered == 4, 'expected all 4 fonts when SharedMedia_SyntaxErrorUI is absent, got ' .. #registered)
+assert(#registered == 5, 'expected all 5 fonts when SharedMedia_SyntaxErrorUI is absent, got ' .. #registered)
 local byName = {}
 for _, item in ipairs(registered) do
     assert(item.type == 'font', 'unexpected media type: ' .. tostring(item.type))
@@ -40,17 +40,18 @@ for _, expected in ipairs({
     '|cFF0CD29FEAS|r |cFFFFFF00Gilroy Medium|r',
     '|cFF0CD29FEAS|r |cFFFFFF00Gilroy SemiBold|r',
     '|cFF0CD29FEAS|r |cFFFFFF00Quicksand SemiBold|r',
+    '|cFF0CD29FEAS|r |cFFFFFF00Adobe Blank 2|r',
     '|cFF8C1616SEUI|r |cFFFFFF00Outfit Semibold|r',
 }) do
     assert(byName[expected] and byName[expected]:find('Media\\Fonts\\', 1, true),
         'missing registered font: ' .. expected)
 end
 
--- Case 2: SharedMedia_SyntaxErrorUI IS loaded -> Outfit Semibold is skipped, only the other 3 register.
+-- Case 2: SharedMedia_SyntaxErrorUI IS loaded -> Outfit Semibold is skipped, only the other 4 register.
 registered = {}
 T.loaded.SharedMedia_SyntaxErrorUI = true
 ns.RegisterSharedMediaFonts()
-assert(#registered == 3, 'expected 3 fonts when SharedMedia_SyntaxErrorUI is loaded, got ' .. #registered)
+assert(#registered == 4, 'expected 4 fonts when SharedMedia_SyntaxErrorUI is loaded, got ' .. #registered)
 for _, item in ipairs(registered) do
     assert(item.name ~= '|cFF8C1616SEUI|r |cFFFFFF00Outfit Semibold|r',
         'registered font already provided by SharedMedia_SyntaxErrorUI')

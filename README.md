@@ -64,7 +64,7 @@ Open **EllesmereUI > Additional Skinning** (`/eas options`):
 - **Damage meter:** **Damage Meter Card** (its settings under the three dots: Show Solo or Show Everywhere, when it shows, session, width, skills, duel, gauge, Show Threat Meter and its Position, and the row look) and **Hide EllesmereUI Damage Meters** beside it (locked while the card is off). Changes apply at once.
 - **Per-skin settings:** Each addon has an enable toggle (also synced with **Blizzard Skins+ > Window Skins > Third-Party Addons**) and a three-dot cog popup with only its applicable options (**Button Style**: Default, except OneForAll and Naowh Forever, which start on EllesmereUI windows; **Window Border**, **HUD Border**, **COMPONENTS**, skin-specific sections, and **Reset to Defaults**). Preferences remain editable even when the target addon is disabled.
 - **Naowh Forever:** Appearance (font, colours, window shells, item plates, divider/button-border strength), **Window Border** / **HUD Border**, **SKINNED COMPONENTS**, and **Reset to Defaults** all live in its three-dot popup.
-- **Bundled SharedMedia fonts:** Registers **EAS Gilroy Medium**, **EAS Gilroy SemiBold**, **EAS Quicksand SemiBold**, and **SEUI Outfit Semibold** in `LibSharedMedia-3.0` (`SEUI Outfit Semibold` is skipped automatically if `SharedMedia_SyntaxErrorUI` is loaded).
+- **Bundled SharedMedia fonts:** Registers **EAS Gilroy Medium**, **EAS Gilroy SemiBold**, **EAS Quicksand SemiBold**, **EAS Adobe Blank 2** (draws no visible text, to hide a text element), and **SEUI Outfit Semibold** in `LibSharedMedia-3.0` (`SEUI Outfit Semibold` is skipped automatically if `SharedMedia_SyntaxErrorUI` is loaded).
 
 ## Commands
 
