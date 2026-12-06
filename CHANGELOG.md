@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-06
+
 ### Added
 
 - **EAS Adobe Blank 2** font (`Media/Fonts/AdobeBlank2.ttf`, Adobe, SIL Open Font License 1.1),
@@ -415,7 +417,8 @@ settings saved in an older shape start from their defaults.
 
 - Initial release.
 
-[Unreleased]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v2.4.0...v3.0.0
 [2.4.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v2.3.2...v2.4.0
 [2.3.2]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v2.3.1...v2.3.2
