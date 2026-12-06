@@ -62,10 +62,6 @@ function P.Grey(name)
     return c[1], c[2], c[3]
 end
 
-local function Plain(v)
-    return type(v) == "number" and not (issecretvalue and issecretvalue(v))
-end
-
 -- EllesmereUI's panel colour: r, g, b and its alpha (nil when not plain).
 function P.Panel(S)
     local d = P.DEFAULT_PANEL
@@ -76,6 +72,8 @@ end
 function P.Accent(S)
     if S and S.GetAccentColor then
         local r, g, b = S.GetAccentColor()
+        -- Core loads after this file: read ns.PlainNumber at call time.
+        local Plain = ns.PlainNumber
         if Plain(r) and Plain(g) and Plain(b) then return r, g, b end
     end
     local d = P.DEFAULT_ACCENT

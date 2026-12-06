@@ -1281,11 +1281,12 @@ local function Debug(all)
         sourceLabel,
         tostring(style.texture), tostring(style.size), style.px and (" (" .. style.px .. " px)") or "",
         edgeCount, hooks.hud and yes or no))
-    Print(("EllesmereUI bag borders: %s (%d)"):format(OnOff(A.BagBordersEnabled()), bagBorders.count))
+    -- The bag borders are their own overlay now (Skins/EllesmereUIBags.lua): only their switch here.
+    Print("EllesmereUI bag borders: " .. OnOff(A.BagBordersEnabled()))
     if lastError then Print("|cfff87171last error:|r " .. lastError) end
     if not skin then
-        Print("No window skin: check that Blizz UI Enhanced (EllesmereUIBlizzardSkin) is enabled and that "
-            .. "Third-Party Addons skinning is on under Blizzard Skins+ > Window Skins.")
+        Print("No window skin: check that Blizzard Skins+ (EllesmereUIBlizzardSkin) is enabled and that "
+            .. "Skin Third-Party Addons is on under Blizzard Skins+ > Window Skins > Third-Party Addons.")
     end
     if ns then
         Print(("Naowh look: %s"):format(ns.foreverSkin and "Forever (metal) - skin is off" or "Naowh (flat)"))

@@ -10,6 +10,8 @@ Rules (keys in brackets; CLAUDE.md lists them with what each prevents):
 - [eui] Only Engine/EUI.lua touches EllesmereUI directly (its globals, `_` fields, WSkin, media paths).
 - [state] No `_eui*` fields on other addons' frames: keep our state in weak tables keyed by the frame.
 - [grey] No fixed text or icon greys in colour calls: name them in Engine/Palette.lua (P.GREYS).
+- [global] Every name the addon reads or assigns is declared in its file (local, a parameter, a for
+  variable) or is a known global below: a helper that moved to another file, or a typo, reads nil.
 
 Exception, on the offending line or the line above, with an approver and a reason:
     -- lint-allow: polling by Angelos: one-shot worker that removes itself
@@ -24,7 +26,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 addon = root / 'EUIAdditionalSkinning'
 SKIP = {'.git', 'dist'}
-KEYS = {'format', 'forever-global', 'polling', 'combat', 'setscript', 'docs', 'eui', 'state', 'grey'}
+KEYS = {'format', 'forever-global', 'polling', 'combat', 'setscript', 'docs', 'eui', 'state', 'grey', 'global'}
 CODE_DIRS_SKIP = {'tests', 'benchmarks', 'scripts'}
 PALETTE = 'EUIAdditionalSkinning/Engine/Palette.lua'
 # A grey: three decimal numbers, red equal to green and blue at most 0.05 above, between 0.3 and
@@ -75,6 +77,65 @@ EUI_RE = re.compile(r'(?<![:\w])EllesmereUI(DB)?\b|\b_ModuleNS\b|\bWSkin\b|\b_EC
                     r'|(?<![\w.])PP\.|(?<!EUI)\.(AtlasBorder|ButtonBorderColor|ButtonBorder|RefreshBorders)\b')
 # Checked on the raw line (strings intact): EllesmereUI's media folder and rawget(_G, "EllesmereUI").
 EUI_RAW_RE = re.compile(r'AddOns\\+EllesmereUI\\+|rawget\s*\(\s*_G\s*,\s*["\']EllesmereUI', re.I)
+# [global] The globals the addon may use without declaring them: Lua's own, the WoW API it calls
+# today and the three it defines. A new WoW global goes in WOW_GLOBALS when the code first needs it.
+LUA_GLOBALS = set('''_G assert collectgarbage error getmetatable ipairs loadstring math next pairs pcall
+    print rawequal rawget rawset select setmetatable string table tonumber tostring type unpack xpcall'''.split())
+WOW_GLOBALS = set('''AbbreviateNumbers BreakUpLargeNumbers BugSackFrame CLASS_ICON_TCOORDS C_AddOnProfiler
+    C_AddOns C_DamageMeter C_QuestLog C_Spell C_Texture C_Timer CreateColor CreateFont CreateFrame
+    CurveConstants DEFAULT_CHAT_FRAME Enum EnumerateFrames FACTION_ALLIANCE FACTION_HORDE GameTooltip
+    GetCursorPosition GetFileIDFromPath GetInventoryItemID GetLocale GetMouseFoci GetMouseFocus
+    GetNumGroupMembers GetTime ITEM_QUALITY_COLORS InCombatLockdown IsControlKeyDown IsInGroup IsInRaid
+    IsShiftKeyDown LOCALIZED_CLASS_NAMES_MALE LibStub MenuUtil NORMAL_FONT_COLOR PixelUtil
+    RAID_CLASS_COLORS STANDARD_TEXT_FONT SetPortraitTexture SlashCmdList ToggleDropDownMenu
+    UIDropDownMenu_AddButton UIDropDownMenu_CreateInfo UIDropDownMenu_Initialize UIParent
+    UnitAffectingCombat UnitCanAttack UnitClass UnitClassification UnitCreatureType
+    UnitDetailedThreatSituation UnitExists UnitFactionGroup UnitGUID UnitHealth UnitHealthMax
+    UnitHealthPercent UnitIsUnit UnitLevel UnitName debugprofilestop geterrorhandler hooksecurefunc
+    issecretvalue strsplit time wipe'''.split())
+OWN_GLOBALS = {'EUIAdditionalSkinningDB', 'SLASH_EUIADDITIONALSKINNING1', 'SLASH_EASNF1'}
+KNOWN_GLOBALS = LUA_GLOBALS | WOW_GLOBALS | OWN_GLOBALS
+LUA_WORDS = set('''and break do else elseif end false for function goto if in local nil not or repeat
+    return then true until while self'''.split())
+NAME_RE = re.compile(r'[A-Za-z_]\w*')
+
+
+def declared_names(code):
+    """Every name a file declares anywhere: locals, local functions, parameters and for variables.
+    Scope is ignored, so this finds names that exist nowhere in the file, not every scope slip."""
+    names = set(re.findall(r'\blocal\s+function\s+(\w+)', code))
+    for pattern in (r'\blocal\s+((?:\w+\s*,\s*)*\w+)', r'\bfunction\b[^(]*\(([^)]*)\)',
+                    r'\bfor\s+((?:\w+\s*,\s*)*\w+)\s*(?:=|in\b)'):
+        for m in re.finditer(pattern, code):
+            names.update(re.findall(r'\w+', m.group(1)))
+    return names
+
+
+def undeclared_globals(code):
+    """(line, name, 'reads' or 'assigns') for each use of a name that is neither declared in the
+    file nor a known global. Field names (a.b, a:b), table keys ({b = 1}) and numbers are skipped."""
+    names, depth, found = declared_names(code), 0, []
+    for number, line in enumerate(code.splitlines(), 1):
+        position = 0
+        for m in NAME_RE.finditer(line):
+            depth += line.count('{', position, m.start()) - line.count('}', position, m.start())
+            position = m.start()
+            name, before = m.group(0), line[:m.start()].rstrip()
+            if name in LUA_WORDS or name in names or name in KNOWN_GLOBALS:
+                continue
+            field = (before.endswith('.') and not before.endswith('..')) or before.endswith(':')
+            if field or (m.start() and line[m.start() - 1].isdigit()):
+                continue
+            after = line[m.end():].lstrip()
+            if after.startswith('=') and not after.startswith('=='):
+                if depth == 0:
+                    found.append((number, name, 'assigns'))
+                continue
+            found.append((number, name, 'reads'))
+        depth += line.count('{', position) - line.count('}', position)
+    return found
+
+
 ALLOW_RE = re.compile(r'lint-allow:\s*([\w-]+)(?:\s+until\s+(\S+))?(?:\s+by\s+([^:]*?))?\s*(?::\s*(.*))?$')
 today = datetime.date.today()
 problems = []
@@ -162,7 +223,11 @@ for path in files('*.lua', '*.toc', '*.py', '*.md'):
     if path.suffix != '.lua' or CODE_DIRS_SKIP & set(path.relative_to(root).parts):
         continue
     skin = rel.startswith('EUIAdditionalSkinning/Skins/')
-    for number, line in enumerate(code_only(text).splitlines(), 1):
+    code = code_only(text)
+    for number, name, use in undeclared_globals(code):
+        report(rel, number, 'global', f'{use} {name}, which is not declared in this file nor a known global '
+               '(declare it local, or add a real WoW global to WOW_GLOBALS in scripts/lint.py)', lines)
+    for number, line in enumerate(code.splitlines(), 1):
         for m in FOREVER_RE.finditer(line):
             report(rel, number, 'forever-global', f'{m.group(1)} is missing on WoW Forever; use {FOREVER[m.group(1)]}', lines)
         if re.search(r'["\']OnUpdate|NewTicker\s*\(', lines[number - 1]) and not lines[number - 1].lstrip().startswith('--'):

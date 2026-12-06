@@ -293,23 +293,16 @@ end
 -- Pixels and shapes
 ---------------------------------------------------------------------------
 
+-- Blizzard's pixel size in UI units (PixelUtil), or 1 when it is not known.
 function Skin.PixelFactor()
-    if PixelUtil and type(PixelUtil.GetPixelToUIUnitFactor) == "function" then
-        local factor = PixelUtil.GetPixelToUIUnitFactor()
-        if type(factor) == "number" and factor > 0 then return factor end
-    end
-    if type(GetPhysicalScreenSize) == "function" then
-        local _, h = GetPhysicalScreenSize()
-        if type(h) == "number" and h > 0 then return 768 / h end
-    end
+    local factor = PixelUtil and type(PixelUtil.GetPixelToUIUnitFactor) == "function"
+        and PixelUtil.GetPixelToUIUnitFactor()
+    if root.PlainNumber(factor) and factor > 0 then return factor end
     return 1
 end
 
-function Skin.Pixel(frame)
-    local scale = frame and frame:GetEffectiveScale() or 1
-    if type(scale) ~= "number" or scale <= 0 then scale = 1 end
-    return Skin.PixelFactor() / scale
-end
+-- One screen pixel in the frame's units: the engine's ns.OnePixel.
+Skin.Pixel = root.OnePixel
 
 function Skin.Density()
     local scale = UIParent and UIParent:GetEffectiveScale() or 1

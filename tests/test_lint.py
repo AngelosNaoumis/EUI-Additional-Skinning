@@ -2,7 +2,9 @@
 and gateway calls (ns.EUI.AtlasBorder, ...) and strings that only name EllesmereUI are not.
 [state]: an `_eui*` field on a frame is reported; the same state in a weak table is not.
 [grey]: a fixed text grey in a colour call or an r, g, b assignment is reported; palette reads,
-white, black, dark fills, coloured tints and texture coordinates are not."""
+white, black, dark fills, coloured tints and texture coordinates are not.
+[global]: a read or assignment of a name the file never declares is reported (the /easnf debug crash
+read a table that had moved to another file); fields, table keys, known globals and locals are not."""
 import shutil
 import subprocess
 import sys
@@ -35,6 +37,10 @@ GREY_BAD = ['H.Font(label, 0.65, 0.65, 0.68)', 'icon:SetVertexColor(0.8, 0.8, 0.
 GREY_GOOD = ['H.Font(label, ns.Palette.Grey("muted"))', 'icon:SetVertexColor(1, 1, 1, 0.25)',
              't:SetColorTexture(0.08, 0.08, 0.08, 0.7)', 'icon:SetVertexColor(0.75, 0.53, 0.32)',
              'icon:SetTexCoord(0.88, 0.88, 0.88, 0.64)']
+GLOBAL_BAD = ['local z1 = bagBorders.count', 'Resync()', 'heldUp = true', 'local z2 = "n: " .. missingCount']
+GLOBAL_GOOD = ['local z3 = ns.Meter and ns:GetName()', 'local z4 = {count = 1, owner = UIParent}',
+               'local z5 = "x" .. tostring(1e5)', 'for z6, z7 in pairs({}) do print(z6, z7) end',
+               'local function Z8(z9) return z9 end', 'local z10 = issecretvalue and InCombatLockdown()']
 GOOD = [
     'local q = ns.EUI.AtlasBorder(frame)',
     'local r = A.EUI.ButtonBorderColor(frame, 1, 1, 1, 1)',
@@ -48,7 +54,8 @@ with tempfile.TemporaryDirectory() as temp:
     target = copy / 'EUIAdditionalSkinning' / 'Engine' / 'Dev.lua'
     before = target.read_text()
     first = before.count('\n') + 1
-    target.write_text(before + '\n'.join(BAD + GOOD + STATE_BAD + STATE_GOOD + GREY_BAD + GREY_GOOD) + '\n', newline='\n')
+    target.write_text(before + '\n'.join(BAD + GOOD + STATE_BAD + STATE_GOOD + GREY_BAD + GREY_GOOD
+                                     + GLOBAL_BAD + GLOBAL_GOOD) + '\n', newline='\n')
     gateway = copy / 'EUIAdditionalSkinning' / 'Engine' / 'EUI.lua'
     gateway.write_text(gateway.read_text() + 'local z = _G.EllesmereUI\n', newline='\n')
     result = subprocess.run([sys.executable, 'scripts/lint.py'], cwd=copy, capture_output=True, text=True)
@@ -68,6 +75,16 @@ with tempfile.TemporaryDirectory() as temp:
     failures += [f'[grey] not reported: {GREY_BAD[i]}' for i in range(len(GREY_BAD)) if base + i not in grey]
     failures += [f'[grey] wrongly reported: {GREY_GOOD[i]}' for i in range(len(GREY_GOOD))
                  if base + len(GREY_BAD) + i in grey]
+    flagged_global = {int(line.split(':')[1]) for line in result.stdout.splitlines()
+                      if line.startswith('EUIAdditionalSkinning/Engine/Dev.lua:') and '[global]' in line}
+    base += len(GREY_BAD) + len(GREY_GOOD)
+    failures += [f'[global] not reported: {GLOBAL_BAD[i]}' for i in range(len(GLOBAL_BAD))
+                 if base + i not in flagged_global]
+    failures += [f'[global] wrongly reported: {GLOBAL_GOOD[i]}' for i in range(len(GLOBAL_GOOD))
+                 if base + len(GLOBAL_BAD) + i in flagged_global]
+    others = [line for line in result.stdout.splitlines() if '[global]' in line
+              and not line.startswith('EUIAdditionalSkinning/Engine/Dev.lua:')]
+    failures += [f'[global] reported outside the test lines: {line}' for line in others]
     if any(line.startswith('EUIAdditionalSkinning/Engine/Palette.lua:') for line in result.stdout.splitlines()):
         failures.append('[grey] the palette itself was reported')
     if any(line.startswith('EUIAdditionalSkinning/Engine/EUI.lua:') for line in result.stdout.splitlines()):
@@ -79,4 +96,5 @@ if failures:
     sys.exit(1)
 print(f'PASS: lint [eui] reports all {len(BAD)} direct EllesmereUI reaches and none of the {len(GOOD)} allowed forms; '
       f'[state] reports {len(STATE_BAD)} frame fields and none of {len(STATE_GOOD)} weak-table forms; '
-      f'[grey] reports {len(GREY_BAD)} fixed greys and none of {len(GREY_GOOD)} other forms')
+      f'[grey] reports {len(GREY_BAD)} fixed greys and none of {len(GREY_GOOD)} other forms; '
+      f'[global] reports {len(GLOBAL_BAD)} undeclared names and none of {len(GLOBAL_GOOD)} declared or known forms')

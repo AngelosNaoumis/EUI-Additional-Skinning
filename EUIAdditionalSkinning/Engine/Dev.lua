@@ -154,10 +154,15 @@ ns.SlashCommands.dump = DebugOnly(function(argument, Print)
         return Print("Saved dumps cleared.")
     end
     local target = argument == "mouse" and MouseFrame() or _G[argument or ""]
-    if type(target) ~= "table" or not target.GetObjectType then
+    if not Read(target, "GetObjectType") then
         return Print("Usage: /eas dump <GlobalFrameName>, dump mouse, or dump clear")
     end
-    local name = argument == "mouse" and (target.GetName and target:GetName() or "mouse") or argument
+    -- The frame under the cursor can be restricted: its name is read safely, "mouse" when unknown.
+    local name = argument
+    if argument == "mouse" then
+        local ok, frameName = Read(target, "GetName")
+        name = ok and type(frameName) == "string" and frameName or "mouse"
+    end
     local db = ns.DB()
     db.dumps = db.dumps or {}
     local lines = Dump(target)

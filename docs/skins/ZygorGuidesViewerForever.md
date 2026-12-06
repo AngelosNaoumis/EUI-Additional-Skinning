@@ -23,8 +23,9 @@ plugin by riotinprogress (MIT); see "Credits" below.
 | Action buttons | Icons cropped square, the **HUD Border**, an accent highlight; the bar's backdrop clear; its close button in our xmark. |
 | Map button | **Hide Map Button** (on by default) hides Zygor's world map button (`ZygorWorldMapMenu`). |
 | Auction house button | **Hide Auction House Button** (on by default) hides Zygor's Gold button on the auction house window. |
+| Quest tracker | **Hide Quest Tracker** (off by default): a checkbox on the viewer's toolbar, left of the share button, and the same setting under TRACKER. While ticked, WoW's quest tracker is hidden whenever the guide viewer shows and comes back when the viewer closes or the box is unticked. |
 
-Settings are in the skin's three-dot popup: TRACKER, ARROW, BUTTONS. All apply at once except
+Settings are in the skin's three-dot popup: TRACKER (with Hide Quest Tracker), ARROW, BUTTONS. All apply at once except
 Arrow Design, which needs a `/reload`.
 
 ## Frame map
@@ -43,6 +44,9 @@ From Zygor's source (GPL, read for names only). The skin reaches all of it throu
 | Action buttons | `ZGV.ActionBar.Frame` (secure, left alone), `.ButtonOverlayPool` (plain overlay buttons with `.icon`), `:ReanchorButtons()` after each refill (hooked). |
 | Map button | `ZygorWorldMapMenu` = `ZGV.MapCoords.MapButtonFrame`, made by `MapCoords:SetupMapButtons()` (hooked). |
 | AH button | `ZGV.Gold.Appraiser.AuctionButtonFrame` (no name), made by `Appraiser:MakeOptionsButton()` on the auction house's first display mode change (hooked). |
+| Quest checkbox | Ours (a `CheckButton`, `UICheckButtonTemplate`, `S.Checkbox`, in `ns.OwnFrames`) on `Border.Toolbar`, its right edge 5 px left of `Toolbar.GuideShareButton` (Zygor's own button gap). |
+| Viewer shown | `ZGV.Frame:IsVisible()`; message `ZGV_FRAME_VISIBILITY` from the viewer's `OnShow` / `OnHide`. |
+| Quest tracker | With EllesmereUI Quest Tracker: `_EQT_SetSuppressed(key, on)` (`ns.EUI.SetQuestTrackerSuppressed`, key `EUIAdditionalSkinning.Zygor`), which hides its own tracker or Blizzard's. Without it: `ObjectiveTrackerFrame` (Zygor's `ZGV.Replacements.ObjectiveTracker` on this client). |
 
 ## Decisions
 
@@ -63,6 +67,17 @@ From Zygor's source (GPL, read for names only). The skin reaches all of it throu
 - **Hiding the map and auction house buttons** is the one place the skin hides another addon's
   frames, on the player's request: `Hide()` plus an `OnShow` post-hook. Hiding also stops the
   `OnUpdate` scripts Zygor runs on them every frame.
+- **Hiding WoW's quest tracker** is the other exception, also on the player's request. With
+  EllesmereUI Quest Tracker loaded it goes through that addon's suppression call: it hides
+  whichever tracker it draws (its Custom Quest Tracker leaves Blizzard's frame invisible, so
+  hiding Blizzard's frame would do nothing there) and handles combat; callers stack by key, as its
+  Mythic+ timer does. Without it, `ObjectiveTrackerFrame` is hidden with `Hide()` plus an
+  `OnShow` post-hook. Edit Mode makes that frame's `Hide` and `Show` protected in combat, so it
+  changes only out of combat (the change waits for combat's end, `C.Defer`) and is left alone
+  when explicitly protected. It is hidden only while the guide viewer shows, so the checkbox that
+  brings it back is always in reach. Runtime only: nothing is saved in either addon, so a
+  `/reload` with the skin off leaves the tracker as it was. Zygor's own `hidetracker` profile
+  option (not in its settings window) is left alone.
 - **Not taken from Zygor Bridge**: moving the tabs into the title bar (a layout change), its
   per-frame fade driver for gradient bars, wrapping Zygor's `info` text function (would replace
   a callback), recolouring the arrow text every update, the guide menu and settings windows.
@@ -76,6 +91,8 @@ From Zygor's source (GPL, read for names only). The skin reaches all of it throu
   lines, the arrow frames and the active action overlays; every write is compared first, and
   borders are drawn again only when the HUD border style changes.
 - Per Zygor redraw (`DoUpdateFrame`): one walk of the shown step lines.
+- Quest tracker: per pass one setting read and one visibility read; the tracker changes only when
+  the wanted state changes. The viewer's show and hide (`ZGV_FRAME_VISIBILITY`) queue one pass.
 - Per frame: while a picture **Arrow Design** is chosen (the default), each arrow update picks the
   sheet frame for the angle (texture coordinates only change when the frame does).
 
@@ -84,6 +101,10 @@ From Zygor's source (GPL, read for names only). The skin reaches all of it throu
 - Zygor's dropdown menus, guide menu, settings and other windows keep Zygor's look.
 - The arrow text keeps Zygor's colour codes.
 - Arrow Design applies after a `/reload`.
+- The quest tracker checkbox has no label (the toolbar is small); its tooltip names it. On a very
+  narrow viewer it may crowd the step number. Not yet checked in game.
+- Without EllesmereUI Quest Tracker, the quest tracker can't be hidden or given back during
+  combat; it changes when combat ends.
 
 ## Credits
 
@@ -98,3 +119,4 @@ The full notices are in `LICENSE`.
 ## History
 
 - First version: viewer, arrow, action buttons, map and auction house button options.
+- Hide Quest Tracker: checkbox on the toolbar and TRACKER setting, off by default.

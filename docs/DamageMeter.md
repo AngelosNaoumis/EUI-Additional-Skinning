@@ -79,9 +79,10 @@ forbidden frames, our own frames (`ns.OwnFrames`: the threat meter and its tab) 
 hidden. A frame protected only through a secure child inside it (EllesmereUI's data bars, with
 their Hearth button) is hidden and given back out of combat only: in combat it stays as it is, and
 when combat ends (`PLAYER_REGEN_ENABLED`) it is hidden or given back to match its meter, from the
-kept list. That catch-up runs only after a fight that held such a frame. Turning a switch off shows
-what it hid; turning it on while its meter is hidden hides them at once. The player asks for this,
-so these frames are really hidden, not faded: the exception to the rule for other addons' frames.
+kept list, never a scan. That catch-up runs only after a fight that held such a frame; any other
+fight ends with no work. Turning a switch off shows what it hid; turning it on while its meter is
+hidden hides them at once. The player asks for this, so these frames are really hidden, not faded:
+the exception to the rule for other addons' frames.
 
 Limits: a frame anchored to a meter after its scan (another addon building a frame late, or the
 player anchoring something new) is not found until `/eas attached` or a `/reload`. A frame its addon

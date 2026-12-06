@@ -27,6 +27,7 @@ local designFrames = setmetatable({}, {__mode = "k"}) -- our design texture -> t
 local actionBorders = setmetatable({}, {__mode = "k"}) -- action overlay -> {host, drawn}
 local highlights = setmetatable({}, {__mode = "k"}) -- action overlay highlight -> looks generation
 local hiddenByUs = setmetatable({}, {__mode = "k"}) -- Zygor button frame -> true while we hide it
+local quest = {} -- the quest tracker option: our checkbox (check), what we hide (hidden, "eui" or "blizzard")
 local looksGeneration = 1 -- bumped when our colours or font change: what depends on them is redone
 local arrowColorsFor -- the looks generation and colour mode the arrow colours were last set for
 
@@ -45,6 +46,9 @@ ns.RegisterSkinSettings(ID, {
     {section = "TRACKER", settings = {
         {key = "background", type = "slider", label = "Background Opacity", default = 80, min = 0, max = 100,
             step = 5, tooltip = "Opacity of the guide viewer's background, 0 to 100 %.", apply = Refresh},
+        {key = "hideQuestTracker", type = "toggle", label = "Hide Quest Tracker", default = false,
+            tooltip = "Hide WoW's quest tracker while the guide viewer shows. Also a checkbox on the viewer's toolbar.",
+            apply = Refresh},
     }},
     {section = "ARROW", settings = {
         {key = "arrowColors", type = "dropdown", label = "Arrow Colors", default = "eui",
@@ -576,7 +580,105 @@ local function AuctionButton(z)
     SyncHidden(Field(Field(z.Gold, "Appraiser"), "AuctionButtonFrame"), Setting("hideAuctionButton", true))
 end
 
--- 10. Passes and install ------------------------------------------------------------------
+-- 10. WoW's quest tracker -----------------------------------------------------------------
+-- Hidden while the guide viewer shows, on request (our checkbox left of Zygor's share button, or
+-- the TRACKER setting). With EllesmereUI Quest Tracker, through its suppression call: it hides
+-- whichever tracker it draws and handles combat. Without it, Blizzard's ObjectiveTrackerFrame:
+-- Edit Mode makes its Hide and Show protected in combat, so it changes only out of combat (held
+-- until combat ends) and never when explicitly protected. Runtime only: nothing is saved.
+
+local SUPPRESS_KEY = "EUIAdditionalSkinning.Zygor"
+local QUEST_GAP = 5 -- Zygor's own gap between toolbar buttons (ViewerFrame.xml)
+local QUEST_SIZE = 16
+
+local function BlizzardTracker()
+    local frame = rawget(_G, "ObjectiveTrackerFrame")
+    if type(frame) ~= "table" or type(frame.Hide) ~= "function" then return nil end
+    local ok, forbidden = pcall(frame.IsForbidden, frame)
+    if not ok or forbidden then return nil end
+    local okProtected, _, explicit = pcall(frame.IsProtected, frame)
+    if not okProtected or explicit then return nil end
+    return frame
+end
+
+-- Blizzard shows its tracker again on its own (Edit Mode, quest updates): hide it again.
+local function KeepHidden(frame)
+    if quest.hidden ~= "blizzard" or not ns.IsEnabled(C.module) then return end
+    if InCombatLockdown() then
+        C.Defer("questTracker", C.refresh)
+    else
+        frame:Hide()
+    end
+end
+
+local function HideBlizzard(frame, hide)
+    if InCombatLockdown() then
+        C.Defer("questTracker", C.refresh)
+        return
+    end
+    if hide then
+        if not quest.hooked then
+            quest.hooked = true
+            frame:HookScript("OnShow", KeepHidden)
+        end
+        quest.hidden = "blizzard"
+        if frame:IsShown() then frame:Hide() end
+    else
+        quest.hidden = nil
+        if not frame:IsShown() then frame:Show() end
+    end
+end
+
+local function SyncQuestTracker(hide)
+    if (quest.hidden ~= nil) == hide then return end
+    if quest.hidden ~= "blizzard" and ns.EUI.SetQuestTrackerSuppressed(SUPPRESS_KEY, hide) then
+        quest.hidden = hide and "eui" or nil
+        return
+    end
+    local frame = BlizzardTracker()
+    if frame then HideBlizzard(frame, hide) end
+end
+
+local function QuestCheckClick(check)
+    ns.SetSkinSetting(ID, "hideQuestTracker", check:GetChecked() and true or false, false)
+    Refresh()
+end
+
+local function QuestCheckEnter(check)
+    GameTooltip:SetOwner(check, "ANCHOR_TOP")
+    GameTooltip:SetText("Hide Quest Tracker")
+    GameTooltip:AddLine("Hide WoW's quest tracker while the guide viewer shows.", 1, 1, 1, true)
+    GameTooltip:Show()
+end
+
+local function QuestCheckLeave() GameTooltip:Hide() end
+
+-- Our checkbox on Zygor's toolbar, left of its share button.
+local function QuestCheck(z)
+    if quest.check then return quest.check end
+    local toolbar = Field(Field(z.Frame, "Border"), "Toolbar")
+    local share = Field(toolbar, "GuideShareButton")
+    if not (H.Allowed(toolbar) and H.Allowed(share)) then return nil end
+    local check = CreateFrame("CheckButton", nil, toolbar, "UICheckButtonTemplate")
+    ns.OwnFrames[check] = true
+    check:SetSize(QUEST_SIZE, QUEST_SIZE)
+    check:SetPoint("RIGHT", share, "LEFT", -QUEST_GAP, 0)
+    S.Checkbox(check)
+    check:HookScript("OnClick", QuestCheckClick)
+    check:HookScript("OnEnter", QuestCheckEnter)
+    check:HookScript("OnLeave", QuestCheckLeave)
+    quest.check = check
+    return check
+end
+
+local function QuestTracker(z)
+    local on = Setting("hideQuestTracker", false)
+    local check = QuestCheck(z)
+    if check and (check:GetChecked() and true or false) ~= on then check:SetChecked(on) end
+    SyncQuestTracker(on and ns.IsVisible(z.Frame))
+end
+
+-- 11. Passes and install ------------------------------------------------------------------
 
 local function Pass()
     local z = Zygor()
@@ -587,6 +689,7 @@ local function Pass()
     ActionButtons(z)
     MapButton(z)
     AuctionButton(z)
+    QuestTracker(z)
 end
 
 local function Install(ctx)
@@ -600,7 +703,9 @@ local function Install(ctx)
         if message == "SKIN_UPDATED" then H.Safe(Patch, z, false) end
         ctx.refresh()
     end
-    for _, message in ipairs({"SKIN_UPDATED", "GUIDE_CHANGED", "ZGV_GUIDE_LOADED", "ZGV_STEP_CHANGED", "WINDOW_SHOWN"}) do
+    -- ZGV_FRAME_VISIBILITY: the viewer showed or hid (its OnShow / OnHide), for the quest tracker.
+    for _, message in ipairs({"SKIN_UPDATED", "GUIDE_CHANGED", "ZGV_GUIDE_LOADED", "ZGV_STEP_CHANGED", "WINDOW_SHOWN",
+        "ZGV_FRAME_VISIBILITY"}) do
         z:AddMessageHandler(message, Message)
     end
     -- Zygor sets step-line colours on every redraw and sends no message: rows are dressed right

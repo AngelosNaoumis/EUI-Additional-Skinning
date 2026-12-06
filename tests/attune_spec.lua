@@ -263,4 +263,13 @@ assert(deco[detail.rows[1]] and deco[rewardsFrame.rows[1]], 'rows from a later A
 -- Switched off marks the skin disabled.
 EUIAdditionalSkinningDB.skins = {Attune = false}
 assert(not ns.IsEnabled(T.Module('Attune')), 'Attune did not respect skins.Attune = false')
+-- Attune's pixel-sized lines and glyphs use the engine's one pixel (ns.OnePixel, Blizzard's PixelUtil).
+PixelUtil = {GetPixelToUIUnitFactor = function() return 0.5 end}
+local probe = CreateFrame('Frame', nil, UIParent)
+probe.GetEffectiveScale = function() return 0.8 end
+assert(P.Skin.Pixel(probe) == 0.5 / 0.8 and P.Skin.PixelFactor() == 0.5, 'Attune pixel size not the engine one')
+local glyph = P.Kit.Glyph(probe, 'close', 10, 'textDim'); glyph.GetEffectiveScale = probe.GetEffectiveScale
+glyph:SetKind('close')
+assert(glyph.renderedUnit == 0.5 / 0.8, 'Attune glyph not drawn on the engine pixel')
+PixelUtil = nil
 print('PASS: Attune 1:1 BeautifulSkins port (window, tree, graph, Next window, live accent, combat, off switch)')

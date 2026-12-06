@@ -52,8 +52,8 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | No globals WoW Forever lacks (`GetItemInfo`, ...): use the `C_` form. | `lint.py` [forever-global] |
 | No `OnUpdate` scripts or repeating timers in skins; hooks and events only. | `lint.py` [polling] |
 | Skins don't handle combat themselves (`ns.Skin`/`Scoped` defer passes). | `lint.py` [combat] |
-| Visual only: post-hooks (`H.Hook`, `H.Script`), never `SetScript` on a target's frames, never replace a target's callbacks, fade art with alpha. **Factory exceptions:** Naowh Forever and OneForAll wrap selected factories and preserve their return values; OneForAll also wraps its gear planner's `paintSlots` to keep a known item quality (ARCHITECTURE.md), and GearQuest Forever calls `Tracker:Refresh` once after a font change so rows are laid out again (`docs/skins/GearQuestForever.md`). Zygor Guides Viewer writes values into Zygor's active style table (`ZGV.CurrentSkinStyle`, never its saved settings) and, when the player asks, hides Zygor's world map and auction house buttons (`docs/skins/ZygorGuidesViewerForever.md`). The Damage Meter Card's Attached Elements switches, when the player turns them on, `Hide()` and `Show()` other addons' frames anchored to a meter (`docs/DamageMeter.md`). | `lint.py` [setscript]; review |
-| Reject protected and forbidden frames (`H.Allowed` first). OneForAll handles inherited protection out of combat within target windows and skips explicitly protected controls. The Damage Meter Card's Attached Elements hide and show frames with inherited protection out of combat only, and skip explicitly protected ones. | `H.Scan` skips them; review |
+| Visual only: post-hooks (`H.Hook`, `H.Script`), never `SetScript` on a target's frames, never replace a target's callbacks, fade art with alpha. **Factory exceptions:** Naowh Forever and OneForAll wrap selected factories and preserve their return values; OneForAll also wraps its gear planner's `paintSlots` to keep a known item quality (ARCHITECTURE.md), and GearQuest Forever calls `Tracker:Refresh` once after a font change so rows are laid out again (`docs/skins/GearQuestForever.md`). Zygor Guides Viewer writes values into Zygor's active style table (`ZGV.CurrentSkinStyle`, never its saved settings) and, when the player asks, hides Zygor's world map and auction house buttons and, while its guide viewer shows, WoW's quest tracker (EllesmereUI Quest Tracker's `_EQT_SetSuppressed`, else `ObjectiveTrackerFrame` out of combat; `docs/skins/ZygorGuidesViewerForever.md`). The Damage Meter Card's Attached Elements switches, when the player turns them on, `Hide()` and `Show()` other addons' frames anchored to a meter (`docs/DamageMeter.md`). | `lint.py` [setscript]; review |
+| Reject protected and forbidden frames (`H.Allowed` first). OneForAll handles inherited protection out of combat within target windows and skips explicitly protected controls. The Damage Meter Card's Attached Elements hide and show frames with inherited protection out of combat only, and skip explicitly protected ones. Zygor's Hide Quest Tracker changes Blizzard's `ObjectiveTrackerFrame` out of combat only (held until combat ends) and skips it when explicitly protected. | `H.Scan` skips them; review |
 | Every skin is a catalog entry plus `ns.DefineSkin`; never add option rows by hand. | `tests/options_spec.lua` |
 | Every skin has `docs/skins/<Addon>.md` and a spec that loads it; `docs/API.md` matches the code. | `lint.py` [docs] |
 | Only `Engine/EUI.lua` touches EllesmereUI directly (`_G.EllesmereUI`, `EllesmereUIDB`, `_` fields, WSkin, its media paths); everything else calls `ns.EUI`. A new internal gets one guarded function there and a line in `EUI.INTERNALS`. | `lint.py` [eui] |
@@ -67,7 +67,7 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | This addon is GPL-2.0. Code or art taken from elsewhere needs a GPL-2.0-compatible licence (MIT, BSD, GPL-2.0); keep its notice in the file. Exceptions: the Gilroy fonts (`Media/Fonts/Gilroy-*.ttf`) are bundled under the author's own commercial licence, noted in `LICENSE`; the Font Awesome Free icons (`Media/Zygor/fontawesome-*.tga`) are CC BY 4.0, noted in `LICENSE` and README's credits; and the Quicksand, Outfit and Adobe Blank 2 fonts are bundled unmodified under the SIL Open Font License 1.1, its full text in `LICENSE`. Don't add other non-free files. | Judgment |
 
 Exceptions: a tag on the line or the line above, naming who and why; an optional date expires it.
-Keys: `format`, `forever-global`, `polling`, `combat`, `setscript`, `docs`, `eui`, `state`, `grey`.
+Keys: `format`, `forever-global`, `polling`, `combat`, `setscript`, `docs`, `eui`, `state`, `grey`, `global`.
 
 ```lua
 local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by Angelos: Foo has no event for this yet
@@ -159,7 +159,10 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
   `CurrentSkinStyle`, `Frame:ApplySkin`, `Frame.Border` buttons, `Frame.stepFramePools`, `Tabs.Pool`,
   `ProgressBar`, `Pointer.ArrowSkins`, `ActionBar.ButtonOverlayPool`/`ReanchorButtons`,
   `MapCoords.SetupMapButtons`/`MapButtonFrame`, `Gold.Appraiser.MakeOptionsButton`/`AuctionButtonFrame`,
-  `DoUpdateFrame` and the `SKIN_UPDATED` message (frame map in its doc).
+  `DoUpdateFrame`, the `SKIN_UPDATED` and `ZGV_FRAME_VISIBILITY` messages and `Frame.Border.Toolbar.GuideShareButton`
+  (the Hide Quest Tracker checkbox's anchor) (frame map in its doc).
+- EllesmereUI Quest Tracker's `_EQT_SetSuppressed(key, on)` (`ns.EUI.SetQuestTrackerSuppressed`), for Zygor's Hide Quest
+  Tracker; without it the skin hides Blizzard's `ObjectiveTrackerFrame` itself.
 - `Engine/Dev.lua` (`/eas dump`, `probe`, `perf`) ships in the package; the commands work only with Debug
   Mode on (`ns.DebugMode()`, Skins page) and do no work otherwise.
 - Commands: `/eas` and `/easnf` (Naowh Forever) only; one handler each (`core_spec` checks).

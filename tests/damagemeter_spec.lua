@@ -77,6 +77,8 @@ EllesmereUI = {
 EUIAdditionalSkinningDB = {}
 local ns = T.Load()
 local K, D, R, O = ns.Meter.Kit, ns.Meter.Data, ns.Meter.Runtime, ns.Meter.Options
+-- Only plain numbers are compared or added: a secret one, a numeric string or nil is not.
+assert(K.Num(3) and not K.Num(SECRET) and not K.Num('3') and not K.Num(nil), 'K.Num accepts a value that is not a plain number')
 local function Card() return _G.EUIAdditionalSkinningMeterCard end
 local function Listening(event)
     for _, f in ipairs(T.events) do if f.registered[event] then return true end end
@@ -508,13 +510,17 @@ assert(not held:IsShown(), 'a frame protected through a secure child shown in co
 T.combat = false; T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
 assert(held:IsShown(), 'a frame protected through a secure child not given back when combat ended')
 -- A fight that held nothing ends with no scan of every frame, even with the meter hidden (that
--- scan was a hitch at the end of every fight).
+-- scan was a hitch at the end of every fight); the catch-up never scans.
 window1:Hide(); T.Flush()
 local scans = 0
 EnumerateFrames = function(previous) if previous == nil then scans = scans + 1 end return enumerate(previous) end
+local linkReads, realLinks = 0, ns.EUI.UnlockAnchoredFrames
+ns.EUI.UnlockAnchoredFrames = function(...) linkReads = linkReads + 1; return realLinks(...) end
 T.combat = true; T.Fire('PLAYER_REGEN_DISABLED'); T.Flush()
 T.combat = false; T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
 assert(scans == 0, 'the end of a fight that held nothing scanned every frame ' .. scans .. ' times')
+assert(linkReads == 0, 'the end of a fight that held nothing ran the catch-up')
+ns.EUI.UnlockAnchoredFrames = realLinks
 EnumerateFrames = enumerate
 assert(not held:IsShown(), 'a frame attached to the hidden meter came back after a fight')
 window1:Show()

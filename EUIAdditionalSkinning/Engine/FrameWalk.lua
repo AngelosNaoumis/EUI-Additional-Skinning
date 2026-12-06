@@ -18,14 +18,8 @@ local function Regions(f)
     return {f:GetRegions()}
 end
 
--- Real UI object that is neither forbidden, protected, nor an EUIAdditionalSkinning border host.
-local function Allowed(f)
-    local kind = type(f)
-    return (kind == "table" or kind == "userdata") and type(f.GetObjectType) == "function"
-        and not ns.OwnFrames[f]
-        and not (f.IsForbidden and f:IsForbidden())
-        and not (f.IsProtected and f:IsProtected())
-end
+-- Real UI object that is neither forbidden, protected, nor one of our own frames (ns.ValidFrame).
+local Allowed = ns.ValidFrame
 
 -- A missing value returns at once: callers probe optional fields (cell.Icon) on hot paths.
 local function Texture(value)

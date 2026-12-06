@@ -1,7 +1,7 @@
 -- Core for specs that load engine files without it (the TOC loads Core/Core.lua first): Core's
 -- own pure helpers, read from Core/Core.lua so they cannot drift, plus its event delivery and
 -- own-frame set. Usage: dofile('tests/core_stub.lua')(ns), before the engine files load.
-local HELPERS = {'IsSecret', 'IsPlain', 'PlainNumber', 'IsShown', 'IsVisible', 'Clamp', 'PanelColor'}
+local HELPERS = {'IsSecret', 'IsPlain', 'PlainNumber', 'IsShown', 'IsVisible', 'Clamp', 'PanelColor', 'ValidFrame'}
 
 return function(ns)
     local file = assert(io.open('EUIAdditionalSkinning/Core/Core.lua', 'r'))

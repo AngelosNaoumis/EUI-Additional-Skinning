@@ -54,7 +54,7 @@ local function Refusal(frame)
 end
 
 -- True when a frame may be hidden or shown now. One that combat holds marks the catch-up for
--- combat's end (held), so a fight that held nothing ends with no scan.
+-- combat's end (held), so a fight that held nothing ends with no work at all.
 local held = false
 local function Allowed(frame)
     local why = Refusal(frame)
@@ -261,7 +261,7 @@ ns.OnEvent("PLAYER_ENTERING_WORLD", function()
     Resync()
 end)
 -- Frames protected through a secure child can only be hidden or shown out of combat: when combat
--- held one, its end catches up (from the kept lists, no scan). Otherwise nothing runs.
+-- held one, its end catches up (one A.Sync from the kept lists, never a scan). Otherwise nothing runs.
 ns.OnEvent("PLAYER_REGEN_ENABLED", function()
     if not held then return end
     held = false

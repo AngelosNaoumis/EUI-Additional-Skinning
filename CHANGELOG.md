@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   such as Gold or Durability with a Hearth button) changes only out of combat; combat's end catches up.
   Each meter's attached frames are found once at login, so hiding and showing a meter costs almost
   nothing; a frame anchored to a meter later is found by `/eas attached` or a `/reload`.
+- Zygor Guides Viewer: **Hide Quest Tracker** (off by default), a checkbox on the guide viewer's
+  toolbar, left of the share button, and the same setting under TRACKER. While ticked, WoW's quest
+  tracker is hidden whenever the guide viewer shows and comes back when the viewer closes. With
+  EllesmereUI Quest Tracker it uses that addon's own hide call (its custom tracker too); without it,
+  Blizzard's tracker changes only out of combat.
 - `/eas attached` (Debug Mode): lists the watched meters and the frames attached to each, with
   what was done with them; it scans again and hides any still shown while their meter is hidden.
 
@@ -38,13 +43,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `LICENSE` now carries the SIL Open Font License 1.1 notice for the bundled Quicksand, Outfit and
   Adobe Blank 2 fonts.
 
+### Removed
+
+- `EllesmereUIActionBars` from the TOC's optional dependencies: nothing reads it since the border
+  settings stopped following Action Bar 1.
+
 ### Fixed
 
+- Naowh Forever: `/easnf debug` stopped with an error at its EllesmereUI bag borders line (it read a
+  count that moved out with the bag borders). It now shows whether the bag borders are on.
 - Damage Meter Card: after the threat meter had been hidden once (after a fight), it could come
   back with its rows but no background or border. Each time it comes out, its background and border
   are put back.
 - `/eas probe mouse` showed only its usage line when the cursor was over art on a frame that
   doesn't take the mouse (a HUD panel, the world): it now probes the whole screen at the cursor.
+- `/eas dump mouse` over a restricted frame could stop with an error: it read the frame's name
+  directly. The name is now read safely, and the dump is saved as `mouse` when it is unknown.
+- `/easnf debug` named EllesmereUI's skin module by its old title (Blizz UI Enhanced); it now says
+  Blizzard Skins+ and names the Skin Third-Party Addons switch. The Debug Mode tooltip now lists
+  `/eas attached` too.
 
 ## [3.0.0] - 2026-12-05
 

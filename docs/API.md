@@ -86,14 +86,14 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.CreateSkinHelper(S, module)` | Helper surface H given to every skin: safe calls, hooks, the coalesced queue and the scoped walk; Engine/Art.lua and Engine/Controls.lua add the art and control helpers. | `Engine/FrameWalk.lua:40` |
-| `H.Texture(value)` | Reads H.Allowed late: a skin may replace it (OneForAll handles inherited protection). | `Engine/FrameWalk.lua:49` |
-| `H.Safe(fn, ...)` | Execute fn, reporting each distinct error once through WoW's error handler. | `Engine/FrameWalk.lua:54` |
-| `H.Hook(object, name, callback)` | Post-hook object.name once; executes only while module is enabled. | `Engine/FrameWalk.lua:63` |
-| `H.Script(f, name, callback)` | Post-hook a frame script once (HookScript, never SetScript); enabled-only, errors isolated. | `Engine/FrameWalk.lua:76` |
-| `H.Queue(key, callback)` | Coalesce callbacks under key onto the next frame. | `Engine/FrameWalk.lua:90` |
-| `H.Once(f, key)` | True the first time key is seen for f. | `Engine/FrameWalk.lua:106` |
-| `H.Scan(root, refresh, visit, exclude)` | Walk only the supplied frame subtree; never scans UIParent. | `Engine/FrameWalk.lua:238` |
+| `ns.CreateSkinHelper(S, module)` | Helper surface H given to every skin: safe calls, hooks, the coalesced queue and the scoped walk; Engine/Art.lua and Engine/Controls.lua add the art and control helpers. | `Engine/FrameWalk.lua:34` |
+| `H.Texture(value)` | Reads H.Allowed late: a skin may replace it (OneForAll handles inherited protection). | `Engine/FrameWalk.lua:43` |
+| `H.Safe(fn, ...)` | Execute fn, reporting each distinct error once through WoW's error handler. | `Engine/FrameWalk.lua:48` |
+| `H.Hook(object, name, callback)` | Post-hook object.name once; executes only while module is enabled. | `Engine/FrameWalk.lua:57` |
+| `H.Script(f, name, callback)` | Post-hook a frame script once (HookScript, never SetScript); enabled-only, errors isolated. | `Engine/FrameWalk.lua:70` |
+| `H.Queue(key, callback)` | Coalesce callbacks under key onto the next frame. | `Engine/FrameWalk.lua:84` |
+| `H.Once(f, key)` | True the first time key is seen for f. | `Engine/FrameWalk.lua:100` |
+| `H.Scan(root, refresh, visit, exclude)` | Walk only the supplied frame subtree; never scans UIParent. | `Engine/FrameWalk.lua:232` |
 
 ## Engine/Art.lua
 
@@ -151,5 +151,5 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.EachFrame(fn)` | fn(frame) for every frame, one at a time (no list); nothing without EnumerateFrames. | `Engine/Dev.lua:231` |
-| `ns.RecordPass(id, ms)` | - | `Engine/Dev.lua:393` |
+| `ns.EachFrame(fn)` | fn(frame) for every frame, one at a time (no list); nothing without EnumerateFrames. | `Engine/Dev.lua:236` |
+| `ns.RecordPass(id, ms)` | - | `Engine/Dev.lua:398` |

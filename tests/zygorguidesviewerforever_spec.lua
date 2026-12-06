@@ -1,4 +1,4 @@
--- Zygor Guides Viewer: idle without Zygor; style keys (clear backdrops, accent, blank logo, goal.tga bar, step backdrop copy), font, arrow colours (EUI or Zygor's), shell fill and opacity, HUD border (redrawn on style change), icons with accent hover and share sync, tab underline, refonts, goal rows (tones, flash, other states), progress crop, arrow text and sheet design, action overlays (crop, border, highlight) with the secure bar untouched, map and auction house buttons hidden on request, looks repaint, new style tables, warm passes.
+-- Zygor Guides Viewer: idle without Zygor; style keys (clear backdrops, accent, blank logo, goal.tga bar, step backdrop copy), font, arrow colours (EUI or Zygor's), shell fill and opacity, HUD border (redrawn on style change), icons with accent hover and share sync, tab underline, refonts, goal rows (tones, flash, other states), progress crop, arrow text and sheet design, action overlays (crop, border, highlight) with the secure bar untouched, map and auction house buttons hidden on request, the quest tracker checkbox (EllesmereUI suppression or Blizzard's frame, with the viewer, held in combat), looks repaint, new style tables, warm passes.
 local T = dofile('tests/support.lua')
 local ns = T.Load('Skins/ZygorGuidesViewerForever.lua')
 local ID = 'ZygorGuidesViewerForever'
@@ -211,6 +211,54 @@ assert(mapButton.shown and ahButton.shown, 'buttons not given back')
 mapButton:Hide(); mapButton:Show()
 assert(mapButton.shown, 'map button still hidden after switching off')
 
+-- Quest tracker: our checkbox left of the share button, off by default.
+local questCheck
+for _, child in ipairs(border.Toolbar.children) do if child.kind == 'CheckButton' then questCheck = child end end
+local anchor = questCheck and questCheck.points[1]
+assert(questCheck and ns.OwnFrames[questCheck] and questCheck.skin.Checkbox and anchor[1] == 'RIGHT' and anchor[2] == share
+    and anchor[3] == 'LEFT' and anchor[4] < 0, 'quest tracker checkbox missing or not left of the share button')
+assert(not questCheck:GetChecked(), 'quest tracker checkbox on by default')
+local function Click(on) questCheck:SetChecked(on); questCheck.scripts.OnClick(questCheck); T.Flush() end
+local function Visibility(shown) viewer.shown = shown; Send('ZGV_FRAME_VISIBILITY'); T.Flush() end
+
+-- With EllesmereUI Quest Tracker: its suppression call, Blizzard's frame untouched.
+local suppressed = {}
+_EQT_SetSuppressed = function(key, on) suppressed[#suppressed + 1] = {key, on} end
+local blizzard = T.Frame('Frame', nil, 'ObjectiveTrackerFrame')
+Click(true)
+assert(EUIAdditionalSkinningDB.skinSettings[ID].hideQuestTracker == true, 'checkbox not saved')
+assert(#suppressed == 1 and suppressed[1][2] == true and blizzard.shown, 'EllesmereUI quest tracker not suppressed')
+T.Refresh(ID)
+assert(#suppressed == 1, 'suppression called again on a warm pass')
+Visibility(false)
+assert(#suppressed == 2 and suppressed[2][2] == false, 'quest tracker not given back when the viewer hid')
+Visibility(true)
+Click(false)
+assert(EUIAdditionalSkinningDB.skinSettings[ID].hideQuestTracker == nil and suppressed[#suppressed][2] == false,
+    'unticking did not give the quest tracker back')
+_EQT_SetSuppressed = nil
+
+-- Without it: Blizzard's frame, kept hidden, given back; held through combat.
+EUIAdditionalSkinningDB.skinSettings[ID].hideQuestTracker = true
+T.Refresh(ID)
+assert(questCheck:GetChecked() and not blizzard.shown, 'Blizzard quest tracker not hidden from the setting')
+blizzard:Show()
+assert(not blizzard.shown, 'Blizzard quest tracker shown again')
+Visibility(false)
+assert(blizzard.shown, 'Blizzard quest tracker not given back when the viewer hid')
+Visibility(true)
+assert(not blizzard.shown, 'Blizzard quest tracker not hidden when the viewer showed')
+T.combat = true
+Click(false)
+assert(not blizzard.shown, 'Blizzard quest tracker changed in combat')
+T.combat = false; T.Fire('PLAYER_REGEN_ENABLED'); T.Flush()
+assert(blizzard.shown, 'Blizzard quest tracker not given back after combat')
+blizzard.protectedExplicit = true
+Click(true)
+assert(blizzard.shown, 'an explicitly protected quest tracker was hidden')
+Click(false)
+blizzard.protectedExplicit = nil
+
 -- EllesmereUI's looks change: accent tables in place, one repaint, underline recoloured.
 T.accent = {0.9, 0.1, 0.2}
 painted = applySkins
@@ -238,4 +286,4 @@ for _, region in ipairs(arrowFrame.arrow.regions) do if region.path and region.p
 -- 90 degrees on a 64-frame sheet is frame 16: column 0, row 2 of 8.
 assert(design and design.crop[1] == 0 and design.crop[3] == 0.25 and design.vertex[3] == 0.6
     and arrowFrame.arrow.arr.alpha == 0 and design.width == 40, 'arrow design not drawn')
-print('PASS: Zygor Guides Viewer: idle without Zygor, style keys, font, arrow colours and design, shell and HUD border, icons, tabs, goal rows, progress, action overlays, hidden map/AH buttons, looks, new style tables, warm passes')
+print('PASS: Zygor Guides Viewer: idle without Zygor, style keys, font, arrow colours and design, shell and HUD border, icons, tabs, goal rows, progress, action overlays, hidden map/AH buttons, quest tracker checkbox, looks, new style tables, warm passes')

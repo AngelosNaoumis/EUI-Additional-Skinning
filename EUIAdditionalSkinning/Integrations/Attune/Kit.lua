@@ -168,18 +168,8 @@ for i = 0, 7 do
 end
 Kit.GLYPHS = GLYPHS
 
-local function PixelUnit(frame)
-    local factor
-    if PixelUtil and type(PixelUtil.GetPixelToUIUnitFactor) == "function" then
-        factor = PixelUtil.GetPixelToUIUnitFactor()
-    elseif type(GetPhysicalScreenSize) == "function" then
-        local _, h = GetPhysicalScreenSize()
-        if type(h) == "number" and h > 0 then factor = 768 / h end
-    end
-    local scale = frame:GetEffectiveScale()
-    if type(scale) ~= "number" or scale <= 0 then scale = 1 end
-    return (type(factor) == "number" and factor > 0 and factor or 1) / scale
-end
+-- One screen pixel in the frame's units: the engine's ns.OnePixel.
+local PixelUnit = root.OnePixel
 
 local raster = {}
 local SUB = 4

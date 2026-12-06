@@ -358,6 +358,20 @@ function EUI.RegisterUnlockElement(opts)
     return (pcall(host.RegisterUnlockElements, host, {element}))
 end
 
+-- EllesmereUI Quest Tracker's suppression call (_EQT_SetSuppressed, the global its Mythic+ timer
+-- uses): hides or shows whichever quest tracker it draws (its own or Blizzard's), combat safe;
+-- callers stack by key. Runtime only, never saved. Returns false when it cannot.
+local function QuestTrackerSuppress()
+    local fn = rawget(_G, "_EQT_SetSuppressed")
+    if type(fn) == "function" then return fn end
+end
+
+function EUI.SetQuestTrackerSuppressed(key, hidden)
+    local fn = QuestTrackerSuppress()
+    if not fn then return false end
+    return (pcall(fn, key, hidden == true))
+end
+
 -- Every internal this file reads, with a test for whether it is still there, and the addon that
 -- must be loaded before its absence counts.
 EUI.INTERNALS = {
@@ -380,6 +394,7 @@ EUI.INTERNALS = {
     {"DamageMeters EDM.DB", function() return EUI.DamageMeterSettings() ~= nil end, "EllesmereUIDamageMeters"},
     {"DamageMeters _dmInternals.GetBarTexturePath", function() return EUI.DamageMeterBarTexture() ~= nil end,
         "EllesmereUIDamageMeters"},
+    {"QuestTracker _EQT_SetSuppressed", function() return QuestTrackerSuppress() ~= nil end, "EllesmereUIQuestTracker"},
 }
 
 -- Names of internals that are gone (only those whose module is loaded), for /eas.

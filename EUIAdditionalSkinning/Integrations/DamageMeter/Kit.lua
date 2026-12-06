@@ -84,7 +84,7 @@ end
 
 local function Plain(v) return v ~= nil and ns.IsPlain(v) end
 K.Plain = Plain
-function K.Num(v) return type(v) == "number" and Plain(v) end
+K.Num = ns.PlainNumber -- a plain number: safe to compare and add
 
 -- Colours ---------------------------------------------------------------------------------
 

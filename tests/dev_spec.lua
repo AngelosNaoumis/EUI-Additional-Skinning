@@ -173,6 +173,15 @@ dim.GetRect = Returns(100, 100, 300, 200)
 GetCursorPosition = Returns(Secret(), Secret())
 T.chat = {}; SlashCmdList.EUIADDITIONALSKINNING('probe mouse')
 assert(T.chat[#T.chat]:find('cursor position unavailable', 1, true), 'secret cursor: ' .. tostring(T.chat[#T.chat]))
+-- /eas dump mouse: the frame under the cursor, saved by its name, or as "mouse" when its name is
+-- secret (a restricted frame); never keyed by a secret value.
+local underMouse = T.Frame('Frame', nil, 'DumpUnderMouse')
+GetMouseFoci = function() return {underMouse} end
+SlashCmdList.EUIADDITIONALSKINNING('dump mouse')
+assert(EUIAdditionalSkinningDB.dumps.DumpUnderMouse, 'dump mouse did not save the frame under the cursor by its name')
+underMouse.GetName = Returns(Secret())
+SlashCmdList.EUIADDITIONALSKINNING('dump mouse')
+assert(EUIAdditionalSkinningDB.dumps.mouse, 'dump mouse with a secret frame name was not saved as "mouse"')
 -- /eas dump reads through the same guard: secret name, size and shown state, no error.
 local secretDump = T.Frame('Frame', nil, 'DumpSecret')
 secretDump.GetWidth = Returns(Secret()); secretDump.IsShown = Returns(Secret()); secretDump.GetName = Returns(Secret())

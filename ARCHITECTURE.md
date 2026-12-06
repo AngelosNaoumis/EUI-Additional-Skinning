@@ -17,7 +17,7 @@ FontObjects `Engine/Menus.lua` creates on first use. Nothing else.
 | Skins & Guides | `Skins/*.lua`, `Engine/FieldGuides.lua` | Source-verified frame mapping, target-specific layout and lifecycle hooks |
 | Integrations | `Integrations/Attune/*`, `Integrations/GearQuest/*`, `Integrations/NaowhForever/*.lua` | Attune, GearQuest Forever kits & Naowh Forever theme/border bridges |
 | Damage meter card | `Integrations/DamageMeter/*.lua` | `ns.Meter`: a card of our own with your side of the fight, its threat rows, Unlock Mode, other addons' frames hidden with a meter (Attached Elements), and EllesmereUI's damage meters hidden through their own toggle ([docs/DamageMeter.md](docs/DamageMeter.md)) |
-| Options and tools | `Core/Options.lua`, `Engine/Dev.lua` | The EUI options section; `/eas dump`, `/eas probe`, `/eas perf` (only in Debug Mode, `db.debug`) |
+| Options and tools | `Core/Options.lua`, `Engine/Dev.lua` | The EUI options section; `/eas dump`, `/eas probe`, `/eas perf` (only in Debug Mode, `db.debug`; `/eas attached` lives with the Damage Meter Card in `Integrations/DamageMeter/Attached.lua`) |
 
 Load order is the TOC's: catalog, the EllesmereUI gateway and palette, core, helpers, shapes, menus, dev tools, the Naowh
 integration, options, then the skins, then the damage meter card. A skin file only *defines* its factory;
@@ -54,7 +54,7 @@ session               -> hooks + events; every later change arrives through them
 
 | Shape | Used by | What it gives |
 | --- | --- | --- |
-| `ns.Skin(id, spec)` | Auctionator, BugSack, What's Training?, Field Guides, new skins | Roots by mode, `before`/`visit`/`after` passes, optional `autoControls`/`softBorders`/`immediateShow`/`panels`/`hooks`, `C.Panel`, `C.MenuOwner`, coalesced pass per frame, combat deferral, `ace`, timing for `/eas perf` |
+| `ns.Skin(id, spec)` | Auctionator, BugSack, What's Training?, Field Guides, new skins | Roots by mode, `before`/`visit`/`after` passes, optional `autoControls`/`softBorders`/`immediateShow`/`hooks`, `C.Panel`, `C.MenuOwner`, coalesced pass per frame, combat deferral, `ace`, timing for `/eas perf` |
 | `ns.SkinModule(id, spec)` | Attune, Deadly Boss Mods, Whisper Messenger, BattlegroundEnemiesFixed, GearQuest Forever, Forever Dungeon Journal, OneForAll, Zygor Guides Viewer | Hook-driven skins that own their own frame trees: `install(C)` once, `refresh(C)` as the coalesced pass, optional `events`, `runInCombat`, `looks(C)`, `style(S, module)` (wrap the facade first) |
 
 Both entry points use `ns.StartSkinSession` (on `ns.RegisterModule`), so every skin gets the same
@@ -189,7 +189,7 @@ shown or one of ours needs restoring.
 
 - Required: `EllesmereUI` (public skin API, plugin API, widgets, popups, border style).
 - Optional, loaded first when present: `EllesmereUIBlizzardSkin` (dispatches the skin facade; without
-  it no frame skin activates, the separate EllesmereUI Bags overlay and SharedMedia fonts can still work), `EllesmereUIActionBars` (border style),
+  it no frame skin activates, the separate EllesmereUI Bags overlay and SharedMedia fonts can still work),
   `EllesmereUIBags` (optional bag and bank outer edges), and `SharedMedia_SyntaxErrorUI` (`Core/Media.lua` skips registering its owned `|cFF8C1616SEUI|r |cFFFFFF00Outfit Semibold|r` font when loaded; `LibSharedMedia-3.0` receives the remaining bundled `.ttf` fonts from `Media/Fonts/`).
 - Never: the target addons or NaowhForever.
 

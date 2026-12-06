@@ -1033,6 +1033,11 @@ end
 assert(Chat(''):find('window border default (EllesmereUI Windows)', 1, true)
     and Chat(''):find('HUD border default (EllesmereUI Windows)', 1, true),
     'status does not name the inherited window and HUD border sources')
+-- /easnf debug and debug all run to the end: the status lines, then the frame list.
+local debugReply = Chat('debug')
+assert(debugReply:find('EllesmereUI bag borders: on', 1, true) and debugReply:find('/easnf debug all', 1, true),
+    '/easnf debug did not finish: ' .. debugReply)
+assert(Chat('debug all'):find('EllesmereUI bag borders: on', 1, true), '/easnf debug all did not finish')
 local reply = Chat('edge 2')
 assert(reply:find('Borders set to solid (normal).', 1, true)
     and A.SkinBorderSetting('NaowhForever', 'window') == 'manual'

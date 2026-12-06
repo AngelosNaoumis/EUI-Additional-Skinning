@@ -6,7 +6,7 @@
 ## X-License: GPL-2.0
 ## Version: 3.0.0
 ## Dependencies: EllesmereUI
-## OptionalDeps: EllesmereUIBlizzardSkin, EllesmereUIActionBars, EllesmereUIBags, SharedMedia_SyntaxErrorUI
+## OptionalDeps: EllesmereUIBlizzardSkin, EllesmereUIBags, SharedMedia_SyntaxErrorUI
 ## SavedVariables: EUIAdditionalSkinningDB
 
 Core\Catalog.lua

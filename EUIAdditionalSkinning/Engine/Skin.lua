@@ -196,7 +196,7 @@ local function BuildWindowSkin(id, C, spec)
             if H.Allowed(f.scrollbar) then S.ScrollBar(f.scrollbar) end
             if f.Inset and H.Allowed(f.Inset) then C.Panel(f.Inset, "Inset") end
             local owner = f.GetParent and f:GetParent()
-            if kind == "Frame" and handlers.panels ~= false and not f.icon and not f.Icon
+            if kind == "Frame" and not f.icon and not f.Icon
                 and f.GetBackdrop and not shelled[f] and not (owner and owner.NineSlice == f) then
                 local backdrop = f:GetBackdrop()
                 if backdrop and backdrop.bgFile and not backdrop.bgFile:lower():find("icons") then

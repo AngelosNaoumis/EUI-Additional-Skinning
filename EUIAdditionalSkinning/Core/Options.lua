@@ -380,7 +380,7 @@ end
 local function DebugToggle()
     return {
         type = "toggle", text = "Enable Debug Mode",
-        tooltip = "Turns on the developer commands /eas dump, probe and perf.",
+        tooltip = "Turns on the developer commands /eas dump, probe, perf and attached.",
         getValue = ns.DebugMode,
         setValue = function(on)
             ns.DB().debug = on and true or nil
