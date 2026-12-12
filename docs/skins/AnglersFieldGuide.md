@@ -9,7 +9,7 @@ Angler's Field Guide's fishing journal in EllesmereUI's look. Its classic and Fo
 pages become an EUI shell, dark spellbook ink becomes readable, and ordinary controls use EUI's
 styles. Catch entries, icon tabs, maps, fishing markers and state-bearing icon art remain native.
 
-Built from Angler's Field Guide 0.2.3's installed source. **Not yet checked in game.**
+Built from Angler's Field Guide 0.2.3's installed source; every frame and field it reads still exists in 0.3.0. **Not yet checked in game.**
 
 ## Scope
 

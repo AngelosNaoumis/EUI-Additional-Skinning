@@ -74,9 +74,22 @@ local title = T.Frame('Frame', filterMenu); title.fontString = T.FontString(titl
 local option = T.Frame('Button', filterMenu); option.menu = filterMenu
 option.text = T.FontString(option, 'Show recipes requiring reputation'); option.fontString = option.text
 T.Refresh('WhatsTraining')
+-- Our added textures are found by layer: the skin keeps them in weak tables, not on the frames.
+local function Layer(frame, layer)
+    for _, region in ipairs(frame.regions) do
+        if region.kind == 'Texture' and region.layer == layer and region.color then return region end
+    end
+end
+local function Glyph(button)
+    for _, region in ipairs(button.regions) do
+        if region.kind == 'Texture' and region.layer == 'OVERLAY'
+            and (region.atlas == 'uitools-icon-close' or tostring(region.path):find('eui%-close')) then return region end
+    end
+end
 assert(not gear.skin.Button and gear.normal.alpha == 0 and gear.highlight.alpha == 0 and gear.Icon.skin.SquareIcon,
     'icon toggle boxed or its native square art kept')
-assert(gear.euiasHover and gear.euiasHover.color[1] == T.accent[1] and gear.euiasHover.color[4] == 0.15,
+local gearHover = Layer(gear, 'HIGHLIGHT')
+assert(gearHover and gearHover.color[1] == T.accent[1] and gearHover.color[4] == 0.15,
     'icon toggle has no accent hover')
 local hovers = #gear.regions
 T.Refresh('WhatsTraining')
@@ -87,8 +100,8 @@ assert(filterButton.width < 90 and filterButton.height == 16, 'Professions Filte
 assert(select(4, profSearch:GetPoint(2)) == -8 and select(2, profSearch:GetPoint(2)) == filterButton,
     'Professions search box not spaced clear of compacted Filter')
 assert(not profSearch.clearButton.skin.Button and profSearch.clearButton.width == 14
-    and profSearch.clearButton.euiasGlyph, 'Search clear X boxed or oversized')
-assert(not filterButton.ResetButton.skin.Button and filterButton.ResetButton.euiasGlyph, 'Filter reset X boxed')
+    and Glyph(profSearch.clearButton), 'Search clear X boxed or oversized')
+assert(not filterButton.ResetButton.skin.Button and Glyph(filterButton.ResetButton), 'Filter reset X boxed')
 assert(filterMenu.skin.Panel and filterMenu.backing.alpha == 0, 'Filter menu not a panel')
 assert(not option.skin.Button and option.text.textColor[1] == 1 and option.text.textColor[3] == 1,
     'menu rows boxed as buttons or their text not white')
@@ -107,6 +120,10 @@ brokers.WhatsTraining.OnClick(nil, 'LeftButton')
 assert(opened.broker == 1, 'broker launcher replaced')
 T.Flush()
 assert(confirm.skin.Shell and accept.skin.Button, 'Train All confirmation not shelled')
+-- 12.0.0 builds its Train All button when Blizzard's trainer loads: that load's pass styles it.
+local trainAll = T.Frame('Button', UIParent, 'WhatsTrainingTrainAllButton'); trainAll.label = T.FontString(trainAll, 'Train All')
+T.Fire('ADDON_LOADED', 'Blizzard_TrainerUI'); T.Flush()
+assert(trainAll.skin.Button, 'Train All button not styled')
 
 -- Its dropdown menu (Forever/Menu.lua) opens under a dropdown button on the page.
 local menu = T.Frame('Frame', window, 'WhatsTrainingMenu1'); menu.rootMenu = menu

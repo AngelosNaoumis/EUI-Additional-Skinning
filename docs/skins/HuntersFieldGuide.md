@@ -10,7 +10,7 @@ Forever spellbook: the shell replaces the page art, the spellbook "ink" text bec
 hue kept for coloured lines), and the controls are EllesmereUI's. Beast entries, icon tabs, the
 portrait and the model views keep the journal's own art, which carries its marks.
 
-Built from Hunter's Field Guide 0.8.7's source (installed copy). **Not yet checked in game.**
+Built from Hunter's Field Guide 0.8.7's source (installed copy); every frame and field it reads still exists in 1.6.2. **Not yet checked in game.**
 
 ## Scope
 

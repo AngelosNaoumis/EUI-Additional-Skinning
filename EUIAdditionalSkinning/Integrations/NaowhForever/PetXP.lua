@@ -131,10 +131,17 @@ local function Paint(parts, naowh, line)
         parts.texture = texture
         parts.fill:SetTexture(texture)
     end
+    -- Runs on every XP update: colours are written only when they change.
     local fr, fg, fb = Colour(naowh, "xpBarPetColor")
-    if fr then parts.fill:SetVertexColor(fr, fg, fb, 1) end
+    if fr and (parts.fr ~= fr or parts.fg ~= fg or parts.fb ~= fb) then
+        parts.fr, parts.fg, parts.fb = fr, fg, fb
+        parts.fill:SetVertexColor(fr, fg, fb, 1)
+    end
     local br, bg, bb = Colour(naowh, "xpBarBgColor")
-    if br then parts.back:SetColorTexture(br, bg, bb, 1) end
+    if br and (parts.br ~= br or parts.bg ~= bg or parts.bb ~= bb) then
+        parts.br, parts.bg, parts.bb = br, bg, bb
+        parts.back:SetColorTexture(br, bg, bb, 1)
+    end
 end
 
 -- Before the border is drawn, so its frames start in the same strata (and after a strata change).
@@ -208,7 +215,10 @@ local function OnPet(bar, _, share)
     Text(parts, bar, db.petBarFontSize, share)
     local fill = math.max(width - 2 * edge, 0) * share
     if fill >= HIDDEN_BELOW then
-        parts.fill:SetWidth(fill)
+        if parts.fillWidth ~= fill then
+            parts.fillWidth = fill
+            parts.fill:SetWidth(fill)
+        end
         if not parts.fill:IsShown() then parts.fill:Show() end
     elseif parts.fill:IsShown() then
         parts.fill:Hide()

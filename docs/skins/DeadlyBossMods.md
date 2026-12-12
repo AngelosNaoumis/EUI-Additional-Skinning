@@ -5,7 +5,8 @@
 Only timer bars from `DBM-StatusBarTimers` are changed. DBM configuration, warnings, alerts and
 other modules are intentionally untouched.
 
-The installed DBM 12.1.23 source was inspected. Timer objects are created or taken from DBM's own
+The installed DBM 12.1.23 source was inspected, and again on 12.1.28 (nothing the skin uses
+changed). Timer objects are created or taken from DBM's own
 pool by `DBT:CreateBar`; their named status bar and two optional icons remain attached to that
 pooled object while `barPrototype:ApplyStyle` changes size and layout. The skin post-hooks the
 creation method and the shared `ApplyStyle` lifecycle once. It does not hook timer-progress updates,

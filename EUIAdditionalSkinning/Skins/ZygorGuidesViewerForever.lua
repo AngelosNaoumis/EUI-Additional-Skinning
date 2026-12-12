@@ -709,8 +709,12 @@ local function Install(ctx)
         z:AddMessageHandler(message, Message)
     end
     -- Zygor sets step-line colours on every redraw and sends no message: rows are dressed right
-    -- after, before the frame is drawn; the rest follows in the coalesced pass.
-    H.Hook(z, "DoUpdateFrame", function(self) DressLines(self); ctx.refresh() end)
+    -- after, before the frame is drawn; the rest follows in the coalesced pass. Zygor's redraw
+    -- returns at once while the viewer is hidden, and so does this (its show queues a pass).
+    H.Hook(z, "DoUpdateFrame", function(self)
+        if not ns.IsVisible(self.Frame) then return end
+        DressLines(self); ctx.refresh()
+    end)
     H.Hook(z.ActionBar, "ReanchorButtons", ctx.refresh)
     H.Hook(z.MapCoords, "SetupMapButtons", ctx.refresh)
     H.Hook(Field(z.Gold, "Appraiser"), "MakeOptionsButton", ctx.refresh)

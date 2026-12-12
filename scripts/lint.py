@@ -8,7 +8,7 @@ Rules (keys in brackets; CLAUDE.md lists them with what each prevents):
 - [setscript] Skins never SetScript; post-hook with H.Script / H.Hook.
 - [docs] Every Skins/<Addon>.lua has docs/skins/<Addon>.md and a spec that loads it.
 - [eui] Only Engine/EUI.lua touches EllesmereUI directly (its globals, `_` fields, WSkin, media paths).
-- [state] No `_eui*` fields on other addons' frames: keep our state in weak tables keyed by the frame.
+- [state] No `_eui*`, `euias*` or `<name>Skin*` fields on other addons' frames: keep our state in weak tables keyed by the frame.
 - [grey] No fixed text or icon greys in colour calls: name them in Engine/Palette.lua (P.GREYS).
 - [global] Every name the addon reads or assigns is declared in its file (local, a parameter, a for
   variable) or is a known global below: a helper that moved to another file, or a typo, reads nil.
@@ -237,7 +237,7 @@ for path in files('*.lua', '*.toc', '*.py', '*.md'):
         if rel != EUI_GATEWAY and (EUI_RE.search(line) or (EUI_RAW_RE.search(lines[number - 1])
                                                            and not lines[number - 1].lstrip().startswith('--'))):
             report(rel, number, 'eui', 'EllesmereUI reached directly; go through ns.EUI (Engine/EUI.lua)', lines)
-        if re.search(r'\._eui[A-Za-z]', line):
+        if re.search(r'\._eui[A-Za-z]|\.(?:euias|[a-z]+Skin)[A-Z]\w*\s*=(?!=)', line):
             report(rel, number, 'state', 'state stored on a frame; keep it in a weak table keyed by the frame', lines)
         if rel != PALETTE and any(is_grey(*m.groups()) for m in GREY_RE.finditer(line)):
             report(rel, number, 'grey', 'fixed grey; name it in P.GREYS and read it with ns.Palette.Grey', lines)

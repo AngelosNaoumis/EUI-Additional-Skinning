@@ -46,7 +46,10 @@ ns.RegisterSkinSettings(ID, {
 
 local LOG_FRAME = "GearQuestLogFrame"
 local LOG_PANELS = {"GearQuestSlotRankPanel", "GearQuestSimulateDialog", "GearQuestSourceFilterMenu"}
-local POPUPS = {"GearQuestObtainToast", "GearQuestUpgradeBar", "GearQuestPortraitGuide", "GearQuestCustomSpecPanel"}
+-- Built on first use (1.4.8 adds the last four: Log.lua language and gear-sources menus, the copy-name
+-- box, Orders.lua's order notice); each is walked when shown.
+local POPUPS = {"GearQuestObtainToast", "GearQuestUpgradeBar", "GearQuestPortraitGuide", "GearQuestCustomSpecPanel",
+    "GearQuestLanguageMenu", "GearQuestUnitGearSourcesMenu", "GearQuestCopyName", "GearQuestOrderNotice"}
 -- GearQuest.Log functions after which the window may have new parts (name patterns).
 local PATTERNS = {"^Show", "^Select", "^Refresh", "^Build", "^Create", "^Toggle", "^Layout", "^Render", "^Populate",
     "^Update", "^Ensure", "^Open", "^Set"}

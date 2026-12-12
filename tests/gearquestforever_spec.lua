@@ -164,6 +164,12 @@ local toastText = T.FontString(toast, 'Hunt obtained'); toastText:SetTextColor(0
 GQ.Log:RefreshSettings(); T.Flush()
 toast:Show(); T.Flush()
 assert(toastText.textColor[1] == 0.92, 'popup not walked on show')
+-- 1.4.8's menus are built on first use: found on the next pass, walked when shown.
+local languageMenu = T.Frame('Frame', UIParent, 'GearQuestLanguageMenu'); languageMenu.shown = false
+local languageText = T.FontString(languageMenu, 'English'); languageText:SetTextColor(0.1, 0.1, 0.1)
+GQ.Log:RefreshSettings(); T.Flush()
+languageMenu:Show(); T.Flush()
+assert(languageText.textColor[1] == 0.92, 'GearQuest language menu not walked on show')
 
 -- Button style updates live without requiring a reload popup.
 EUIAdditionalSkinningDB = EUIAdditionalSkinningDB or {}

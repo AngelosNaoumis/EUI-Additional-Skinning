@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-12
+
+### Added
+
+- Forever Dungeon Journal 3.0.7: the Run Log, its menus, the mode chooser, the RPG mode dialogs, the
+  reset dialogs, the crate contents, the live position popup, the run tracker's menu, the quest row
+  menu and the Onyxia, Sleeping Bag, LFG, Tier, PvP, View and Order menus are now skinned, and the
+  new quest description, warning and note texts are readable.
+- GearQuest Forever 1.4.8: the language menu, the gear sources menu, the copy-name box and the
+  order notice are now skinned.
+- What's Training? 12.0.0: its recipe pages in the Professions and Skills windows and its Train All
+  button at class trainers are now skinned.
+
+### Changed
+
+- Zygor Guides Viewer: a Zygor redraw while its guide viewer is hidden no longer dresses step rows
+  or queues a skin pass.
+- Forever Dungeon Journal: a skin pass no longer makes new tables, and its inset edges, home-page
+  lines and report icon size are written only when they change. Naowh Forever's pet experience bar
+  writes its colours and fill width only when they change. Auctionator's list tabs no longer make a
+  table on each pass.
+- Forever Dungeon Journal and What's Training: the skins keep their own state in weak tables instead
+  of on the addons' frames. The lint `state` check now also flags `euias*` and `<name>Skin*` fields.
+
 ### Fixed
 
 - BugSack: the skin is rewritten for BugSack v12.1.12's window. The search box no longer drops
@@ -16,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   show some of BugSack's red art; a fix follows.
 - EllesmereUI Bags borders: the keyring window now gets its border. EllesmereUI Bags builds it on
   the first click of its Keyring Icon, after the bag windows were bordered at login, so it was missed.
+- EllesmereUI Bags borders: changing the bag border source while a bag is open now updates every
+  open bag window, not only those already drawn in Manual mode.
 
 ## [3.1.0] - 2026-12-06
 
@@ -427,7 +453,8 @@ settings saved in an older shape start from their defaults.
 
 - Initial release.
 
-[Unreleased]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v2.4.0...v3.0.0
 [2.4.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v2.3.2...v2.4.0

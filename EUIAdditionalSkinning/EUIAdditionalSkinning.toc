@@ -4,7 +4,7 @@
 ## Author: AngelosNaoumis
 ## IconTexture: Interface\AddOns\EUIAdditionalSkinning\Media\Icon
 ## X-License: GPL-2.0
-## Version: 3.1.0
+## Version: 3.2.0
 ## Dependencies: EllesmereUI
 ## OptionalDeps: EllesmereUIBlizzardSkin, EllesmereUIBags, SharedMedia_SyntaxErrorUI
 ## SavedVariables: EUIAdditionalSkinningDB

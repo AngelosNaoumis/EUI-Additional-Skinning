@@ -8,7 +8,8 @@ and looks like those icons. Without it, a small dark button sits in ChatFrame1's
 Whisper Messenger's own windows are not restyled.
 
 Built from Whisper Messenger 2.2.0 and EllesmereUI Chat (installed copies), with the
-BeautifulSkins Extras chat button as the reference. **Not yet checked in game.**
+BeautifulSkins Extras chat button as the reference. Checked again against v2.2.2: the window,
+toggle icon and unread badge are unchanged. **Not yet checked in game.**
 
 ## Scope
 

@@ -12,9 +12,68 @@ local BAND_TOP, BAND_HEIGHT, SEPARATOR_TOP, SEPARATOR_HEIGHT = -25, 41, -30, 31
 local RING_IDLE = 0.24
 local SELECTED_ROW_ALPHA = 0.95
 local Grey = ns.Palette.Grey
+-- Constant key and method lists, made once here instead of on every pass.
+local ART_NPD = {"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture"}
+local TRACKER_TITLES = {"title", "raresLabel"}
+local TRACKER_ROWS = {"groupRow", "lootRow"}
+local CHECK_METHODS = {"SetCheckedTexture", "SetDisabledCheckedTexture", "Enable", "Disable"}
+local CHECK_ART = {"GetCheckedTexture", "GetDisabledCheckedTexture"}
+local BUTTON_ART = {"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}
+local FILTER_BUTTONS = {"show", "ok", "clear"}
+local ART_NPH = {"GetNormalTexture", "GetPushedTexture", "GetHighlightTexture"}
+local TEXT_METHODS = {"SetTextColor", "SetFontObject", "SetFont"}
+local QUEST_BODY = {"questDetailText", "questTurninText", "questRewardSummary", "questStartsText",
+    "questNotesText", "questDescText", "questAltSpawnText", "questObjectiveNoteText", "questStartRequiresText",
+    "questTurninNoteText"}
+local QUEST_MUTED = {"selectedQuestMeta", "noQuestMessage"}
+local QUEST_HEADINGS = {"questObjectiveHeader", "questRequiredItemsHeader", "questStartsHeader",
+    "questTurninHeader", "questNotesHeader", "questRewardHeader", "questAlsoReceiveHeader", "questListTitle",
+    "questDescHeader"}
+local MODE_TABS_QUEST = {"bossesTab", "questsTab", "mapTab", "dungeonRouteButton"}
+local BUTTON_METHODS = {"SetNormalTexture", "SetPushedTexture", "SetDisabledTexture",
+    "SetHighlightTexture", "Enable", "Disable"}
+local QUEST_ACTIONS = {"questMapButton", "questChainButton", "questStartLinkButton", "questLeadsToButton",
+    "questShareButton"}
+local LOOT_META = {"slot", "meta"}
+local QUEST_CANVASES = {"questLeftPanel", "questTextInset"}
+local SUB_WINDOWS = {"lootFilterWindow", "favouritesWindow", "bugReportWindow"}
+local CLOSE_KEYS = {"fdjCloseButton", "CloseButton", "closeButton"}
+local MODE_TABS = {"mapTab", "bossesTab", "questsTab", "dungeonRouteButton"}
+local PANEL_KEYS = {"contentPanel", "headerPanel", "homePanel", "leftPanel", "rightPanel",
+    "questLeftPanel", "questRightPanel", "questTextInset", "routePanel"}
+local PARCHMENT_KEYS = {"homeParchment", "contentParchment", "headerParchment", "leftParchment",
+    "rightParchment", "questLeftParchment", "questRightParchment", "questParchment", "atmosphere"}
+local SOFT_TEXT_KEYS = {"questDetailText", "questTurninText", "questRewardSummary", "selectedQuestMeta",
+    "questStartsText", "questNotesText", "noQuestMessage", "selectedBossQuestion",
+    "selectedBossDescription", "lootTitle"}
+local HEADER_CONTROLS = {"searchEditBox", "languageSelectorButton", "bugReportButton"}
+local SUB_WINDOWS_WATCH = {"bugReportWindow", "lootFilterWindow", "favouritesWindow"}
+local EXTRA_WINDOWS = {"ForeverDungeonJournalSettings", "ForeverDungeonJournalNotice",
+    "ForeverDungeonJournalOptionsPanel", "ForeverDungeonJournalLootFilter",
+    "ForeverDungeonJournalLootFilterResults", "ForeverDungeonJournalFavourites",
+    "ForeverDungeonJournalFavouriteContextMenu"}
+-- Windows, dialogs and menus FDJ 3.0.7 builds on first use (its own popup list is
+-- Systems/GamePad.lua POPUP_NAMES), all ForeverDungeonJournal<Name>. Discover() finds them.
+local NEW_WINDOWS = {"ForeverDungeonJournalRunLog", "ForeverDungeonJournalRunLogMenu",
+    "ForeverDungeonJournalOnyxiaMenu", "ForeverDungeonJournalSleepingBagMenu", "ForeverDungeonJournalLFGMenu",
+    "ForeverDungeonJournalModeChooser", "ForeverDungeonJournalRPGConfirm", "ForeverDungeonJournalRPGDone",
+    "ForeverDungeonJournalTierMenu", "ForeverDungeonJournalPvPMenu", "ForeverDungeonJournalViewMenu",
+    "ForeverDungeonJournalOrderMenu", "ForeverDungeonJournalResetUIAsk", "ForeverDungeonJournalResetAsk",
+    "ForeverDungeonJournalCrateContents", "ForeverDungeonJournalLivePosPopup",
+    "ForeverDungeonJournalTrackerClosedNotice", "ForeverDungeonJournalQuestRowMenu",
+    "ForeverDungeonJournalTrackerMenu"}
+-- FDJ's exported functions that build or show one of them.
+local OPENERS = {"ToggleRunLog", "ShowRPGDoneBox", "ShowLFGMenu", "ShowModeChooser", "ShowRPGConfirm",
+    "AskResetTracker"}
+local LATE_EXPORTS = {"OpenBossPage", "OpenQuestPage", "RefreshLootNow", "OpenSearchResult"}
+local EXPORTS = {"ToggleJournal", "ShowUpdateNotice", "ToggleSettingsPanel", "ToggleLootFilterWindow",
+    "ToggleFavouritesWindow", "ToggleBugReportWindow", "RefreshHomeCards", "GoBackPage",
+    "RefreshLootFilterResults", "RebuildLootFilterPage", "RefreshFavouritesWindow",
+    "ShowItemFavouriteMenu", "ShowLootFilterResults", "RelocalizeLootFilter"}
 
 -- The run tracker shares the skin's session helpers (its hooks don't overlap the window's).
-local function RunTracker(Ctx, journal)
+-- onFirstPaint(tracker) runs once, when the tracker is first decorated.
+local function RunTracker(Ctx, journal, onFirstPaint)
     if type(journal.UpdateRunTracker) ~= "function" then return end
     local S, H, module = Ctx.S, Ctx.H, Ctx.module
     local styled, rings, kills, labels = {}, setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"}), {}
@@ -105,7 +164,7 @@ local function RunTracker(Ctx, journal)
         if H.Allowed(t.close) then S.CloseButton(t.close) end
         -- The reset button: its square template art faded under EUI's flat button, the glyph kept.
         if H.Allowed(t.reset) then
-            for _, getter in ipairs({"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture"}) do
+            for _, getter in ipairs(ART_NPD) do
                 local art = t.reset[getter] and H.Texture(t.reset[getter](t.reset))
                 if art then H.Fade(art) end
             end
@@ -117,7 +176,7 @@ local function RunTracker(Ctx, journal)
             t.line:SetColorTexture(1, 1, 1, 0.08)
             t.line:SetHeight(2)
         end
-        for _, key in ipairs({"title", "raresLabel"}) do if t[key] then S.Font(t[key]) end end
+        for _, key in ipairs(TRACKER_TITLES) do if t[key] then S.Font(t[key]) end end
         for _, key in ipairs(STAT_LABELS) do if t[key] then S.Font(t[key]) end end
         for _, key in ipairs(STAT_VALUES) do if t[key] then S.Font(t[key]) end end
         if t.title then t.title:SetTextColor(1, 1, 1) end
@@ -194,7 +253,10 @@ local function RunTracker(Ctx, journal)
         if not ns.IsEnabled(module) then return end
         local t = _G.ForeverDungeonJournalRunTracker
         if not (H.Allowed(t) and ns.IsShown(t)) then return end
-        if not deco then Decorate(t); Accent() end
+        if not deco then
+            Decorate(t); Accent()
+            if onFirstPaint then onFirstPaint(t) end
+        end
         for _, name in ipairs(STAT_LABELS) do Upper(t[name]) end
         Upper(t.raresLabel)
         Columns(t)
@@ -208,7 +270,7 @@ local function RunTracker(Ctx, journal)
             end
         end
         Progress(t)
-        for _, key in ipairs({"groupRow", "lootRow"}) do
+        for _, key in ipairs(TRACKER_ROWS) do
             local row = t[key]
             if not styled[row] and H.Allowed(row) then
                 styled[row] = ApplyHudPanel(row)
@@ -226,7 +288,7 @@ local function RunTracker(Ctx, journal)
             local t = _G.ForeverDungeonJournalRunTracker
             if not H.Allowed(t) then return end
             if deco then ApplyHudPanel(t) end
-            for _, key in ipairs({"groupRow", "lootRow"}) do
+            for _, key in ipairs(TRACKER_ROWS) do
                 if styled[t[key]] and H.Allowed(t[key]) then ApplyHudPanel(t[key]) end
             end
         end)
@@ -270,9 +332,21 @@ local function Install(Ctx)
             fontCache[text] = {path = path, size = size, flags = flags, generation = fontGeneration}
         elseif r then text:SetTextColor(r, g, b or r) end
     end
-    local panels, watched, watchPass = {}, {}, {}
-    local borderLocks = {}
-    local canvases, checks, arrows, grips = {}, {}, {}, {}
+    local function Weak() return setmetatable({}, {__mode = "k"}) end
+    local panels, watched, watchPass = Weak(), Weak(), Weak()
+    local passSerial = 0
+    -- Colours we set on FDJ's flat lines: written again only when they change.
+    local fills = Weak()
+    local function Fill(t, r, g, b, a)
+        local c = fills[t]
+        if c and c[1] == r and c[2] == g and c[3] == b and c[4] == a then return end
+        if c then c[1], c[2], c[3], c[4] = r, g, b, a else fills[t] = {r, g, b, a} end
+        t:SetColorTexture(r, g, b, a)
+    end
+    local borderLocks = Weak()
+    local canvases, checks, arrows, grips = Weak(), Weak(), Weak(), Weak()
+    -- FDJ frames we moved once (favourites inset and title, search box): never moved again.
+    local placed = Weak()
     local visuals = setmetatable({}, {__mode = "k"})
     local scan = H.Scan
     -- Our own visual layers are never walked. One shared view when no extra exclusions are
@@ -337,8 +411,8 @@ local function Install(Ctx)
             if icon.SetRotation then icon:SetRotation(direction == "up" and math.pi or 0) end
             arrows[button] = icon
         end
-        button.fdjSkinArrow = icon
-        H.Action(button, {"fdjSkinArrow"})
+        button.euiArrow = icon
+        H.Action(button, {"euiArrow"})
         for _, text in ipairs(H.Regions(button)) do
             if text.GetObjectType and text:GetObjectType() == "FontString" then H.Fade(text) end
         end
@@ -350,10 +424,10 @@ local function Install(Ctx)
             checks[f] = true
             S.Checkbox(f, {borderInset = 4, hover = 0.08})
             local function Paint() if Busy() then Ctx.Defer("full", refresh) else Check(f) end end
-            for _, name in ipairs({"SetCheckedTexture", "SetDisabledCheckedTexture", "Enable", "Disable"}) do H.Hook(f, name, Paint) end
+            for _, name in ipairs(CHECK_METHODS) do H.Hook(f, name, Paint) end
             H.Script(f, "OnEnable", Paint); H.Script(f, "OnDisable", Paint)
         end
-        for _, getter in ipairs({"GetCheckedTexture", "GetDisabledCheckedTexture"}) do
+        for _, getter in ipairs(CHECK_ART) do
             local mark = f[getter] and H.Texture(f[getter](f))
             if mark then
                 mark:SetVertexColor(1, 1, 1, 1)
@@ -391,18 +465,18 @@ local function Install(Ctx)
         local nativeArrow = H.Texture(f.arrow) or H.Texture(f.Arrow) or H.Texture(f.arrowTexture)
         if nativeArrow then
             H.Fade(nativeArrow)
-            if not f.fdjSkinArrow and f.CreateTexture then
+            if not f.euiArrow and f.CreateTexture then
                 local t = f:CreateTexture(nil, "OVERLAY")
                 t:SetTexture(ns.EUI.Icon("eui-arrow-down3"))
                 t:SetPoint("RIGHT", f, "RIGHT", -7, 0); t:SetSize(10, 7)
-                f.fdjSkinArrow = t
+                f.euiArrow = t
             end
         end
-        H.Action(f, {"icon", "Icon", "fdjSkinArrow"})
-        for _, getter in ipairs({"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}) do
+        H.Action(f, {"icon", "Icon", "euiArrow"})
+        for _, getter in ipairs(BUTTON_ART) do
             if f[getter] then H.Fade(f[getter](f)) end
         end
-        if f.fdjSkinArrow then f.fdjSkinArrow:SetAlpha(1); f.fdjSkinArrow:SetVertexColor(Grey("icon")) end
+        if f.euiArrow then f.euiArrow:SetAlpha(1); f.euiArrow:SetVertexColor(Grey("icon")) end
         H.Font((f.GetFontString and f:GetFontString()) or f.text or f.Text, Grey("body"))
     end
     local function Popup(f)
@@ -415,7 +489,7 @@ local function Install(Ctx)
             H.Font(f.title, r, g, b); H.Font(f.statsHeader, r, g, b)
             H.Font(f.statsHint, Grey("hint"))
             if H.Allowed(f.minBox) then nativeEditBox(f.minBox, {padInput = false}) end
-            for _, key in ipairs({"show", "ok", "clear"}) do
+            for _, key in ipairs(FILTER_BUTTONS) do
                 local button = f[key]
                 if H.Allowed(button) then FilterButton(button); if button.SetHeight then button:SetHeight(24) end end
             end
@@ -433,9 +507,9 @@ local function Install(Ctx)
                 if S.Inset then S.Inset(inset) end
                 H.Fade(inset.Bg); H.Fade(inset.Background)
                 if inset.SetBackdrop then inset:SetBackdrop(nil) end
-                if not inset.fdjSkinInset and inset.ClearAllPoints then
+                if not placed[inset] and inset.ClearAllPoints then
                     inset:ClearAllPoints(); inset:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -38)
-                    inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 12); inset.fdjSkinInset = true
+                    inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 12); placed[inset] = true
                 end
                 if inset.NineSlice then S.FadeNineSlice(inset.NineSlice) end
             end
@@ -445,8 +519,8 @@ local function Install(Ctx)
             end
             Canvas(f)
             H.Font(f.fdjTitle, r, g, b); H.Font(f.fdjEmpty, Grey("dim"))
-            if f.fdjTitle and f.fdjTitle.ClearAllPoints and not f.fdjSkinTitle then
-                f.fdjTitle:ClearAllPoints(); f.fdjTitle:SetPoint("TOP", f, "TOP", 0, -12); f.fdjSkinTitle = true
+            if f.fdjTitle and f.fdjTitle.ClearAllPoints and not placed[f.fdjTitle] then
+                f.fdjTitle:ClearAllPoints(); f.fdjTitle:SetPoint("TOP", f, "TOP", 0, -12); placed[f.fdjTitle] = true
             end
             for _, divider in pairs(f.fdjDividers or {}) do H.Font(divider.title, r, g, b) end
             local portrait = H.Texture(f.portrait) or f.PortraitContainer and H.Texture(f.PortraitContainer.portrait)
@@ -474,7 +548,7 @@ local function Install(Ctx)
     end
     local function Grip(f)
         if not H.Allowed(f) or not f.CreateTexture then return end
-        for _, getter in ipairs({"GetNormalTexture", "GetPushedTexture", "GetHighlightTexture"}) do
+        for _, getter in ipairs(ART_NPH) do
             if f[getter] then H.Fade(f[getter](f)) end
         end
         if grips[f] then return end
@@ -555,16 +629,16 @@ local function Install(Ctx)
             end
             -- Local/private renderers bypass exported namespace hooks. Guard
             -- only known prose/headings, never item or quest-status colours.
-            for _, method in ipairs({"SetTextColor", "SetFontObject", "SetFont"}) do H.Hook(text, method, d.paint) end
+            for _, method in ipairs(TEXT_METHODS) do H.Hook(text, method, d.paint) end
         end
         d.role, d.owner = role, owner
         d.paint()
     end
     local function QuestReadability(f)
         if not H.Allowed(f) or Busy() then return end
-        for _, key in ipairs({"questDetailText", "questTurninText", "questRewardSummary", "questStartsText", "questNotesText"}) do Readable(f[key], "body") end
-        for _, key in ipairs({"selectedQuestMeta", "noQuestMessage"}) do Readable(f[key], "muted") end
-        for _, key in ipairs({"questObjectiveHeader", "questRequiredItemsHeader", "questStartsHeader", "questTurninHeader", "questNotesHeader", "questRewardHeader", "questAlsoReceiveHeader", "questListTitle"}) do Readable(f[key], "heading") end
+        for _, key in ipairs(QUEST_BODY) do Readable(f[key], "body") end
+        for _, key in ipairs(QUEST_MUTED) do Readable(f[key], "muted") end
+        for _, key in ipairs(QUEST_HEADINGS) do Readable(f[key], "heading") end
         Readable(f.selectedQuestName, "accent")
         Canvas(f.questLeftPanel); Canvas(f.questTextInset)
     end
@@ -573,7 +647,7 @@ local function Install(Ctx)
         local f = _G.ForeverDungeonJournalFrame
         QuestReadability(f)
         if H.Allowed(f) then
-            for _, key in ipairs({"bossesTab", "questsTab", "mapTab", "dungeonRouteButton", "dungeonPrepButton"}) do ModeTab(f[key]) end
+            for _, key in ipairs(MODE_TABS_QUEST) do ModeTab(f[key]) end
         end
         if queueQuest then queueQuest() end
     end
@@ -582,7 +656,7 @@ local function Install(Ctx)
         if f.SetBackdrop then f:SetBackdrop(nil) end
         for _, key in ipairs(nativeChrome) do H.Fade(f[key]) end
         if f.NineSlice and S.FadeNineSlice then S.FadeNineSlice(f.NineSlice) end
-        for _, getter in ipairs({"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}) do
+        for _, getter in ipairs(BUTTON_ART) do
             if f[getter] then H.Fade(f[getter](f)) end
         end
     end
@@ -595,7 +669,7 @@ local function Install(Ctx)
             StripButton(button)
             Readable((button.GetFontString and button:GetFontString()) or button.text or button.Text, "action", button)
         end
-        for _, name in ipairs({"SetNormalTexture", "SetPushedTexture", "SetDisabledTexture", "SetHighlightTexture", "Enable", "Disable"}) do H.Hook(button, name, Paint) end
+        for _, name in ipairs(BUTTON_METHODS) do H.Hook(button, name, Paint) end
         H.Script(button, "OnClick", QuestDone)
     end
     local function QuestShareAction(button)
@@ -618,7 +692,7 @@ local function Install(Ctx)
         H.Script(tab, "OnClick", QuestDone)
         -- UIPanelButtonTemplate can restore its state textures after Enable().
         -- Suppress only native chrome, never the EUI tab's own regions.
-        for _, getter in ipairs({"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}) do
+        for _, getter in ipairs(BUTTON_ART) do
             if tab[getter] then H.Fade(tab[getter](tab)) end
         end
         local native = tab.text or (tab.GetFontString and tab:GetFontString())
@@ -627,7 +701,7 @@ local function Install(Ctx)
             if text ~= native and text.GetObjectType and text:GetObjectType() == "FontString" then replacement = true; break end
         end
         if replacement then H.Fade(native) else Readable(native, "heading") end
-        for _, method in ipairs({"SetNormalTexture", "SetPushedTexture", "SetDisabledTexture", "SetHighlightTexture", "Enable", "Disable"}) do
+        for _, method in ipairs(BUTTON_METHODS) do
             H.Hook(tab, method, function() ModeTab(tab) end)
         end
     end
@@ -636,7 +710,7 @@ local function Install(Ctx)
         local root = _G.ForeverDungeonJournalFrame
         if root and (f == root.optionsCogButton or f == root.foreverFilterButton) then return true end
         if root and f == root.languageSelectorButton then Language(f); return true end
-        if root and (f == root.bossesTab or f == root.questsTab or f == root.mapTab or f == root.dungeonRouteButton or f == root.dungeonPrepButton) then
+        if root and (f == root.bossesTab or f == root.questsTab or f == root.mapTab or f == root.dungeonRouteButton) then
             -- FDJ disables the active mode button. Mirror that visual state,
             -- including programmatic switches, without enabling/disabling it.
             ModeTab(f); return true
@@ -646,7 +720,7 @@ local function Install(Ctx)
                 QuestShareAction(f)
                 return true
             end
-            for _, key in ipairs({"questMapButton", "questChainButton", "questStartLinkButton", "questLeadsToButton", "questShareButton"}) do
+            for _, key in ipairs(QUEST_ACTIONS) do
                 if f == root[key] then QuestAction(f); return true end
             end
         end
@@ -740,7 +814,7 @@ local function Install(Ctx)
         end
         -- Brown text from the original parchment becomes unreadable on a dark panel.
         -- Keep item names/rarity, quest status indicators and portrait artwork intact.
-        for _, key in ipairs({"slot", "meta"}) do H.Font(f[key], Grey("muted")) end
+        for _, key in ipairs(LOOT_META) do H.Font(f[key], Grey("muted")) end
     end
 
     local questQueue = {}
@@ -753,7 +827,7 @@ local function Install(Ctx)
             local f = _G.ForeverDungeonJournalFrame
             if not H.Allowed(f) then return end
             QuestReadability(f)
-            for _, key in ipairs({"questLeftPanel", "questTextInset"}) do
+            for _, key in ipairs(QUEST_CANVASES) do
                 if H.Allowed(f[key]) and (not f[key].IsVisible or f[key]:IsVisible()) then H.Scan(f[key], queueQuest, Visit) end
             end
         end)
@@ -762,19 +836,20 @@ local function Install(Ctx)
         local out = {}
         if f.dungeonMapArtHolder then out[f.dungeonMapArtHolder] = true end
         if f == _G.ForeverDungeonJournalFrame then
-            for _, key in ipairs({"lootFilterWindow", "favouritesWindow", "bugReportWindow"}) do
+            for _, key in ipairs(SUB_WINDOWS) do
                 if H.Allowed(f[key]) then out[f[key]] = true end
             end
         end
         return out
     end
+    local Discover
     local function Watch(f)
-        if not H.Allowed(f) or watchPass[f] then return end
-        watchPass[f] = true
+        if not H.Allowed(f) or watchPass[f] == passSerial then return end
+        watchPass[f] = passSerial
         local main = f == _G.ForeverDungeonJournalFrame
         H.Shell(f, refresh, {noTopBar = true})
         Popup(f)
-        for _, key in ipairs({"fdjCloseButton", "CloseButton", "closeButton"}) do
+        for _, key in ipairs(CLOSE_KEYS) do
             if H.Allowed(f[key]) then S.CloseButton(f[key]) end
         end
         local first = not watched[f]
@@ -786,6 +861,7 @@ local function Install(Ctx)
         end
         local function Controls(source)
             if fullQueued then return end
+            Discover()
             if main and H.Allowed(source) then
                 local parent = source
                 for _ = 1, 20 do
@@ -806,26 +882,37 @@ local function Install(Ctx)
         end
     end
 
+    -- The new windows: a name lookup each, so it can run after every click in a watched window.
+    -- A found window is watched once; its own OnShow (from the walk) rescans it afterwards.
+    local discovered = Weak()
+    Discover = function()
+        if not ns.IsEnabled(module) then return end
+        for _, name in ipairs(NEW_WINDOWS) do
+            local window = _G[name]
+            if window and not discovered[window] and H.Allowed(window) then
+                if Busy() then Ctx.Defer("full", refresh); return end
+                discovered[window] = true
+                Watch(window)
+            end
+        end
+    end
+
     local function Apply()
         if not ns.IsEnabled(module) then fullQueued = false; return end
-        watchPass = {}
+        passSerial = passSerial + 1
         local f = _G.ForeverDungeonJournalFrame
         if f then
             Watch(f)
-            for _, key in ipairs({"mapTab", "bossesTab", "questsTab", "dungeonRouteButton", "dungeonPrepButton"}) do ModeTab(f[key]) end
-            for _, key in ipairs({"contentPanel", "headerPanel", "homePanel", "leftPanel", "rightPanel",
-                "questLeftPanel", "questRightPanel", "questTextInset", "routePanel"}) do Panel(f[key]) end
+            for _, key in ipairs(MODE_TABS) do ModeTab(f[key]) end
+            for _, key in ipairs(PANEL_KEYS) do Panel(f[key]) end
             Canvas(f.homePanel)
             Canvas(f.leftPanel); Canvas(f.rightPanel)
             QuestReadability(f)
-            for _, key in ipairs({"homeParchment", "contentParchment", "headerParchment", "leftParchment",
-                "rightParchment", "questLeftParchment", "questRightParchment", "questParchment", "atmosphere"}) do H.Fade(f[key]) end
-            for _, edge in ipairs(f.questInsetEdges or {}) do
-                edge:SetColorTexture(panelR, panelG, panelB, 1)
+            for _, key in ipairs(PARCHMENT_KEYS) do H.Fade(f[key]) end
+            if f.questInsetEdges then
+                for _, edge in ipairs(f.questInsetEdges) do Fill(edge, panelR, panelG, panelB, 1) end
             end
-            for _, key in ipairs({"questDetailText", "questTurninText", "questRewardSummary", "selectedQuestMeta",
-                "questStartsText", "questNotesText", "noQuestMessage", "selectedBossQuestion",
-                "selectedBossDescription", "lootTitle"}) do
+            for _, key in ipairs(SOFT_TEXT_KEYS) do
                 H.Font(f[key], Grey("soft"))
             end
             local r, g, b = S.GetAccentColor()
@@ -836,36 +923,31 @@ local function Install(Ctx)
             H.Font(f.dungeonTitle, r, g, b)
             if f.homePanel then
                 for _, t in ipairs(H.Regions(f.homePanel)) do
-                    if t.GetHeight and t:GetHeight() == 1 and t.SetColorTexture then local hr, hg, hb = Shade("track"); t:SetColorTexture(hr, hg, hb, 0.35) end
+                    if t.GetHeight and t:GetHeight() == 1 and t.SetColorTexture then local hr, hg, hb = Shade("track"); Fill(t, hr, hg, hb, 0.35) end
                 end
             end
             if f.languageMenu then Panel(f.languageMenu); H.Scan(f.languageMenu, refresh, Visit) end
             if f.languageSelectorButton then Language(f.languageSelectorButton); H.Font(f.languageSelectorText, 1, 1, 1) end
-            for _, key in ipairs({"searchEditBox", "languageSelectorButton", "bugReportButton"}) do
+            for _, key in ipairs(HEADER_CONTROLS) do
                 local control = f[key]
                 if H.Allowed(control) and control.SetHeight and (not control.GetHeight or control:GetHeight() ~= 24) then control:SetHeight(24) end
             end
-            if H.Allowed(f.searchEditBox) and f.searchEditBox.ClearAllPoints and not f.searchEditBox.fdjSkinAligned then
+            if H.Allowed(f.searchEditBox) and f.searchEditBox.ClearAllPoints and not placed[f.searchEditBox] then
                 f.searchEditBox:ClearAllPoints(); f.searchEditBox:SetPoint("TOPLEFT", f, "TOPLEFT", 18, -15)
-                f.searchEditBox.fdjSkinAligned = true
+                placed[f.searchEditBox] = true
             end
             H.Font(f.searchPlaceholder, Grey("muted"))
             local reportIcon = f.bugReportButton and H.Texture(f.bugReportButton.icon)
-            if reportIcon then reportIcon:SetSize(18, 18) end
+            if reportIcon and (reportIcon:GetWidth() ~= 18 or reportIcon:GetHeight() ~= 18) then reportIcon:SetSize(18, 18) end
             H.Font(f.selectedBossName, r, g, b)
-            for _, key in ipairs({"backButton"}) do
-                if H.Allowed(f[key]) then S.Button(f[key]) end
-            end
+            if H.Allowed(f.backButton) then S.Button(f.backButton) end
             if H.Allowed(f.questPrevStepButton) and S.SoftPageButton then S.SoftPageButton(f.questPrevStepButton, "<") end
             if H.Allowed(f.questNextStepButton) and S.SoftPageButton then S.SoftPageButton(f.questNextStepButton, ">") end
-            for _, key in ipairs({"bugReportWindow", "lootFilterWindow", "favouritesWindow"}) do
+            for _, key in ipairs(SUB_WINDOWS_WATCH) do
                 if f[key] then Watch(f[key]) end
             end
         end
-        for _, name in ipairs({"ForeverDungeonJournalSettings", "ForeverDungeonJournalNotice",
-            "ForeverDungeonJournalOptionsPanel", "ForeverDungeonJournalLootFilter",
-            "ForeverDungeonJournalLootFilterResults", "ForeverDungeonJournalFavourites",
-            "ForeverDungeonJournalFavouriteContextMenu"}) do
+        for _, name in ipairs(EXTRA_WINDOWS) do
             local window = _G[name]
             -- The Blizzard Settings category is embedded, so only style its controls.
             if window then
@@ -873,22 +955,23 @@ local function Install(Ctx)
                 else Watch(window) end
             end
         end
-        for _, name in ipairs({"OpenBossPage", "OpenQuestPage", "RefreshLootNow", "OpenSearchResult"}) do
+        Discover()
+        for _, name in ipairs(LATE_EXPORTS) do
             H.Hook(journal, name, refresh) -- Some exports appear only after first opening.
         end
         fullQueued = false
     end
     -- A full pass invalidates queued quest and window repaints (their serial no longer matches).
     refresh = function() fullQueued = true; fullSerial = fullSerial + 1; Ctx.refresh() end
-    for _, name in ipairs({"ToggleJournal", "ShowUpdateNotice", "ToggleSettingsPanel", "ToggleLootFilterWindow",
-        "ToggleFavouritesWindow", "ToggleBugReportWindow", "RefreshHomeCards", "GoBackPage",
-        "RefreshLootFilterResults", "RebuildLootFilterPage", "RefreshFavouritesWindow",
-        "ShowItemFavouriteMenu", "ShowLootFilterResults", "RelocalizeLootFilter"}) do H.Hook(journal, name, refresh) end
+    for _, name in ipairs(EXPORTS) do H.Hook(journal, name, refresh) end
     -- The quest list and detail render privately (not on the journal's table) through a one-shot
     -- worker that renders once and hides: one refresh on hide is enough (no per-frame OnUpdate hook).
     if journal.questRefreshWorker then H.Script(journal.questRefreshWorker, "OnHide", refresh) end
+    for _, name in ipairs(OPENERS) do H.Hook(journal, name, function() Discover() end) end
+
     Palette()
-    RunTracker(Ctx, journal)
+    -- The run tracker's right-click menu is built by a local function: follow the click.
+    RunTracker(Ctx, journal, function(tracker) H.Script(tracker, "OnMouseUp", function() Discover() end) end)
     -- New panel colours first; the session's own looks listener then queues the full pass.
     if S.OnLooksChanged then S.OnLooksChanged(function()
         if ns.IsEnabled(module) then Palette() end

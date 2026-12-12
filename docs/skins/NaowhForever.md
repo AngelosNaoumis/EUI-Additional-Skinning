@@ -31,7 +31,9 @@ on item buttons, HUD elements, trackers, PvP and raid aura icons, GCD icons, the
 on the Skins page. They work without Naowh Forever (ARCHITECTURE.md). Naowh's metal "Forever" look is left
 alone (a chat line says so). No border on on-screen alerts or the minimap layer readout.
 
-Reference sources checked on Forever with Naowh Forever 1.8.0 and EllesmereUI 10.0.7.
+Reference sources checked on Forever with Naowh Forever 1.8.0 and EllesmereUI 10.0.7. The wrapped
+factories and the pet XP bar fields were checked again, unchanged, against the 2.0.1 source
+(EllesmereUI 10.1.3); its new Raid Reminders frames are not checked in game yet.
 
 ## Frame map
 

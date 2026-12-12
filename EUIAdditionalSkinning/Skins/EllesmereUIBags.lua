@@ -90,7 +90,8 @@ local function FlushBags()
         styleSubscribed = true
         ns.OnBorderStyleChanged(function(targetId, _, kind)
             if (targetId and targetId ~= BAGS) or (kind and kind ~= "window") then return end
-            for frame in pairs(hosts) do ApplyHost(frame) end
+            -- Every watched window: in EllesmereUI Windows mode none has a host of ours.
+            for frame in pairs(watched) do ApplyHost(frame) end
         end)
     end
     for _, name in ipairs(BAG_FRAMES) do WatchBag(_G[name]) end

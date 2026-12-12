@@ -170,6 +170,11 @@ assert(RowFill(todo).shown, 'row fill not back after the flash')
 todo.status = 'impossible'; ZGV:DoUpdateFrame()
 assert(not RowFill(todo).shown, 'a reused row kept our fill')
 todo.status = 'incomplete'
+-- A redraw while the viewer is hidden (Zygor's own redraw returns at once): no rows, no pass.
+viewer:Hide(); T.Flush()
+todo.status = 'impossible'; ZGV:DoUpdateFrame()
+assert(RowFill(todo).shown and #T.timers == 0, 'hidden viewer redraw dressed rows or queued a pass')
+todo.status = 'incomplete'; viewer:Show(); T.Flush()
 
 -- Arrow text in our font.
 assert(arrowFrame.title.font == 'eui' and arrowFrame.desc.font == 'eui', 'arrow text not refonted')

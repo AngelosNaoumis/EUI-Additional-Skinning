@@ -173,7 +173,7 @@ local function Install(Ctx)
         return name and name:gsub("%.blp$", ""):gsub("%.tga$", "")
     end
     if GetFileIDFromPath then
-        for name in ("glow_line divider_plain divider_ornate talent_frame talent_glow tab_icons grip_resize grip_height icon_close icon_bug icon_chat chevron icon_arrow_down icon_back ring_gold ring_silver ring_plain frame_boss2 frame_badge gem_rim window_ring modern_frame window_frame corner_glow edge_fade line_cap btn_m_active rr_fill rr_ring pill_fill knob header_banner minimap_icon shade_lr sort_arrows"):gmatch("%S+") do
+        for name in ("glow_line divider_plain divider_ornate talent_frame talent_glow tab_icons grip_resize grip_height icon_close icon_bug chevron icon_arrow_down icon_back ring_gold ring_silver ring_plain frame_boss2 frame_badge window_ring modern_frame window_frame corner_glow edge_fade line_cap btn_m_active rr_fill rr_ring pill_fill knob header_banner minimap_icon shade_lr sort_arrows"):gmatch("%S+") do
             for _, suffix in ipairs({"", ".blp", ".tga"}) do
                 local id = GetFileIDFromPath(UI.ASSET_ROOT..name..suffix)
                 if id and id > 0 then assetIDs[id] = name end
@@ -421,12 +421,12 @@ local function Install(Ctx)
             Colour(t, "border", t:GetVertexColor())
         elseif name == "talent_glow" then Colour(t, "accent", t:GetVertexColor())
         elseif name == "tab_icons" or name == "grip_resize" or name == "grip_height"
-            or name == "icon_close" or name == "icon_bug" or name == "icon_chat"
+            or name == "icon_close" or name == "icon_bug"
             or name == "chevron" or name == "icon_arrow_down" or name == "icon_back" then
             -- Monochrome control glyphs, not map/faction/status illustrations.
             Keep(t); t:SetDesaturated(true); Colour(t, "white")
         elseif name == "ring_gold" or name == "ring_silver" or name == "ring_plain"
-            or name == "frame_boss2" or name == "frame_badge" or name == "gem_rim" then
+            or name == "frame_boss2" or name == "frame_badge" then
             t:SetDesaturated(true); Colour(t, "white")
         elseif name == "window_ring" or name == "modern_frame" or name == "window_frame"
             or name == "corner_glow" or name == "edge_fade" or name == "line_cap" then H.Fade(t) end

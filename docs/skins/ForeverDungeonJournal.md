@@ -6,7 +6,7 @@
 
 The ForeverDungeonJournal addon's journal, settings, notice, loot filter, favourites and bug-report windows: soft shells, flat tabs and controls, its own palette for headings, cached font writes. Also the dungeon run tracker (look only).
 
-Inspected against the installed Forever Dungeon Journal 3.0.0 source. In-game visuals remain unchecked.
+Inspected against the installed Forever Dungeon Journal 3.0.0 source; the windows, menus and quest texts 3.0.7 added were checked against 3.0.7's source. In-game visuals remain unchecked.
 
 ## Frame map
 
@@ -16,6 +16,8 @@ Inspected against the installed Forever Dungeon Journal 3.0.0 source. In-game vi
 | Exports hooked | `ToggleJournal`, `ShowUpdateNotice`, `ToggleSettingsPanel`, the loot-filter and favourites functions, quest renderers, ... |
 | Run tracker | `ForeverDungeonJournalRunTracker`; post-hooks `UpdateRunTracker` and `TrackerLootToggle` (with the skin's session helpers) |
 | Windows | `ForeverDungeonJournalSettings`, `...Notice`, `...OptionsPanel` (controls only), `...LootFilter`, `...LootFilterResults`, `...Favourites`, `...FavouriteContextMenu` |
+| Built on first use (3.0.7) | `...RunLog`, `...RunLogMenu`, `...ModeChooser`, `...RPGConfirm`, `...RPGDone`, `...ResetAsk`, `...ResetUIAsk`, `...CrateContents`, `...LivePosPopup`, `...TrackerClosedNotice`, `...TrackerMenu`, `...QuestRowMenu` and the Onyxia, Sleeping Bag, LFG, Tier, PvP, View and Order menus (`NEW_WINDOWS`). Found by name after a click in a watched window, after the openers `ToggleRunLog`, `ShowRPGDoneBox`, `ShowLFGMenu`, `ShowModeChooser`, `ShowRPGConfirm`, `AskResetTracker`, and after a click on the run tracker (its menu is built by a local function); each gets the window shell once |
+| Quest detail texts | Readable: the 3.0.0 texts plus 3.0.7's `questDescText`, `questAltSpawnText`, `questObjectiveNoteText`, `questStartRequiresText`, `questTurninNoteText`; heading `questDescHeader` |
 
 ## Decisions
 
@@ -28,7 +30,10 @@ Inspected against the installed Forever Dungeon Journal 3.0.0 source. In-game vi
 
 ## Performance
 
-23 hook sites. Legacy journals without exported quest renderers repaint once when their one-shot quest worker hides (see Fixes).
+23 hook sites. A full pass makes no tables: key and method lists are file-level constants, and the
+per-pass window check uses a pass number. The inset edges, home-page lines and report icon size are
+written only when they change. Frames the skin moves (favourites inset and title, search box) are
+moved once, tracked in a weak table. Legacy journals without exported quest renderers repaint once when their one-shot quest worker hides (see Fixes).
 
 ## Fixes
 
@@ -39,6 +44,7 @@ Inspected against the installed Forever Dungeon Journal 3.0.0 source. In-game vi
 
 - Runs on `ns.SkinModule` (soft skin via `style`); the session queues its full pass and holds it through combat, and late controls found in combat wait on `C.Defer`. It derives palette tones from `S.GetPanelColor()`, and uses `Engine/Menus.lua` plus the shared helpers.
 - Mock specs check the behaviour listed in the spec header; the look itself needs an in-game check.
+- The 3.0.7 windows get the same shell as the other FDJ windows; small menus may look better as plain panels, which needs an in-game look. `ForeverDungeonJournalSmallMap` (the world map overlay) and `...UnlockToast` (RPG mode) are left alone.
 
 ## History
 

@@ -142,10 +142,10 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | Function | What it does | Where |
 | --- | --- | --- |
 | `ns.StyleTextureDialog(S, module, frame, active)` | - | `Engine/Menus.lua:17` |
-| `ns.RefreshPopupMenusNow()` | - | `Engine/Menus.lua:391` |
-| `ns.RefreshPopupMenus()` | - | `Engine/Menus.lua:404` |
-| `ns.BindPopupOwner(S, module, owner)` | - | `Engine/Menus.lua:411` |
-| `ns.BindPopupList(S, module, owner, list)` | - | `Engine/Menus.lua:424` |
+| `ns.RefreshPopupMenusNow()` | - | `Engine/Menus.lua:392` |
+| `ns.RefreshPopupMenus()` | - | `Engine/Menus.lua:405` |
+| `ns.BindPopupOwner(S, module, owner)` | - | `Engine/Menus.lua:412` |
+| `ns.BindPopupList(S, module, owner, list)` | - | `Engine/Menus.lua:425` |
 
 ## Engine/Dev.lua
 

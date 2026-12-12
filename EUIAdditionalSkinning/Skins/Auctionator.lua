@@ -562,6 +562,7 @@ ns.Skin("Auctionator", {
 
         -- 9. Visit: every frame under a root, every pass (constant lists live outside it)
         local PRICE_TABS = {"CurrentPricesTab", "PriceHistoryTab", "YourHistoryTab"}
+        local LIST_TABS = {"ListsTab", "RecentsTab"}
         local LEGACY_TABS = {"HistoryButton", "CurrentPricesButton", "YourHistoryButton"}
         local ICON_BUTTONS = {"RefreshButton", "ResetSearchStringButton"}
         local CLEAR_INSETS = {"ShoppingResultsInset", "HistoricalPriceInset", "BagInset", "ListsContainer", "RecentsContainer"}
@@ -597,7 +598,8 @@ ns.Skin("Auctionator", {
                 SearchGap(f)
             end
             if f.ListsTab and f.RecentsTab then
-                for _, tab in ipairs({f.ListsTab, f.RecentsTab}) do
+                for _, key in ipairs(LIST_TABS) do
+                    local tab = f[key]
                     InnerTab(tab, f.selectedTab and tab.GetID and f.selectedTab == tab:GetID())
                 end
                 H.Hook(f, "SetView", refresh)

@@ -238,6 +238,7 @@ local function ModernStyle(f, binding, owner)
     if r and r.active and (r.binding ~= binding or r.owner ~= owner) then Restore(f) end
     if not nativeReskinned and not fill then
         fill = f:AttachTexture(); fill:SetDrawLayer("BACKGROUND", -8); fill:SetAllPoints()
+        -- lint-allow: state by Angelos: Blizzard drops this field when it resets a pooled menu, so its absence marks a reset (menus_spec)
         f.euiasMenuFill = fill
         f:HookScript("OnHide", function() Restore(f) end)
     end

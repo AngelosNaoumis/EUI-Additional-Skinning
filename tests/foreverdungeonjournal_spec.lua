@@ -51,9 +51,11 @@ local function BuildTracker()
     end
     return t
 end
+local runLog
 ForeverDungeonJournal_NS = {ToggleJournal = function() end, questRefreshWorker = worker2, THEMES = {current = {}},
     UpdateRunTracker = function() updates = updates + 1; tracker = tracker or BuildTracker(); tracker:Show() end,
-    TrackerLootToggle = function() end}
+    TrackerLootToggle = function() end,
+    ToggleRunLog = function() runLog = runLog or T2.Frame('Frame', nil, 'ForeverDungeonJournalRunLog') end}
 local journal = T2.Frame('Frame', nil, 'ForeverDungeonJournalFrame')
 journal.optionsCogButton = T2.Frame('Button', journal)
 journal.optionsCogButton:SetSize(16, 16)
@@ -119,5 +121,32 @@ assert(not (late.skin and late.skin.EditBox), 'journal pass ran in combat')
 T2.combat = false
 T2.Fire('PLAYER_REGEN_ENABLED'); T2.Flush()
 assert(late.skin and late.skin.EditBox, 'journal pass did not resume after combat')
+
+-- The search box is moved once (state in a weak table, no field on FDJ's frame): a later pass
+-- leaves FDJ's own placement alone.
+local search = T2.Frame('EditBox', journal)
+journal.searchEditBox = search
+ForeverDungeonJournal_NS.ToggleJournal(); T2.Flush()
+assert(select(4, search:GetPoint(1)) == 18 and search.fdjSkinAligned == nil, 'search box not moved once, or state kept on it')
+search:ClearAllPoints(); search:SetPoint('TOPLEFT', journal, 'TOPLEFT', 99, 0)
+ForeverDungeonJournal_NS.ToggleJournal(); T2.Flush()
+assert(select(4, search:GetPoint(1)) == 99, 'search box moved again on a later pass')
+
+-- Windows FDJ builds on first use: the Run Log through an exported opener, the tracker menu on a
+-- right-click of the tracker (a local function), each watched once with the window shell.
+ForeverDungeonJournal_NS.ToggleRunLog(); T2.Flush()
+assert(runLog and runLog.skin and runLog.skin.Shell, 'Run Log built after install got no shell')
+local trackerMenu = T2.Frame('Frame', nil, 'ForeverDungeonJournalTrackerMenu')
+tracker.scripts.OnMouseUp(tracker, 'RightButton'); T2.Flush()
+assert(trackerMenu.skin and trackerMenu.skin.Shell, 'tracker menu found after a right-click got no shell')
+
+-- Quest inset edges take the panel colour once; a warm pass writes nothing again.
+local edge = T2.Texture(journal, 'ARTWORK')
+local edgeWrites, setColor = 0, edge.SetColorTexture
+function edge:SetColorTexture(...) edgeWrites = edgeWrites + 1; return setColor(self, ...) end
+journal.questInsetEdges = {edge}
+ForeverDungeonJournal_NS.ToggleJournal(); T2.Flush()
+ForeverDungeonJournal_NS.ToggleJournal(); T2.Flush()
+assert(edgeWrites == 1 and edge.color, 'inset edge colour not set once, or written again on a warm pass')
 
 print('PASS: Forever Dungeon Journal namespace wait, single install, post-hooked exports, worker repaint on hide, header icons without the square edge, run tracker look, pass held through combat')

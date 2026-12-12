@@ -17,6 +17,8 @@ local main = T.Frame('Frame', UIParent, 'EUI_MainBagFrame')
 local reagent = T.Frame('Frame', UIParent, 'EUI_ReagentBagFrame')
 local bank = T.Frame('Frame', UIParent, 'EUI_BankFrame')
 bank.shown = false
+local overview = T.Frame('Frame', UIParent, 'EUI_BagsWindowFrame')
+overview.shown = false
 -- The Keyring Icon is built in SyncHeaderIcons after login, and its window on the icon's first click.
 local keyring
 function main:SyncHeaderIcons()
@@ -52,6 +54,15 @@ keyring:Hide()
 main._keyringBtn:GetScript('OnClick')(main._keyringBtn)
 keyring:Show()
 assert(#keyring.children == 1 and keyring.children[1]:IsShown(), 'keyring border host doubled or hidden on a later show')
+
+-- A live border change reaches every watched window, not only those that already have a host:
+-- the overview window opened while bag borders were Off gets one when they come back.
+ns.SetSkinBorderMode('EllesmereUIBags', 'off', 'window'); ns.RefreshConfiguredBorders()
+assert(not main.children[1]:IsShown(), 'Off did not hide the main bag border')
+overview:Show()
+assert(#overview.children == 0, 'overview bordered while Off')
+ns.SetSkinBorderMode('EllesmereUIBags', 'default', 'window'); ns.RefreshConfiguredBorders()
+assert(#overview.children == 1 and applied[overview.children[1]], 'border change skipped a window with no host')
 
 -- Switching off bag borders hides hosts cleanly.
 EUIAdditionalSkinningDB.euiBags = false

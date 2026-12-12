@@ -1,6 +1,6 @@
 """scripts/lint.py [eui]: outside Engine/EUI.lua, every direct reach into EllesmereUI is reported,
 and gateway calls (ns.EUI.AtlasBorder, ...) and strings that only name EllesmereUI are not.
-[state]: an `_eui*` field on a frame is reported; the same state in a weak table is not.
+[state]: an `_eui*`, `euias*` or `<name>Skin*` field on a frame is reported; the same state in a weak table is not.
 [grey]: a fixed text grey in a colour call or an r, g, b assignment is reported; palette reads,
 white, black, dark fills, coloured tints and texture coordinates are not.
 [global]: a read or assignment of a name the file never declares is reported (the /easnf debug crash
@@ -30,8 +30,9 @@ BAD = [
     'local o = engine.RefreshBorders',
     'local p = "Interface\\\\AddOns\\\\EllesmereUI\\\\media\\\\icons\\\\x.png"',
 ]
-STATE_BAD = ['frame._euiPlate = plate', 'if bar._euiGroups then return end']
-STATE_GOOD = ['marks.plate[frame] = plate', 'local s2 = "_euiPlate"']
+STATE_BAD = ['frame._euiPlate = plate', 'if bar._euiGroups then return end', 'button.euiasGlyph = glyph',
+             'box.fdjSkinAligned = true']
+STATE_GOOD = ['marks.plate[frame] = plate', 'local s2 = "_euiPlate"', 'if box.fdjSkinAligned == nil then end']
 GREY_BAD = ['H.Font(label, 0.65, 0.65, 0.68)', 'icon:SetVertexColor(0.8, 0.8, 0.82, 1)',
             'local r, g, b = 0.86, 0.86, 0.89', 'GameTooltip:AddLine(text, .75, .75, .75)']
 GREY_GOOD = ['H.Font(label, ns.Palette.Grey("muted"))', 'icon:SetVertexColor(1, 1, 1, 0.25)',

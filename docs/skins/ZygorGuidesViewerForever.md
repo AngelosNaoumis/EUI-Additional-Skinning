@@ -90,7 +90,9 @@ From Zygor's source (GPL, read for names only). The skin reaches all of it throu
 - Per pass: style-key and colour comparisons, nine icon buttons, the tab pool, the shown step
   lines, the arrow frames and the active action overlays; every write is compared first, and
   borders are drawn again only when the HUD border style changes.
-- Per Zygor redraw (`DoUpdateFrame`): one walk of the shown step lines.
+- Per Zygor redraw (`DoUpdateFrame`) while the viewer shows: one walk of the shown step lines right
+  away (before the frame is drawn) and one queued pass, which walks them again. While the viewer is
+  hidden, nothing (Zygor's redraw returns at once too).
 - Quest tracker: per pass one setting read and one visibility read; the tracker changes only when
   the wanted state changes. The viewer's show and hide (`ZGV_FRAME_VISIBILITY`) queue one pass.
 - Per frame: while a picture **Arrow Design** is chosen (the default), each arrow update picks the

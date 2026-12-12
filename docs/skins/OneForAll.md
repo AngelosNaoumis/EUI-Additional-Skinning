@@ -12,7 +12,7 @@ HUD elements follow the configured `"hud"` border domain: `OneForAllBagsFull`, `
 
 Not skinned on purpose: minimap collector (`OneForAllMinimapCollector` / `OneForAllMinimapCollectorBar`), loot feed (`OneForAllLootFeed`), chat hide button (`OneForAllChatHideButton`), dungeon map key (`OneForAllDungeonMapKey`), and `SecureActionButtonTemplate` overlays (`OneForAllTrackerTarget*`, `OneForAllBuffReminderCast*`, `OneForAllInfoBarUse*`).
 
-Tab construction was inspected in the installed OneForAll 6.7.1 source. In-game visuals remain unchecked.
+Tab construction was inspected in the installed OneForAll 6.7.1 source. Against 6.14.0 every wrapped factory and `paintSlots` still exist; the art names `gem_rim` and `icon_chat`, gone in 6.14.0, were dropped from the art rules. Art 6.14.0 added (new icons, gem fills, info bar and logo art) is left as OneForAll draws it. In-game visuals remain unchecked.
 
 ## Frame map
 

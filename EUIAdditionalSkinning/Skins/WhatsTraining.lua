@@ -1,7 +1,10 @@
 local ADDON, ns = ...
 
--- Spellbook page and skill-frame button: controls only (they live inside Blizzard windows).
-local CONTROLS = {"WhatsTrainingFrame", "WhatsTrainingSkillsButton"}
+-- Spellbook page and skill-frame button: controls only (they live inside Blizzard windows). Since
+-- 12.0.0 also its recipe pages in Blizzard's Professions and Skills windows and the Train All button
+-- beside the trainer; each is built when that Blizzard addon loads, and ADDON_LOADED runs a pass.
+local CONTROLS = {"WhatsTrainingFrame", "WhatsTrainingSkillsButton", "WhatsTrainingCraftingPage",
+    "WhatsTrainingCraftingSkillsPage", "WhatsTrainingTrainAllButton"}
 -- Its own windows, created on first use: the floating window (/wt, broker, minimap), the
 -- settings window and the trainer's Train All confirmation.
 local WINDOWS = {"WhatsTrainingFloatingFrame", "WhatsTrainingSettings", "WhatsTrainingTrainAllConfirmation"}
@@ -28,8 +31,12 @@ local function IsFloatingProfessions(owner, frame)
         or (prof and (owner == prof or (owner and owner.GetParent and owner:GetParent() == prof)))
 end
 
+-- Our textures on What's Training's buttons, keyed by the button.
+local glyphs = setmetatable({}, {__mode = "k"})
+local hovers = setmetatable({}, {__mode = "k"})
+
 local function ApplyCloseGlyph(H, button, size, alpha)
-    if button.euiasGlyph then return button.euiasGlyph end
+    if glyphs[button] then return glyphs[button] end
     local glyph = button:CreateTexture(nil, "OVERLAY", nil, 7)
     if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("uitools-icon-close") then
         glyph:SetAtlas("uitools-icon-close", false)
@@ -39,7 +46,7 @@ local function ApplyCloseGlyph(H, button, size, alpha)
     glyph:SetSize(size, size)
     glyph:SetPoint("CENTER")
     glyph:SetVertexColor(1, 1, 1, alpha)
-    button.euiasGlyph = glyph
+    glyphs[button] = glyph
     H.Script(button, "OnEnter", function() glyph:SetVertexColor(1, 1, 1, 1) end)
     H.Script(button, "OnLeave", function() glyph:SetVertexColor(1, 1, 1, alpha) end)
     return glyph
@@ -86,12 +93,19 @@ local function DefineSkin()
                     if art and art ~= frame.Icon then H.Fade(art) end
                 end
                 S.SquareIcon(frame.Icon)
-                if not frame.euiasHover then
-                    frame.euiasHover = frame:CreateTexture(nil, "HIGHLIGHT")
-                    frame.euiasHover:SetAllPoints(frame.Icon)
+                local hover = hovers[frame]
+                if not hover then
+                    hover = frame:CreateTexture(nil, "HIGHLIGHT")
+                    hover:SetAllPoints(frame.Icon)
+                    hovers[frame] = {texture = hover}
+                    hover = hovers[frame]
                 end
+                -- Repainted only when the accent changes (every pass visits these toggles).
                 local r, g, b = S.GetAccentColor()
-                frame.euiasHover:SetColorTexture(r, g, b, ICON_HOVER_ALPHA)
+                if hover.r ~= r or hover.g ~= g or hover.b ~= b then
+                    hover.r, hover.g, hover.b = r, g, b
+                    hover.texture:SetColorTexture(r, g, b, ICON_HOVER_ALPHA)
+                end
                 return true
             end
             local owner = frame.GetParent and frame:GetParent()

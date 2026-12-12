@@ -15,12 +15,12 @@ Extends **EllesmereUI** styling to supported third-party addons and adds optiona
 | [BugSack](docs/skins/BugSack.md) | Window shell, title-bar search and send button, flat bottom buttons, and tabs; BugSack's layout kept. |
 | [Deadly Boss Mods](docs/skins/DeadlyBossMods.md) | Pooled timer bars with unified outer borders and optional icon dividers. |
 | [EllesmereUI Bags](docs/skins/EllesmereUIBags.md) | Optional outer window border on bag, reagent bag, keyring, and bank frames (works without Naowh Forever). |
-| [Forever Dungeon Journal](docs/skins/ForeverDungeonJournal.md) | Journal, settings, loot filter, favourites windows, and dungeon run tracker. |
+| [Forever Dungeon Journal](docs/skins/ForeverDungeonJournal.md) | Journal, settings, loot filter, favourites, Run Log and its dialogs and menus, and dungeon run tracker. |
 | [GearQuest Forever](docs/skins/GearQuestForever.md) | Port of BeautifulSkins' flat dark window, popups, bordered tracker, and guide arrow. |
 | [Hunter's Field Guide](docs/skins/HuntersFieldGuide.md) | Journal and export windows, readable text, grey-edged buttons, bordered toast and target panel. |
 | [Naowh Forever](docs/skins/NaowhForever.md) | EllesmereUI palette, accent, font, window shells, item plates, HUD/item/aura/GCD/top-bar borders, Character/Inspect tab switches, and the pet XP bar below the XP bar. |
 | [OneForAll](docs/skins/OneForAll.md) | Main frame, sections, secondary windows, AH "OFA" tab, HUD trackers/alerts/info bar/buff cards, and rarity borders. |
-| [What's Training?](docs/skins/WhatsTraining.md) | Floating/settings/confirmation windows, spellbook controls, squared icons, and dropdown menus. |
+| [What's Training?](docs/skins/WhatsTraining.md) | Floating/settings/confirmation windows, spellbook and recipe-page controls, Train All button, squared icons, and dropdown menus. |
 | [Whisper Messenger](docs/skins/WhisperMessenger.md) | Chat sidebar/corner button with unread whisper counter badge. |
 | [Zygor Guides Viewer](docs/skins/ZygorGuidesViewerForever.md) | Guide viewer with panel fill and HUD border, font, accent, goal rows and icons; arrow colours or picture sheets (no border); bordered action buttons; hides its world map and auction house buttons (both options, on by default); hides WoW's quest tracker while the viewer shows (toolbar checkbox, off by default). |
 

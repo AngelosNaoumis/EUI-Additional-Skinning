@@ -36,7 +36,7 @@ with its eight art files in `Media/GearQuest`. Their helpers (`UI/Skin.lua`,
 | Template buttons | Flat fill, 1px black lines, accent hover (Game Menu style: the facade's button) |
 | Checkboxes, edit boxes, scroll bars, the X | EUI controls through the facade |
 | Text | Dark text (parchment ink) becomes light grey; the classic gold becomes an accent tint; quality colours stay |
-| `GearQuestObtainToast`, `GearQuestUpgradeBar`, `GearQuestPortraitGuide`, `GearQuestCustomSpecPanel` | Walked when shown; the bubble's tail hidden |
+| `GearQuestObtainToast`, `GearQuestUpgradeBar`, `GearQuestPortraitGuide`, `GearQuestCustomSpecPanel`; 1.4.8's `GearQuestLanguageMenu`, `GearQuestUnitGearSourcesMenu`, `GearQuestCopyName`, `GearQuestOrderNotice` | Walked when shown; the bubble's tail hidden |
 | Tracker (`GearQuest.Tracker`) | Background at the set opacity, configured HUD border around `deco.bg`, accent title and divider, hunt names and descriptions in the quest tracker's fonts and colours, accent guide labels and row highlights, EUI checkboxes |
 | Side tabs (`frame.sideTabRail`) | GearQuest's art; 3px further right, one strata under the window |
 | Guide arrow (`GearQuest.Guide.frame`) | Their arrow (Chevron, Ring, Pill or Classic) with the distance and the hunt's name; GearQuest's own sheet and distance text faded; its X a soft-grey multiplication sign with an accent hover |

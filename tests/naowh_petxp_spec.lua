@@ -112,8 +112,10 @@ assert(font == 'naowh-inside-font' and flags == 'OUTLINE' and size == 12, 'pet t
 local writes, fontWrites = 0, text.fontWrites
 local setSize = holder.SetSize
 holder.SetSize = function(self, ...) writes = writes + 1; return setSize(self, ...) end
+local setVertex = fill.SetVertexColor
+fill.SetVertexColor = function(self, ...) writes = writes + 1; return setVertex(self, ...) end
 naowh.XPBarLook.Pet(bar, 400, 0.25)
-assert(writes == 0 and text.fontWrites == fontWrites, 'the same size or font was written again')
+assert(writes == 0 and text.fontWrites == fontWrites, 'the same size, colour or font was written again')
 assert(math.abs(fill.width - (400 - 2 * edge) * 0.25) < 1e-6, 'the fill did not follow the share')
 assert(text:GetText() == '25.0%', 'the text did not follow the share')
 naowh.XPBarLook.Pet(bar, 500, 0.25)
