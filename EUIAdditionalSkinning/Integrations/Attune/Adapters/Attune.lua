@@ -132,18 +132,6 @@ function A.Has(cap)
     return true
 end
 
-function A.Report()
-    local rows, seen = {}, {}
-    for _, entry in ipairs(Compat.contract) do
-        if not seen[entry.cap] then
-            seen[entry.cap] = true
-            local state, names = A.CapState(entry.cap)
-            rows[#rows + 1] = { cap = entry.cap, state = state, names = names }
-        end
-    end
-    return rows
-end
-
 ---------------------------------------------------------------------------
 -- Guarded hooks (post-hooks only; Attune's code always runs first)
 ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 
--- Control helpers on H (tabs, actions, sliders, scroll bars, Ace widgets, toggles, grips), the soft
+-- Control helpers on H (tabs, actions, sliders, scroll bars, Ace widgets, grips), the soft
 -- skin proxy, and the button style facade (ns.StyledFacade).
 local Palette = ns.Palette
 -- A horizontal slider's thumb (width, height) and its accent opacity.
@@ -20,8 +20,7 @@ end
 
 -- Register the control helpers on H for each skin instance.
 function ns.AddControlHelpers(H, S, module)
-    local tabs, glyphs, pooled, aceChecks, toggles, grips = {}, {}, {}, {}, {}, {}
-    local BUTTON_TEXTURES = {"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}
+    local tabs, glyphs, pooled, aceChecks, grips = {}, {}, {}, {}, {}
 
     function H.Tab(f, selected)
         if not H.Allowed(f) or not S.Tab then return false end
@@ -150,24 +149,6 @@ function ns.AddControlHelpers(H, S, module)
             return true
         end
         return false
-    end
-
-    function H.Toggle(f, expanded)
-        if not H.Allowed(f) then return end
-        H.Action(f)
-        local text = toggles[f]
-        if not text and f.CreateFontString then
-            text = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); toggles[f] = text
-            text:SetPoint("CENTER")
-        end
-        if text then
-            H.Font(text, 1, 1, 1)
-            text:SetText(expanded and "-" or "+")
-        end
-        for _, getter in ipairs(BUTTON_TEXTURES) do
-            local t = f[getter] and f[getter](f)
-            if t then H.Fade(t) end
-        end
     end
 
     function H.Resize(f, force)

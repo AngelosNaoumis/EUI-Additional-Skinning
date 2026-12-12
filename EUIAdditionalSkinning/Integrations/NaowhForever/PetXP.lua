@@ -239,8 +239,6 @@ local function Install()
     end)
 end
 
-NS.PetXP = {Install = Install, OnPet = OnPet}
-
 A.OnEvent("ADDON_LOADED", function(_, name)
     if name == QOL then Install() end
 end)

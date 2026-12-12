@@ -84,7 +84,7 @@ LUA_GLOBALS = set('''_G assert collectgarbage error getmetatable ipairs loadstri
 WOW_GLOBALS = set('''AbbreviateNumbers BreakUpLargeNumbers BugSackFrame CLASS_ICON_TCOORDS C_AddOnProfiler
     C_AddOns C_DamageMeter C_QuestLog C_Spell C_Texture C_Timer CreateColor CreateFont CreateFrame
     CurveConstants DEFAULT_CHAT_FRAME Enum EnumerateFrames FACTION_ALLIANCE FACTION_HORDE GameTooltip
-    GetCursorPosition GetFileIDFromPath GetInventoryItemID GetLocale GetMouseFoci GetMouseFocus
+    GetCurrentKeyBoardFocus GetCursorPosition GetFileIDFromPath GetInventoryItemID GetLocale GetMouseFoci GetMouseFocus
     GetNumGroupMembers GetTime ITEM_QUALITY_COLORS InCombatLockdown IsControlKeyDown IsInGroup IsInRaid
     IsShiftKeyDown LOCALIZED_CLASS_NAMES_MALE LibStub MenuUtil NORMAL_FONT_COLOR PixelUtil
     RAID_CLASS_COLORS STANDARD_TEXT_FONT SetPortraitTexture SlashCmdList ToggleDropDownMenu

@@ -54,7 +54,7 @@ every run that each entry still matches its file.
 | File | Kind | Covers |
 | --- | --- | --- |
 | `tests/support.lua` | Shared fakes | WoW API, frames, the recording EUI facade, load/install helpers |
-| `tests/core_stub.lua` | Core for standalone specs | Specs that load engine files without Core (Auctionator x3, OneForAll, widgets, menus) get Core's own `IsSecret`, `IsPlain`, `PlainNumber`, `IsShown`, `IsVisible`, `Clamp` and `PanelColor`, read from `Core/Core.lua`, plus its event delivery |
+| `tests/core_stub.lua` | Core for standalone specs | Specs that load engine files without Core (Auctionator x3, OneForAll, widgets, menus) get Core's own `IsSecret`, `IsPlain`, `PlainNumber`, `IsShown`, `IsVisible`, `Clamp`, `PanelColor` and `ValidFrame`, read from `Core/Core.lua`, plus its event delivery |
 | `tests/<addon>_spec.lua` | Skin spec | One skin's behaviour on a mirror of the target's frames |
 | `tests/skin_spec.lua` | Framework | `ns.Skin`: roots and modes, passes (a click queues one, enable/disable none), combat, visibility, events, gates, `ace`, the unnamed close-button guess, status bar fill (again after a recolour); `ns.SkinModule`: install, refresh, combat hold, `C.Defer`, `runInCombat`, `looks` |
 | `tests/buttonlabels_spec.lua` | Framework | Button labels: state repaint after `Enable`/`Disable`/`SetEnabled` (label and overlay), hover hooks only with a highlight font, warm repaints write nothing |

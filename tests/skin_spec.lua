@@ -183,4 +183,36 @@ ns.Skin('CornerSkin', {autoControls = true, available = function() return true e
 T.Install('CornerSkin'); T.Flush()
 assert(closer.skin.CloseButton and not tooBig.skin.CloseButton and not tooFar.skin.CloseButton,
     'unnamed close button guessed wrong')
-print('PASS: ns.Skin target waiting, root modes/shells, auto-styled controls, pass order, font skip, visible-only walks, combat deferral, events/looks, gates, ace flag, no old-addon guard; ns.SkinModule install/refresh/combat/Defer')
+-- Decorations: children an EllesmereUI primitive creates on a frame are skipped by the walk (not
+-- visited, not painted as panels) while they stay on that frame. A blank bgFile marks no panel.
+local decoWindow = T.Frame('Frame', nil, 'DecoWindow')
+local decoButton = T.Frame('Button', decoWindow); decoButton.label = T.FontString(decoButton, 'Go')
+local blank = T.Frame('Frame', decoWindow); blank.backdrop = {bgFile = ' '}
+local filled = T.Frame('Frame', decoWindow); filled.backdrop = {bgFile = 'Interface\\Buttons\\WHITE8X8'}
+local made, visited, buttonCalls = {}, {}, 0
+local plainButton = T.S.Button
+T.S.Button = function(f, ...)
+    buttonCalls = buttonCalls + 1
+    if not made[f] then
+        made[f] = T.Frame('Frame', f); made[f].backdrop = {bgFile = 'Interface\\Buttons\\WHITE8X8'}
+    end
+    return plainButton(f, ...)
+end
+ns.Skin('DecoSkin', {autoControls = true, available = function() return true end,
+    setup = function(C) C.AddRoot(decoWindow, 'window') end,
+    visit = function(_, f) visited[f] = (visited[f] or 0) + 1 end})
+T.Install('DecoSkin'); T.Flush()
+local deco = made[decoButton]
+assert(deco and decoButton.skin.Button, 'decorated button not styled')
+assert(not visited[deco] and not deco.skin.Panel, 'walk visited or painted an EllesmereUI decoration')
+assert(not blank.skin.Panel, 'blank bgFile painted as a panel')
+assert(filled.skin.Panel, 'backdrop with a fill not painted as a panel')
+local calls0 = buttonCalls
+T.Refresh('DecoSkin')
+assert(buttonCalls > calls0 and not visited[deco], 'warm pass visited the decoration')
+-- Moved to another frame, it is no longer that button's decoration.
+deco:SetParent(decoWindow)
+T.Refresh('DecoSkin')
+assert(visited[deco], 'a decoration moved elsewhere is still skipped')
+T.S.Button = plainButton
+print('PASS: ns.Skin target waiting, root modes/shells, auto-styled controls, pass order, font skip, visible-only walks, combat deferral, events/looks, gates, ace flag, no old-addon guard, decorations skipped, blank backdrops; ns.SkinModule install/refresh/combat/Defer')

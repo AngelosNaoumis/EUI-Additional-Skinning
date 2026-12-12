@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- BugSack: the "Send bugs" dialog gets EllesmereUI's window shell, a square portrait, a styled
+  recipient box and flat Send and Close buttons.
+- BugSack: the "Send bugs" button shows an accent tint while it is held down.
 - Developer tools (not in the addon package): `tests/run.py --spec` runs chosen specs only;
   `scripts/mutations.py` checks that each break listed in `tests/mutations.json` makes its spec
   fail; `scripts/targets.py` lists installed target addons whose version differs from the one
@@ -19,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - CI actions are pinned to commit SHAs.
+- Window skins no longer walk into the frames EllesmereUI adds to a styled control or window
+  (borders, fills, hover frames): fewer frames visited per pass, and such a frame can't be
+  painted as a panel if a future EllesmereUI gives it a background.
+
+### Fixed
+
+- Window skins no longer paint a frame as a panel when its backdrop's background file is blank.
+- Developer tools: the `scan` and `auctionator` benchmarks run again (their Core stand-in lacked
+  `ValidFrame`).
 
 ### Removed
 
@@ -26,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   own dropdown menus are styled as before.
 - Unused code: two skin options nobody set (`preserveTextColors`, `font`) and the `borderlessButtons`
   option, two unused greys in the palette, and a second copy of an Attune text helper.
+- Unused code: the `H.Toggle` helper, Attune's search and graph timing counters (nothing read
+  them; searches and graph redraws no longer read the clock), and values exported or stored but
+  never read (`ns.sharedMediaFonts`, `ns.ResolveManualBorderStyle`, Attune's `A.Report` and a few
+  Attune, Damage Meter Card and Naowh Forever fields).
 
 ## [3.2.0] - 2026-12-12
 

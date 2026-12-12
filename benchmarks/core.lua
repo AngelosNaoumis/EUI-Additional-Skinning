@@ -3,7 +3,7 @@
 -- it, else from this repository's Core/Core.lua, so a release is measured with its own code.
 -- Usage: local Path = dofile('benchmarks/core.lua')(ns, root); assert(loadfile(Path('Menus')))(...)
 -- Path finds a file in the layouts releases used: Engine/, Core/ or the addon folder itself.
-local HELPERS = {'IsSecret', 'IsPlain', 'PlainNumber', 'IsShown', 'IsVisible', 'Clamp', 'PanelColor'}
+local HELPERS = {'IsSecret', 'IsPlain', 'PlainNumber', 'IsShown', 'IsVisible', 'Clamp', 'PanelColor', 'ValidFrame'}
 
 local function Read(path)
     local file = io.open(path, 'r')

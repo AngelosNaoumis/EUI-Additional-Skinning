@@ -20,7 +20,6 @@ local searchOn = false
 local W
 local S = { q = Search.Parse(""), flat = {}, sel = nil, open = false, expanded = {}, token = 0 }
 local marks = setmetatable({}, { __mode = "k" })
-local stats = { renders = 0, renderMs = 0, maxRenderMs = 0, marked = 0, dimmed = 0, jumps = 0 }
 
 local Render, CloseOverlay, Choose, ApplyMarks
 
@@ -32,7 +31,6 @@ local function Cfg()
     }
 end
 
-local Clock = ns.Clock
 
 ---------------------------------------------------------------------------
 -- Words
@@ -172,7 +170,6 @@ local function RevealEntry(entry, final)
 end
 
 local function Jump(entry)
-    stats.jumps = stats.jumps + 1
     StopPulse()
     local ok, reason = A.SelectAttune(entry.aid)
     if not ok then
@@ -234,7 +231,6 @@ end
 
 local function ClearMarks()
     for _, m in pairs(marks) do m:Hide() end
-    stats.marked, stats.dimmed = 0, 0
 end
 
 function ApplyMarks()
@@ -262,7 +258,6 @@ function ApplyMarks()
         SizeEdges(m, 2)
         m:Show()
     end
-    stats.marked, stats.dimmed = hits, #shown - hits
 end
 
 function Skin.SearchResize()
@@ -420,7 +415,6 @@ end
 
 function Render()
     if not W or not searchOn then return end
-    local start = Clock()
     local cfg = Cfg()
     local result = Search.Run(S.q, { filter = cfg.filter, onlyOpen = cfg.onlyOpen, expanded = S.expanded })
     S.result = result
@@ -464,12 +458,6 @@ function Render()
     for key, chip in pairs(W.chips) do
         chip.active = key == cfg.filter
         Refresh(chip)
-    end
-    local stop = Clock()
-    stats.renders = stats.renders + 1
-    if start and stop then
-        stats.renderMs = stop - start
-        stats.maxRenderMs = math.max(stats.maxRenderMs, stats.renderMs)
     end
 end
 
@@ -821,7 +809,7 @@ end
 
 function Skin.SearchState()
     return {
-        W = function() return W end, S = S, marks = marks, stats = stats,
+        W = function() return W end, S = S, marks = marks,
         render = Render, apply = ApplyMarks, choose = Choose, move = Move,
         setFilter = SetFilter, setOnlyOpen = SetOnlyOpen, change = OnChange,
         reveal = RevealEntry,

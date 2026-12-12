@@ -101,5 +101,86 @@
     "replace": "            for frame in pairs({}) do ApplyHost(frame) end",
     "spec": "ellesmereuibags",
     "expect": "Off did not hide the main bag border"
+  },
+  {
+    "id": "bugsack-send-dialog-root",
+    "why": "The send dialog found from the focus becomes a window root.",
+    "file": "Skins/BugSack.lua",
+    "find": "    C.AddRoot(popup, \"window\")\n",
+    "replace": "\n",
+    "spec": "bugsack",
+    "expect": "send dialog not shelled on the Send click"
+  },
+  {
+    "id": "bugsack-send-dialog-guard",
+    "why": "Only a focused box on a UIParent dialog leads to the send dialog.",
+    "file": "Skins/BugSack.lua",
+    "find": "or popup:GetParent() ~= UIParent or ",
+    "replace": "or ",
+    "spec": "bugsack",
+    "expect": "send dialog adopted from a box that is not on UIParent"
+  },
+  {
+    "id": "bugsack-send-dialog-buttons",
+    "why": "The send dialog's red SharedButtonTemplate art is faded.",
+    "file": "Skins/BugSack.lua",
+    "find": "        Action(C, f)\n        return true\n",
+    "replace": "        return\n",
+    "spec": "bugsack",
+    "expect": "send dialog button red art still shows"
+  },
+  {
+    "id": "bugsack-send-press",
+    "why": "The send button shows an accent tint while held.",
+    "file": "Skins/BugSack.lua",
+    "find": "        press:Show()\n",
+    "replace": "\n",
+    "spec": "bugsack",
+    "expect": "send press tint not the accent while held"
+  },
+  {
+    "id": "bugsack-send-press-release",
+    "why": "The press tint goes on release.",
+    "file": "Skins/BugSack.lua",
+    "find": "H.Script(button, \"OnMouseUp\", function() press:Hide() end)",
+    "replace": "H.Script(button, \"OnMouseUp\", function() end)",
+    "spec": "bugsack",
+    "expect": "send press tint stayed after release"
+  },
+  {
+    "id": "walk-skips-decorations",
+    "why": "The walk skips children an EllesmereUI primitive created.",
+    "file": "Engine/FrameWalk.lua",
+    "find": "        if owner and frame:GetParent() == owner then return end\n",
+    "replace": "\n",
+    "spec": "skin",
+    "expect": "walk visited or painted an EllesmereUI decoration"
+  },
+  {
+    "id": "walk-decoration-moved",
+    "why": "A decoration moved to another frame is walked again.",
+    "file": "Engine/FrameWalk.lua",
+    "find": "if owner and frame:GetParent() == owner then return end",
+    "replace": "if owner then return end",
+    "spec": "skin",
+    "expect": "a decoration moved elsewhere is still skipped"
+  },
+  {
+    "id": "facade-marks-decorations",
+    "why": "The facade records the children a primitive creates.",
+    "file": "Engine/Skin.lua",
+    "find": "        if not before[child] then ns.Decorations[child] = frame end\n",
+    "replace": "\n",
+    "spec": "skin",
+    "expect": "walk visited or painted an EllesmereUI decoration"
+  },
+  {
+    "id": "backdrop-fill-blank",
+    "why": "A blank bgFile is not a panel background.",
+    "file": "Engine/FrameWalk.lua",
+    "find": "if type(file) ~= \"string\" or not file:find(\"%S\") then return false end",
+    "replace": "if type(file) ~= \"string\" then return false end",
+    "spec": "skin",
+    "expect": "blank bgFile painted as a panel"
   }
 ]

@@ -75,7 +75,6 @@ function D.Seen(name) return seen[name] end
 
 -- What the card shows, reused: plain numbers, or live (secret) ones in a fight.
 local data = {spells = {}, pool = {}}
-D.data = data
 local function Biggest(a, b) return a.amount > b.amount end
 
 -- Your own entry in one fight (get, where: by its type or its id) of one meter type.

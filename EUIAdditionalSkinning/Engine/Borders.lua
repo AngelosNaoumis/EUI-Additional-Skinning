@@ -432,7 +432,6 @@ local function ResolveManualBorderStyle(cfg)
         sizeKey = thickness, behind = cfg.behind == true, addonKey = "blizzardSkin",
     }
 end
-ns.ResolveManualBorderStyle = ResolveManualBorderStyle
 
 local function ResolveBorderStyle(id, kind)
     local domain = DefaultKind(id, kind)

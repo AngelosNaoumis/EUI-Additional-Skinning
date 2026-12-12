@@ -187,7 +187,6 @@ Don't register `PLAYER_REGEN_ENABLED` in a skin: use the session's hold or `C.De
 | `H.Shift(f, dx, dy)` / `H.Pixel(f)` | Move a frame keeping its anchors; one physical pixel (`ns.OnePixel`). Size every one-pixel line texture with `ns.PixelLine(line)`, not `1`: one UI unit is not one pixel at most UI scales, and `PixelLine` also turns pixel-grid snapping off so the line never rounds away. |
 | `H.Safe(fn, ...)` | Call with one error report per distinct error. |
 | `H.ThinBackdrop(f)` | A backdrop frame redrawn with a 1px flat edge, keeping its colours. |
-| `H.Toggle(f, expanded)` | Expand/collapse button drawn as a `+` / `-` glyph. |
 | `H.Portrait(f, player, size)` | A window's round portrait replaced by a square one. |
 | `H.Resize(f, force)` | A size grabber's art faded, replaced by a small `+`. |
 

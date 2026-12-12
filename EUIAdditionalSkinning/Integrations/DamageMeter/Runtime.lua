@@ -49,7 +49,6 @@ end
 local function Wanted()
     return R.On() and (K.Get("mode") == "everywhere" or not IsInGroup())
 end
-R.Wanted = Wanted
 
 -- EllesmereUI's meters hidden where the card shows (Hide EllesmereUI Damage Meters).
 local function SyncEUI()
@@ -176,7 +175,6 @@ local function Visible()
     T.Use(want and hidingEUI and K.Get("threat"), frame)
     PlaceTab()
 end
-R.Visible = Visible
 
 -- In a Fight: the fight is over; the card stays for the seconds picked, then fades.
 local function Linger()

@@ -19,15 +19,9 @@ local function Lower(text)
 end
 
 local KIND_ORDER = { "attune", "quest", "npc", "item", "zone", "other" }
-Search.KIND_ORDER = KIND_ORDER
 Search.FILTERS = { "all", "attune", "quest", "npc", "item", "zone" }
 local GROUP_LIMIT, EXPANDED_LIMIT = 25, 150
 Search.GROUP_LIMIT, Search.EXPANDED_LIMIT = GROUP_LIMIT, EXPANDED_LIMIT
-
-local stats = { builds = 0, buildMs = 0, entries = 0, queries = 0, lastMs = 0, maxMs = 0, lastHits = 0 }
-Search.stats = stats
-
-local Clock = ns.Clock
 
 ---------------------------------------------------------------------------
 -- Normalising
@@ -140,7 +134,6 @@ local function NewEntry(kind, aid, a, name, extra)
 end
 
 local function Build()
-    local start = Clock()
     local idx = { key = A.IndexKey(), byKind = {}, byStep = {}, byId = {}, count = 0 }
     for _, kind in ipairs(KIND_ORDER) do idx.byKind[kind] = {} end
     local function Add(entry)
@@ -194,9 +187,6 @@ local function Build()
             }))
         end
     end
-    local stop = Clock()
-    stats.builds, stats.entries = stats.builds + 1, idx.count
-    stats.buildMs = start and stop and (stop - start) or 0
     index = idx
     return idx
 end
@@ -250,7 +240,6 @@ end
 
 function Search.Run(q, opts)
     opts = opts or {}
-    local start = Clock()
     local result = { groups = {}, total = 0 }
     if not q or not q.active or #q.tokens == 0 then return result end
     local idx = Search.Get()
@@ -286,13 +275,6 @@ function Search.Run(q, opts)
             end
         end
     end
-    local stop = Clock()
-    stats.queries = stats.queries + 1
-    if start and stop then
-        stats.lastMs = stop - start
-        stats.maxMs = math.max(stats.maxMs, stats.lastMs)
-    end
-    stats.lastHits = result.total
     return result
 end
 
@@ -325,7 +307,6 @@ end
 local function Escape(text)
     return (gsub(text, "|", "||"))
 end
-Search.Escape = Escape
 
 local function FindWord(folded, token)
     local p = find(" " .. folded, " " .. token, 1, true)

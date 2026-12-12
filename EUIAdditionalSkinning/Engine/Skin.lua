@@ -20,9 +20,42 @@ local function Visible(frame)
     return ns.IsVisible(frame)
 end
 
+-- Children an EllesmereUI primitive creates on a frame (border, fill and hover hosts) are its
+-- decoration, not the target's content: they go in ns.Decorations, so the walk neither visits
+-- them on every pass nor paints one that carries a backdrop as a panel. Only the first call per
+-- frame and primitive compares children; later calls go straight through.
+local DECORATING = {"Shell", "Panel", "Button", "CloseButton", "EditBox", "Dropdown", "Checkbox",
+    "ScrollBar", "PageButton", "SoftPageButton", "Tab", "ItemButton", "SortHeaderBar"}
+
+local function MarkNew(frame, before, ...)
+    for _, child in ipairs(ns.FrameReads.Children(frame)) do
+        if not before[child] then ns.Decorations[child] = frame end
+    end
+    return ...
+end
+
+local function TrackDecorations(S)
+    local proxy = {}
+    for _, name in ipairs(DECORATING) do
+        if type(S[name]) == "function" then
+            local checked = setmetatable({}, {__mode = "k"})
+            proxy[name] = function(frame, ...)
+                if checked[frame] or not ns.ValidFrame(frame, true) or not frame.GetChildren then
+                    return S[name](frame, ...)
+                end
+                checked[frame] = true
+                local before = {}
+                for _, child in ipairs(ns.FrameReads.Children(frame)) do before[child] = true end
+                return MarkNew(frame, before, S[name](frame, ...))
+            end
+        end
+    end
+    return setmetatable(proxy, {__index = S})
+end
+
 local function WrapFacade(S, module, spec)
     if spec.softBorders then S = ns.CreateSoftSkin(S, module) end
-    return S
+    return TrackDecorations(S)
 end
 
 local function InCombat()
@@ -183,10 +216,7 @@ local function BuildWindowSkin(id, C, spec)
             local owner = f.GetParent and f:GetParent()
             if kind == "Frame" and not f.icon and not f.Icon
                 and f.GetBackdrop and not shelled[f] and not (owner and owner.NineSlice == f) then
-                local backdrop = f:GetBackdrop()
-                if backdrop and backdrop.bgFile and not backdrop.bgFile:lower():find("icons") then
-                    C.Panel(f, "backdrop")
-                end
+                if ns.HasBackdropFill(f:GetBackdrop()) then C.Panel(f, "backdrop") end
             end
             FontRegions(H, f:GetRegions())
             if kind == "EditBox" and f.IsMultiLine and f:IsMultiLine() then

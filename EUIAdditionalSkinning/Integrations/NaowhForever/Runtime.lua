@@ -614,7 +614,6 @@ local function HookAuraIcons()
     local module = NS.Auras
     if not module then return end
     module:Initialize(ns, db, Skinned, AccessibleFrame, CreateAuraBorder)
-    hooks.auras = module:IsHooked()
 end
 
 -------------------------------------------------------------------------------
@@ -947,7 +946,6 @@ local function Extras()
     local topDone = not db.topBarBorders or TopBarGroups()
     local gcdDone = not db.gcdBorders or WatchGcd()
     extrasPending = not (castDone and topDone and gcdDone)
-    hooks.extras = true
 end
 
 -- Frame factories call this while Naowh modules initialize. Coalescing gives each module the rest
@@ -1126,7 +1124,6 @@ local function HookFrames()
             end
             return backdrop
         end
-        hooks.hud = true
     end
 
     -- HUD panels built via Parts.Panel (Trackers, Bags Are Full, Zone Info, Consumable Ask) pass

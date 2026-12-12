@@ -18,6 +18,20 @@ local function Regions(f)
     return {f:GetRegions()}
 end
 
+-- Children an EllesmereUI primitive created on a target's frame, mapped to that frame
+-- (Engine/Skin.lua fills it). The walk skips one while it is still on that frame.
+ns.Decorations = setmetatable({}, {__mode = "k"})
+local Decorations = ns.Decorations
+
+-- True when a backdrop has a real fill texture: a non-blank bgFile that is not an icon. An empty
+-- or blank string is truthy in Lua but draws nothing, so it marks no panel.
+function ns.HasBackdropFill(backdrop)
+    if type(backdrop) ~= "table" then return false end
+    local file = backdrop.bgFile
+    if type(file) ~= "string" or not file:find("%S") then return false end
+    return not file:lower():find("icons", 1, true)
+end
+
 -- Real UI object that is neither forbidden, protected, nor one of our own frames (ns.ValidFrame).
 local Allowed = ns.ValidFrame
 
@@ -214,6 +228,8 @@ function ns.CreateSkinHelper(S, module)
 
     local function VisitTree(frame, scan, depth)
         if depth > MAX_DEPTH or not H.Allowed(frame) or (scan.exclude and scan.exclude[frame]) then return end
+        local owner = Decorations[frame]
+        if owner and frame:GetParent() == owner then return end
         local kind = frame:GetObjectType()
         if ignoredKinds[kind] then return end
         if kind == "ScrollFrame" then AttachScroll(frame, scan) end

@@ -26,11 +26,6 @@ P.L = setmetatable({}, {
 
 P.IsSecret = root.IsSecret
 
--- Milliseconds for the build-time stats (search index, graph), or nil without debugprofilestop.
-function P.Clock()
-    return type(debugprofilestop) == "function" and debugprofilestop() or nil
-end
-
 function P.Setting(key, default)
     if root.SkinSetting then return root.SkinSetting("Attune", key, default) end
     return default
@@ -93,7 +88,6 @@ function Modules.Fail(id, err)
     end
     def.errors = def.errors + 1
     if def.errors == 1 then
-        def.firstError = tostring(err)
         geterrorhandler()(("%s [Attune:%s]: %s"):format(ADDON, id, tostring(err)))
     end
     if def.errors >= MAX_ERRORS and def.status == "active" then

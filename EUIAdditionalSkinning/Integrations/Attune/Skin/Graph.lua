@@ -22,7 +22,6 @@ local HEAD_PAD_X, HEAD_PAD_TOP, HEAD_PAD_BOTTOM = 26, 22, 12
 local BANNER_H = 156
 
 local H
-local stats = { builds = 0, cards = 0, lastMs = 0, maxMs = 0, moved = 0 }
 
 local function LineWeight()
     return LINE_WEIGHTS[ns.Setting("lineWeight", "normal")] or LINE_WEIGHTS.normal
@@ -37,7 +36,6 @@ local function Px(base, zoom, minimum)
     return math.max(minimum or 1, math.floor(base * zoom * Skin.Density() + 0.5))
 end
 
-local Clock = ns.Clock
 
 ---------------------------------------------------------------------------
 -- Words of the type line
@@ -694,18 +692,13 @@ end
 -- Build hooks
 ---------------------------------------------------------------------------
 
-local buildOwn = 0
-
 local function OnNode(step)
     if type(step) ~= "table" or step.ID == nil then return end
-    local start = Clock()
     local node, parts = A.Node(step.ID)
     if node then
         StyleCard(step, node, parts)
         StyleLines(step, node)
     end
-    local stop = Clock()
-    if start and stop then buildOwn = buildOwn + (stop - start) end
 end
 
 local function OnSideFeeder(endStep)
@@ -727,9 +720,6 @@ local function WatchScroll(scroll)
 end
 
 local function OnSelect(id)
-    local start = Clock()
-    local own = buildOwn
-    buildOwn = 0
     local scroll = A.GraphScroll()
     if not scroll then return end
     WatchScroll(scroll)
@@ -740,18 +730,7 @@ local function OnSelect(id)
     StyleWorkInProgress()
     StyleHead(id ~= nil and tostring(id) or A.CurrentAttune())
     A.FitGraphContent()
-    stats.moved = Restack()
-
-    local cards = 0
-    for _, d in pairs(decos) do
-        if d:IsVisible() then cards = cards + 1 end
-    end
-    stats.builds, stats.cards = stats.builds + 1, cards
-    local stop = Clock()
-    if start and stop then
-        stats.lastMs = own + (stop - start)
-        stats.maxMs = math.max(stats.maxMs, stats.lastMs)
-    end
+    Restack()
 end
 
 local function RefreshChain()
@@ -781,7 +760,7 @@ end
 function Skin.GraphState()
     return {
         decos = decos, orDecos = orDecos, side = sideDecos[A.SideBox() or false],
-        boxes = sideDecos, head = H, stats = stats, restack = Restack,
+        boxes = sideDecos, head = H, restack = Restack,
     }
 end
 

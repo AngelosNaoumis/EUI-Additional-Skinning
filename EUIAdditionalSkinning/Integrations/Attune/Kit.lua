@@ -166,7 +166,6 @@ for i = 0, 7 do
         0.5 + 0.4 * math.cos(a), 0.5 + 0.4 * math.sin(a),
     })
 end
-Kit.GLYPHS = GLYPHS
 
 -- One screen pixel in the frame's units: the engine's ns.OnePixel.
 local PixelUnit = root.OnePixel
@@ -235,7 +234,6 @@ local function Rasterize(kind, n, t)
     raster[key] = runs
     return runs
 end
-Kit.RasterizeGlyph = Rasterize
 
 local glyphs = setmetatable({}, { __mode = "k" })
 

@@ -11,7 +11,7 @@ FontObjects `Engine/Menus.lua` creates on first use. Nothing else.
 | Registry & Media | `Core/Catalog.lua`, `Core/Core.lua`, `Core/Media.lua` | Catalog, facade handoff, SharedMedia font registration, pending installers, shared events and `/eas` |
 | EllesmereUI gateway | `Engine/EUI.lua` | `ns.EUI`: the only file that reads EllesmereUI (public calls, settings, guarded internals, tested versions) |
 | Palette | `Engine/Palette.lua` | `ns.Palette`: live panel and accent, the shared shades every skin uses, the named fixed greys (`GREYS`), brightness, contrast and text readability rules |
-| Shared helpers | `Engine/FrameWalk.lua`, `Engine/Art.lua`, `Engine/Controls.lua` | `H`, by purpose: the frame walk (shared frame reads, safe calls, hooks, the queue, `Once`, `Scan`); art (fades, fonts, shells, icons, portraits, backdrops, floating panels); controls (tabs, actions, sliders, scroll bars, Ace, toggles), the soft-skin proxy and button styles |
+| Shared helpers | `Engine/FrameWalk.lua`, `Engine/Art.lua`, `Engine/Controls.lua` | `H`, by purpose: the frame walk (shared frame reads, safe calls, hooks, the queue, `Once`, `Scan`); art (fades, fonts, shells, icons, portraits, backdrops, floating panels); controls (tabs, actions, sliders, scroll bars, Ace, grips), the soft-skin proxy and button styles |
 | Skin sessions | `Engine/Skin.lua` | One session per skin: coalesced pass queue, combat hold, `C.Defer`, looks repaints, pass timing; `ns.Skin` (window walks, auto-controls, panels) and `ns.SkinModule` (hook-driven skins) |
 | Borders & Menus | `Engine/Borders.lua`, `Engine/Menus.lua` | Unified border inheritance (`db.borders` + per-skin overrides) and popup/dropdown menu skinning |
 | Skins & Guides | `Skins/*.lua`, `Engine/FieldGuides.lua` | Source-verified frame mapping, target-specific layout and lifecycle hooks |
@@ -54,7 +54,7 @@ session               -> hooks + events; every later change arrives through them
 
 | Shape | Used by | What it gives |
 | --- | --- | --- |
-| `ns.Skin(id, spec)` | Auctionator, BugSack, What's Training?, Field Guides, new skins | Roots by mode, `before`/`visit`/`after` passes, optional `autoControls`/`softBorders`/`immediateShow`/`hooks`, `C.Panel`, `C.MenuOwner`, coalesced pass per frame, combat deferral, `ace`, timing for `/eas perf` |
+| `ns.Skin(id, spec)` | Auctionator, BugSack, What's Training?, Field Guides, new skins | Roots by mode, `before`/`visit`/`after` passes, optional `autoControls`/`softBorders`/`immediateShow`/`hooks`, `C.Panel`, `C.MenuOwner`, coalesced pass per frame, combat deferral, `ace`, timing for `/eas perf`. Its facade records the child frames an EllesmereUI primitive creates on a frame (first call per frame) in `ns.Decorations`; the walk skips them while they stay on that frame, and paints a backdrop as a panel only when `ns.HasBackdropFill` finds a real fill |
 | `ns.SkinModule(id, spec)` | Attune, Deadly Boss Mods, Whisper Messenger, BattlegroundEnemiesFixed, GearQuest Forever, Forever Dungeon Journal, OneForAll, Zygor Guides Viewer | Hook-driven skins that own their own frame trees: `install(C)` once, `refresh(C)` as the coalesced pass, optional `events`, `runInCombat`, `looks(C)`, `style(S, module)` (wrap the facade first) |
 
 Both entry points use `ns.StartSkinSession` (on `ns.RegisterModule`), so every skin gets the same
@@ -134,8 +134,7 @@ earlier versions used are neither read nor removed.
 
 `Core/Settings.lua` owns the declarative registry and compact saved values, plus the manual border rows
 (`ns.ManualBorderRows`) that the Skins page cogs and Naowh Forever's popup share, each with its own labels
-and lock style. `Engine/Borders.lua` resolves a manual config into a drawn style (`ns.ResolveManualBorderStyle`)
-for both. `Core/Options.lua` renders toggles,
+and lock style. `Engine/Borders.lua` turns a manual config into a drawn style for both. `Core/Options.lua` renders toggles,
 the **Default Window Border** and **Default HUD Border** cogs, plus EllesmereUI's native `BuildInlineCog` on every catalog row; the lazy shared cog popup
 is populated from button metadata, catalog `windowBorder`/`hudBorder` flags, optional features and `ns.RegisterSkinSettings`. Disabled or
 absent targets remain configurable. Naowh registers its appearance, component, and strength controls into the same
@@ -173,7 +172,7 @@ existing combat-end event. When automatic resizing is inactive, fixed/native app
 enters the fit engine: it installs no fit hooks, creates no fit state, and performs no text
 measurement. There is no global Blizzard-button hook, scan, timer or `OnUpdate`.
 
-`Engine/Borders.lua` owns the unified configured-border service used by HFG, AFG, BGE, DBM, EllesmereUIBags, and per-skin **Manual** overrides:
+`Engine/Borders.lua` owns the unified configured-border service used by the Field Guides, Attune's next window, BGE, DBM, FDJ, GearQuest, OneForAll, Zygor, EllesmereUIBags, the Damage Meter Card, Naowh Forever, and per-skin **Manual** overrides:
 **EllesmereUI Windows** (`blizzWin`) default or **Manual** config (`db.borders` + `db.borders.hud` + `db.borders.skins[id]`), weak owner/style cache, clip-host management, colour overrides,
 and horizontal/vertical dividers. Reading the default style never creates or depends on Naowh SavedVariables.
 

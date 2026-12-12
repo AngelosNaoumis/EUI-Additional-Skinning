@@ -38,7 +38,6 @@ function ns.RegisterSharedMediaFonts()
     return registered
 end
 
-ns.sharedMediaFonts = FONTS
 -- The master switch lives in SavedVariables, which are read only at our own ADDON_LOADED:
 -- register then, and not at all while the addon is switched off.
 ns.OnEvent("ADDON_LOADED", function(_, name)
