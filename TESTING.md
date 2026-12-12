@@ -376,11 +376,29 @@ previous build, in and out of combat (a target dummy is enough):
   loads. With a skin API older than 4 (`EllesmereUI.RegisterSkin` facade): one chat line, `/eas`
   says it is too old, and each skin shows "not loaded".
 
+## BugSack v12.1.12 layout (in game)
+
+- [ ] First open after `/reload` (`/bugsack` or the minimap icon): styled at once, no stock flash.
+  Shell and border, square sack icon, EllesmereUI close button.
+- [ ] Title bar: the full title ("Today (n)" or the error's date, sender and session), the count
+  (`1/3`), the search box and the send icon, in BugSack's order, nothing overlapping.
+- [ ] Bottom row: Previous, Highlight and Next flat, no red art, labels readable; Previous and Next
+  dim at the ends of the list. Options tab: Wipe saved bugs in Highlight's place, check boxes and
+  both dropdowns styled.
+- [ ] Send icon: grey, white on hover, dimmed with no bugs; click opens BugSack's send popup.
+- [ ] Search: typing filters, the clear X works, the count follows.
+- [ ] Tabs under the window: the selected one follows clicks; trigger an error with the window
+  open (`/run error("test")`): the tabs stay right.
+- [ ] Error log keeps BugSack's Font size choice; the scroll bar is EllesmereUI's.
+- [ ] Debug Mode on, `/eas perf reset`, window open, `/run error("test")` a few times: the
+  BugSack pass count does not rise.
+- [ ] Skin off and `/reload`: BugSack looks stock.
+
 ## Button and footer fixes
 
 - [ ] Open Hunter's Field Guide's first-run pages. Check both choices pages and the footer buttons
   at the usual UI scale. Compare the Filter button in the main view.
-- [ ] Scroll a long BugSack error above Previous, Send, and Next. Check label contrast when each
+- [ ] Scroll a long BugSack error above Previous, Highlight, and Next. Check label contrast when each
   button is enabled and disabled.
 - [x] Switch between OneForAll's Armory and Dungeons & Raids. Check that the selected underline shows
   on the borderless tabs. Check the Journal's settings gear and WoW logo for bare icons.

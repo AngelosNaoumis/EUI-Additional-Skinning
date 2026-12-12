@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- BugSack: the skin is rewritten for BugSack v12.1.12's window. The search box no longer drops
+  into the bottom row over the Previous button, and the title shows in full. The skin moves none of
+  BugSack's frames. The "Send bugs" button in the title bar gets an EllesmereUI icon. A new error
+  arriving while the window is open no longer starts a skin pass. The bottom buttons and tabs still
+  show some of BugSack's red art; a fix follows.
+
 ## [3.1.0] - 2026-12-06
 
 ### Added

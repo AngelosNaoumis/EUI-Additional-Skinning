@@ -56,9 +56,10 @@ if not Has('Skins/BugSack.lua') then Skip('bugsack') else -- BugSack, as in test
     for _, name in ipairs({'BugSackTabAll', 'BugSackTabSession', 'BugSackTabLast'}) do
         local tab = T.Frame('Button', window, name); tab.label = T.FontString(tab, name); tabs[#tabs + 1] = tab
     end
-    for _, name in ipairs({'BugSackPrevButton', 'BugSackSendButton', 'BugSackNextButton'}) do
+    for _, name in ipairs({'BugSackPrevButton', 'BugSackHighlightButton', 'BugSackNextButton'}) do
         local button = T.Frame('Button', window, name); button.label = T.FontString(button, name)
     end
+    T.Frame('Button', window, 'BugSackSendButton')
     local viewport = T.Frame('ScrollFrame', window)
     local text = T.Frame('EditBox', viewport, 'BugSackScrollText')
     text.IsMultiLine = function() return true end

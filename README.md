@@ -12,7 +12,7 @@ Extends **EllesmereUI** styling to supported third-party addons and adds optiona
 | [Attune](docs/skins/Attune.md) | Main window, list, chain graph, zoom bar, search, and "Attune: Next" window. |
 | [Auctionator](docs/skins/Auctionator.md) | Auction house tabs, panels, headers, rows, bag icons, and sell controls. |
 | [BattlegroundEnemiesFixed](docs/skins/BattlegroundEnemiesFixed.md) | Enemy unit-frame borders, Health/Power dividers, trinket/objective/CC/DR icon borders; native roles and castbars kept. |
-| [BugSack](docs/skins/BugSack.md) | Window shell, bottom tabs, and compact footer buttons. |
+| [BugSack](docs/skins/BugSack.md) | Window shell, title-bar search and send button, flat bottom buttons, and tabs; BugSack's layout kept. |
 | [Deadly Boss Mods](docs/skins/DeadlyBossMods.md) | Pooled timer bars with unified outer borders and optional icon dividers. |
 | [EllesmereUI Bags](docs/skins/EllesmereUIBags.md) | Optional outer window border on bag, reagent bag, keyring, and bank frames (works without Naowh Forever). |
 | [Forever Dungeon Journal](docs/skins/ForeverDungeonJournal.md) | Journal, settings, loot filter, favourites windows, and dungeon run tracker. |

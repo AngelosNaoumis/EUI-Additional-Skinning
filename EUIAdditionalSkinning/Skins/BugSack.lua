@@ -1,131 +1,126 @@
 local ADDON, ns = ...
 -- Notes: docs/skins/BugSack.md.
 local function DefineSkin()
-local selected = {}
-local tabNames = {"BugSackTabAll", "BugSackTabSession", "BugSackTabLast", "BugSackTabOptions"}
-local function Owned(tab)
+local Palette = ns.Palette
+
+-- 1. State: what we know about BugSack's frames, keyed by the frame.
+local selected = setmetatable({}, {__mode = "k"}) -- tab -> selected, from PanelTemplates_*
+local styledTabs = setmetatable({}, {__mode = "k"})
+local glyphs = setmetatable({}, {__mode = "k"})   -- send button -> our glyph texture
+
+local TABS = {BugSackTabAll = true, BugSackTabSession = true, BugSackTabLast = true, BugSackTabOptions = true}
+-- SharedButtonTemplate buttons along the bottom (Wipe shows on the Options tab in Highlight's place).
+local ACTIONS = {BugSackPrevButton = true, BugSackNextButton = true, BugSackHighlightButton = true,
+    BugSackWipeButton = true}
+local BUTTON_ART = {"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}
+local LABEL_KEYS = {"Text", "text"}
+local SEND_ICON = ns.EUI.Icon("export")
+local SEND_GLYPH = 14
+local DISABLED_ALPHA = 0.4
+
+local function TabName(tab)
     local name = tab and tab.GetName and tab:GetName()
-    for _, value in ipairs(tabNames) do if name == value then return true end end
+    return name and TABS[name] and name
 end
-local function StyleText(C, text, shade)
-    if not (text and text.GetObjectType and text:GetObjectType() == "FontString") then return end
-    C.H.Font(text, shade, shade, shade)
-    if text.SetWordWrap then text:SetWordWrap(false) end
-    if text.SetMaxLines then text:SetMaxLines(1) end
-    if text.SetDrawLayer then text:SetDrawLayer("OVERLAY", 7) end
-    if text.SetAlpha then text:SetAlpha(1) end
+
+-- 4. Controls.
+local function FadeArt(H, button)
+    for _, getter in ipairs(BUTTON_ART) do
+        local art = button[getter] and button[getter](button)
+        if art then H.Fade(art) end
+    end
 end
-local function Label(C, button)
+
+-- SharedButtonTemplate draws a red three-slice (Left, Center, Right regions) and re-sets its atlas
+-- on every state change: fade those regions once, before EllesmereUI adds its own.
+local function Action(C, button)
+    local H, S = C.H, C.S
+    if H.Once(button, "art") then
+        local label = button.GetFontString and button:GetFontString()
+        for _, region in ipairs(H.Regions(button)) do
+            if region ~= label and region.GetObjectType and region:GetObjectType() == "Texture" then H.Fade(region) end
+        end
+        FadeArt(H, button)
+    end
+    S.Button(button, LABEL_KEYS)
+    if S.StateButtonLabel then S.StateButtonLabel(button) end
+end
+
+local function PaintGlyph(button, hover)
+    local glyph = glyphs[button]
+    if not glyph then return end
     local enabled = not button.IsEnabled or button:IsEnabled()
     if ns.IsSecret(enabled) then enabled = true end
-    local shade = enabled and 1 or 0.65
-    local fs = button.GetFontString and button:GetFontString()
-    StyleText(C, fs, shade)
-    if button.Text and button.Text ~= fs then StyleText(C, button.Text, shade) end
-    if button.text and button.text ~= fs and button.text ~= button.Text then StyleText(C, button.text, shade) end
+    if not enabled then
+        glyph:SetVertexColor(Palette.Grey("muted")); glyph:SetAlpha(DISABLED_ALPHA)
+    elseif hover then
+        glyph:SetVertexColor(1, 1, 1); glyph:SetAlpha(1)
+    else
+        glyph:SetVertexColor(Palette.Grey("icon")); glyph:SetAlpha(1)
+    end
 end
-local function LabelWidth(button, minimum, pad)
-    local text = button.GetFontString and button:GetFontString() or button.Text or button.text
-    local width = text and text.GetStringWidth and text:GetStringWidth()
-    if type(width) ~= "number" or ns.IsSecret(width) then return minimum end
-    return math.max(minimum, math.ceil(width + pad))
+
+-- The red pop-out "Send bugs" button beside the close button: its atlases faded, a white glyph in
+-- EllesmereUI's icon style drawn instead. Its size and anchor stay BugSack's.
+local function SendButton(C, button)
+    local H = C.H
+    if glyphs[button] or not button.CreateTexture then return end
+    FadeArt(H, button)
+    local glyph = button:CreateTexture(nil, "OVERLAY", nil, 7)
+    glyph:SetTexture(SEND_ICON)
+    glyph:SetSize(SEND_GLYPH, SEND_GLYPH)
+    glyph:SetPoint("CENTER")
+    glyphs[button] = glyph
+    local function Repaint() PaintGlyph(button, false) end
+    H.Script(button, "OnEnter", function() PaintGlyph(button, true) end)
+    H.Script(button, "OnLeave", Repaint)
+    -- Post-hooks on the methods: they run after the state switch (see Engine/Controls.lua).
+    for _, method in ipairs({"Enable", "Disable", "SetEnabled"}) do H.Hook(button, method, Repaint) end
+    Repaint()
 end
+
+-- 9. Visit.
+local function Visit(C, f, kind)
+    local H = C.H
+    local name = f.GetName and f:GetName()
+    if name == "BugSackFrame" then
+        H.Portrait(f, false)
+        return
+    end
+    -- The error log keeps BugSack's font (its Font size option) and gets no input box.
+    if name == "BugSackScrollText" then return true end
+    if kind ~= "Button" or not name then return end
+    if TABS[name] then
+        styledTabs[f] = true
+        H.Tab(f, selected[f] == true)
+        return true
+    end
+    if ACTIONS[name] then Action(C, f); return true end
+    if name == "BugSackSendButton" then SendButton(C, f); return true end
+end
+
+-- 10. Install.
 ns.Skin("BugSack", {
     label = "BugSack",
     autoControls = true, softBorders = true, immediateShow = true,
     available = function() return _G.BugSack ~= nil end,
-    roots = function() return ns.SkinRoots({"BugSackFrame"}, {bottomBar = 76}) end,
-    hooks = function(C, refresh)
-        C.H.Hook(_G, "PanelTemplates_SelectTab", function(tab)
-            if not Owned(tab) then return end
-            for _, name in ipairs(tabNames) do selected[name] = _G[name] == tab end
-            refresh()
-        end)
-        C.H.Hook(_G, "PanelTemplates_DeselectTab", function(tab)
-            if Owned(tab) then selected[tab:GetName()] = false; refresh() end
-        end)
-        C.H.Hook(_G.BugSack, "OpenSack", C.RefreshNow)
-        C.H.Hook(_G.BugSack, "OpenConfig", C.RefreshNow)
-        C.H.Hook(_G.BugSack, "CreateOptionsTab", refresh)
+    roots = function() return ns.SkinRoots({"BugSackFrame"}) end,
+    setup = function(C)
+        local H = C.H
+        -- BugSack selects and deselects every tab on each redraw (a new error included): repaint
+        -- the changed tab only, with no skin pass.
+        local function Follow(tab, value)
+            if not TabName(tab) or selected[tab] == value then return end
+            selected[tab] = value
+            if styledTabs[tab] then H.Tab(tab, value) end
+        end
+        H.Hook(_G, "PanelTemplates_SelectTab", function(tab) Follow(tab, true) end)
+        H.Hook(_G, "PanelTemplates_DeselectTab", function(tab) Follow(tab, false) end)
+        -- The window is built on first open: skin it in the same frame, before it is drawn.
+        H.Hook(_G.BugSack, "OpenSack", C.RefreshNow)
+        H.Hook(_G.BugSack, "OpenConfig", C.RefreshNow)
     end,
-    visit = function(C, f, kind)
-        local H, S = C.H, C.S
-        local name = f.GetName and f:GetName() or ""
-        if name == "BugSackFrame" then
-            H.Portrait(f, false)
-            local previous
-            for _, tabName in ipairs(tabNames) do
-                local tab = _G[tabName]
-                if H.Allowed(tab) then
-                    if tab.ClearAllPoints and tab.SetPoint and H.Once(tab, "layout") then
-                        tab:ClearAllPoints()
-                        if previous then tab:SetPoint("LEFT", previous, "RIGHT", 4, 0)
-                        else tab:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 8) end
-                    end
-                    previous = tab
-                end
-            end
-        end
-        if f == _G.BugSackScrollText then
-            local scroll = f:GetParent()
-            local nextButton = _G.BugSackNextButton
-            if H.Allowed(scroll) and H.Allowed(nextButton) and scroll.GetPoint then
-                local point, relative, anchor, x, y = scroll:GetPoint(2)
-                local secret = ns.IsSecret(point) or ns.IsSecret(relative)
-                    or ns.IsSecret(anchor) or ns.IsSecret(x) or ns.IsSecret(y)
-                if not secret and point == "BOTTOMRIGHT" and relative == nextButton and anchor == "TOPRIGHT"
-                    and type(y) == "number" and y < 10 then
-                    scroll:SetPoint(point, relative, anchor, x, 10)
-                end
-            end
-            if S.White then S.White(f) elseif f.SetTextColor then f:SetTextColor(1, 1, 1, 1) end
-            return
-        end
-        if kind == "Button" then
-            if Owned(f) then return H.Tab(f, selected[name]) end
-            if name == "BugSackNextButton" or name == "BugSackPrevButton"
-                or name == "BugSackSendButton" or name == "BugSackWipeButton" then
-                -- Keep translated labels and native click/shift-click actions.
-                H.Action(f, {"Text", "text"})
-                if f.NineSlice then S.FadeNineSlice(f.NineSlice) end
-                for _, getter in ipairs({"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}) do
-                    local texture = f[getter] and f[getter](f)
-                    if texture then H.Fade(texture) end
-                end
-                Label(C, f)
-                if H.Once(f, "labelState") then
-                    local function Repaint() Label(C, f) end
-                    for _, ev in ipairs({"OnShow", "OnEnter", "OnLeave", "OnMouseUp", "OnEnable", "OnDisable"}) do
-                        H.Script(f, ev, Repaint)
-                    end
-                    for _, fn in ipairs({"Enable", "Disable", "SetEnabled", "SetText"}) do
-                        H.Hook(f, fn, Repaint)
-                    end
-                end
-                if f.ClearAllPoints and f.SetPoint and f.SetSize and H.Once(f, "layout") then
-                    f:ClearAllPoints()
-                    if name == "BugSackPrevButton" then
-                        f:SetPoint("BOTTOMLEFT", BugSackFrame, "BOTTOMLEFT", 12, 46)
-                        f:SetSize(LabelWidth(f, 104, 24), 20)
-                    elseif name == "BugSackNextButton" then
-                        f:SetPoint("BOTTOMRIGHT", BugSackFrame, "BOTTOMRIGHT", -12, 46)
-                        f:SetSize(LabelWidth(f, 104, 24), 20)
-                    else
-                        f:SetPoint("BOTTOM", BugSackFrame, "BOTTOM", 0, 46)
-                        f:SetSize(LabelWidth(f, 136, 28), 20)
-                    end
-                end
-                return true
-            end
-            local parent = f.GetParent and f:GetParent()
-            local window = _G.BugSackFrame
-            -- Keep the caption's native drag, tooltip and search actions.
-            if window and ((window.TitleContainer and parent == window.TitleContainer)
-                or parent == window and f.GetScript and f:GetScript("OnDoubleClick")) then
-                Label(C, f); return true
-            end
-        end
-    end,
+    visit = Visit,
 })
 
 end
