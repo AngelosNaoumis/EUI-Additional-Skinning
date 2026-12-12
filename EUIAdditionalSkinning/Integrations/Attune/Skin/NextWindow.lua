@@ -38,14 +38,7 @@ local function SyncHudBorder(frame)
     end
 end
 
-local function Text(fs, size, colorKey)
-    if type(fs) ~= "table" or not Skin.Once(fs, "next-text") then return end
-    Skin.NoShadow(OWN, fs)
-    Bind(fs, function(self, T)
-        Theme.SetFont(self, size)
-        if colorKey then Paint(self, T[colorKey] or T.text) end
-    end)
-end
+local function Text(fs, size, colorKey) Skin.Text(OWN, fs, size, colorKey, "next-text") end
 
 local function Glyph(button, kind, tag, hotKey)
     if type(button) ~= "table" or not Skin.Once(button, tag) then return end

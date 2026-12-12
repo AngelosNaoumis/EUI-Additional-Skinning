@@ -181,8 +181,8 @@ and horizontal/vertical dividers. Reading the default style never creates or dep
 
 `Engine/Menus.lua` styles legacy/custom dropdowns only while their owner was bound by an enabled skin
 (`ns.BindPopupOwner`), restores them when reused, and skips backdrop overriding on modern Blizzard compositor
-menus whenever EllesmereUI's native popup/menu reskinning (`reskinPopupsMenus`) is active. Its global hooks (`ToggleDropDownMenu`, `UIDropDownMenu_AddButton`, the
-LibUIDropDownMenu copies) install on the first bind and return at once unless a bound menu is
+menus whenever EllesmereUI's native popup/menu reskinning (`reskinPopupsMenus`) is active. Its global hooks (`ToggleDropDownMenu`, `UIDropDownMenu_AddButton`)
+install on the first bind and return at once unless a bound menu is
 shown or one of ours needs restoring.
 
 ## Dependencies

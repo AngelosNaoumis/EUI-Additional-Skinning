@@ -21,22 +21,7 @@ local function Visible(frame)
 end
 
 local function WrapFacade(S, module, spec)
-    if spec.softBorders then S = ns.CreateSoftSkin(S, module, spec.borderlessButtons) end
-    if spec.preserveTextColors or spec.font then
-        local font, original = S.Font, S
-        S = setmetatable({
-            Font = function(text, r, g, b)
-                if spec.font then return spec.font(original, text, r, g, b) end
-                if r == nil and text.GetTextColor then
-                    local cr, cg, cb, ca = text:GetTextColor()
-                    font(text, cr, cg, cb)
-                    text:SetTextColor(cr, cg, cb, ca)
-                else
-                    font(text, r, g, b)
-                end
-            end,
-        }, {__index = S})
-    end
+    if spec.softBorders then S = ns.CreateSoftSkin(S, module) end
     return S
 end
 

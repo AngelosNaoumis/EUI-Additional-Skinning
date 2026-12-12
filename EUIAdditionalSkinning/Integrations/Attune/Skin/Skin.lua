@@ -121,6 +121,17 @@ function Skin.TextColor(owner, fs, color)
     fs:SetTextColor(color[1], color[2], color[3], color[4] or 1)
 end
 
+-- A FontString in the theme's font at size, coloured by colorKey (none: colour untouched),
+-- shadow removed for owner; once per tag.
+function Skin.Text(owner, fs, size, colorKey, tag)
+    if type(fs) ~= "table" or not Skin.Once(fs, tag) then return end
+    Skin.NoShadow(owner, fs)
+    ns.Theme.Bind(fs, function(self, T)
+        ns.Theme.SetFont(self, size)
+        if colorKey then ns.Theme.Paint(self, T[colorKey] or T.text) end
+    end)
+end
+
 function Skin.NoShadow(owner, fs)
     if type(fs) ~= "table" or type(fs.SetShadowOffset) ~= "function"
         or type(fs.SetShadowColor) ~= "function" then return end

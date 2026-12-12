@@ -77,10 +77,10 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 
 | Function | What it does | Where |
 | --- | --- | --- |
-| `ns.StartSkinSession(id, S, module, define)` | Start one rendering session: a coalesced queue, combat deferral, looks changes and pass timing. Every skin runs on one (ns.Skin for window walks, ns.SkinModule for hook-driven skins). | `Engine/Skin.lua:49` |
-| `ns.Skin(id, spec)` | Register an addon skin using shared root, control, panel, and lifecycle handling. | `Engine/Skin.lua:292` |
-| `ns.SkinModule(id, spec)` | Register a hook-driven skin on the shared session. spec: available(), install(C) once (hooks and listeners), refresh(C) for a full pass (queued by C.refresh; held through combat unless runInCombat, for skins that only touch unprotected frames), events and event as in ns.Skin, style(S, module) to wrap the facade first (C.S and C.H use the wrapped one), and looks(C) to repaint new colours and fonts in place of a full pass. | `Engine/Skin.lua:304` |
-| `ns.SkinRoots(names, options)` | Build a roots list from global frame names paired with optional S.Shell options. | `Engine/Skin.lua:320` |
+| `ns.StartSkinSession(id, S, module, define)` | Start one rendering session: a coalesced queue, combat deferral, looks changes and pass timing. Every skin runs on one (ns.Skin for window walks, ns.SkinModule for hook-driven skins). | `Engine/Skin.lua:34` |
+| `ns.Skin(id, spec)` | Register an addon skin using shared root, control, panel, and lifecycle handling. | `Engine/Skin.lua:277` |
+| `ns.SkinModule(id, spec)` | Register a hook-driven skin on the shared session. spec: available(), install(C) once (hooks and listeners), refresh(C) for a full pass (queued by C.refresh; held through combat unless runInCombat, for skins that only touch unprotected frames), events and event as in ns.Skin, style(S, module) to wrap the facade first (C.S and C.H use the wrapped one), and looks(C) to repaint new colours and fonts in place of a full pass. | `Engine/Skin.lua:289` |
+| `ns.SkinRoots(names, options)` | Build a roots list from global frame names paired with optional S.Shell options. | `Engine/Skin.lua:305` |
 
 ## Engine/FrameWalk.lua
 
@@ -142,10 +142,10 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | Function | What it does | Where |
 | --- | --- | --- |
 | `ns.StyleTextureDialog(S, module, frame, active)` | - | `Engine/Menus.lua:17` |
-| `ns.RefreshPopupMenusNow()` | - | `Engine/Menus.lua:392` |
-| `ns.RefreshPopupMenus()` | - | `Engine/Menus.lua:405` |
-| `ns.BindPopupOwner(S, module, owner)` | - | `Engine/Menus.lua:412` |
-| `ns.BindPopupList(S, module, owner, list)` | - | `Engine/Menus.lua:425` |
+| `ns.RefreshPopupMenusNow()` | - | `Engine/Menus.lua:390` |
+| `ns.RefreshPopupMenus()` | - | `Engine/Menus.lua:403` |
+| `ns.BindPopupOwner(S, module, owner)` | - | `Engine/Menus.lua:410` |
+| `ns.BindPopupList(S, module, owner, list)` | - | `Engine/Menus.lua:423` |
 
 ## Engine/Dev.lua
 

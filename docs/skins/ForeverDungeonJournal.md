@@ -33,7 +33,7 @@ Inspected against the installed Forever Dungeon Journal 3.0.0 source; the window
 23 hook sites. A full pass makes no tables: key and method lists are file-level constants, and the
 per-pass window check uses a pass number. The inset edges, home-page lines and report icon size are
 written only when they change. Frames the skin moves (favourites inset and title, search box) are
-moved once, tracked in a weak table. Legacy journals without exported quest renderers repaint once when their one-shot quest worker hides (see Fixes).
+moved once, tracked in a weak table. The quest list and detail repaint once when FDJ's one-shot quest worker hides (see Fixes).
 
 ## Fixes
 

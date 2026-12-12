@@ -76,9 +76,6 @@ end
 CreateFrame = function(kind, _, parent)
     return frame(kind, nil, parent)
 end
-local lib = {ToggleDropDownMenu = function() return 'lib-original' end, UIDropDownMenu_AddButton = function() end}
-local questLib = {ToggleDropDownMenu = function() return 'quest-menu-native' end, UIDropDownMenu_AddButton = function() end}
-LibStub = function(name) if name == 'LibUIDropDownMenu-4.0' then return lib elseif name == 'LibUIDropDownMenuQuestie-4.0' then return questLib end end
 ToggleDropDownMenu = function() return 'native-original', nil, 9 end
 UIDropDownMenu_AddButton = function() end
 local S = {GetFont = function() return 'eui-font', '' end, GetAccentColor = function() return accent, 0.5, 0.6 end,
@@ -135,29 +132,19 @@ assert(layer.alpha == 0 and text.font[1] == 'native-font' and DropDownList1.Menu
 DropDownList1.dropdown = owner; ToggleDropDownMenu(); flush()
 DropDownList1.dropdown = unrelated; text:SetFont('other-native-font', 17, 'THICKOUTLINE')
 ToggleDropDownMenu(); flush(); assert(text.font[1] == 'other-native-font' and text.font[2] == 17)
--- Library menus, independent module toggles and combat deferral.
+-- Independent module toggles and combat deferral.
 local emoteOwner = frame()
 local emoteModule = {enabled = true}
-L_DropDownList1 = frame('Frame', 'L_DropDownList1'); L_DropDownList1.dropdown, L_DropDownList1.shown = emoteOwner, true
-L_DropDownList1.Backdrop = frame('Frame', nil, L_DropDownList1)
-ns.BindPopupOwner(S, emoteModule, emoteOwner); assert(lib:ToggleDropDownMenu() == 'lib-original'); flush()
-assert(L_DropDownList1.Backdrop.alpha == 0)
+DropDownList1.dropdown, DropDownList1.shown = emoteOwner, true
+ns.BindPopupOwner(S, emoteModule, emoteOwner); ToggleDropDownMenu(); flush()
+assert(DropDownList1.MenuBackdrop.alpha == 0, 'menu of a second module not styled')
 emoteModule.enabled = false; for _, fn in ipairs(looks) do fn() end; flush()
-assert(L_DropDownList1.Backdrop.alpha == 1)
-emoteModule.enabled = true; combat = true; ns.RefreshPopupMenus(); flush(); assert(L_DropDownList1.Backdrop.alpha == 1)
-combat = false; Fire('PLAYER_REGEN_ENABLED'); flush(); assert(L_DropDownList1.Backdrop.alpha == 0)
-L_DropDownList1:Hide()
--- Questie's private menu namespace paints immediately and restores on native reuse.
-local questOwner = frame(); local questModule = {enabled = true}
-L_DropDownListQuestie1 = frame('Frame', 'L_DropDownListQuestie1')
-L_DropDownListQuestie1.dropdown, L_DropDownListQuestie1.shown = questOwner, true
-L_DropDownListQuestie1.Backdrop = frame('Frame', nil, L_DropDownListQuestie1)
-ns.BindPopupOwner(S, questModule, questOwner)
-assert(questLib:ToggleDropDownMenu() == 'quest-menu-native')
-assert(L_DropDownListQuestie1.Backdrop.alpha == 0, 'Questie menu deferred past first draw')
-L_DropDownListQuestie1.dropdown = unrelated; questLib:UIDropDownMenu_AddButton()
-assert(L_DropDownListQuestie1.Backdrop.alpha == 1, 'Questie menu reuse lost native style')
-L_DropDownListQuestie1:Hide()
+assert(DropDownList1.MenuBackdrop.alpha == 1, 'menu kept our style with its module off')
+emoteModule.enabled = true; combat = true; ns.RefreshPopupMenus(); flush()
+assert(DropDownList1.MenuBackdrop.alpha == 1, 'menu styled in combat')
+combat = false; Fire('PLAYER_REGEN_ENABLED'); flush()
+assert(DropDownList1.MenuBackdrop.alpha == 0, 'menu not styled after combat')
+DropDownList1:Hide(); DropDownList1.dropdown = unrelated; ns.RefreshPopupMenusNow()
 -- AddonFactory's unnamed pool is registered explicitly and restores on reuse.
 local custom = frame('Button'); custom.Backdrop = frame('Frame', nil, custom)
 local customRow = frame('Button', nil, custom); local customText = region('FontString')
@@ -184,11 +171,11 @@ assert(unrelatedReads == 0, 'closed bound pool triggered a scan of an unrelated 
 custom:Toggle(unrelated)
 assert(customText.font[1] == 'native-font' and custom.Backdrop.alpha == 1 and customLayer.alpha == 0, 'unrelated pool owner inherited skin')
 custom:Toggle(emoteOwner); assert(custom.Backdrop.alpha == 0)
--- A library list (L_DropDownList1): plain 8x8 check markers in the accent, restored when the
+-- A menu list (a fresh DropDownList1): plain 8x8 check markers in the accent, restored when the
 -- skin is off or the list is reused by an unrelated owner.
-local previousLibList = L_DropDownList1
+local previousLibList = DropDownList1
 local libOwner, libModule = frame(), {enabled = true}
-local libList = frame('Frame', 'L_DropDownList1')
+local libList = frame('Frame', 'DropDownList1'); DropDownList1 = libList
 libList.Backdrop = frame('Frame', nil, libList)
 local libRow = frame('Button', nil, libList)
 local libText = region('FontString'); libRow.regions = {libText}
@@ -213,7 +200,7 @@ libModule.enabled = true; ns.RefreshPopupMenusNow()
 libList.dropdown = unrelated; ns.RefreshPopupMenusNow()
 assert(checkedMarker.alpha == 0 and libRow.Check.alpha == 0.8)
 assert(libText.font[1] == 'native-font' and libText.color[2] == 0.82)
-libList:Hide(); L_DropDownList1 = previousLibList
+libList:Hide(); DropDownList1 = previousLibList
 -- Modern Menu.GetManager() proxies expose their current owner publicly.
 local modern = frame('Frame'); modern.NineSlice = frame('Frame', nil, modern)
 modern.shown, modern.owner = true, emoteOwner
@@ -299,7 +286,7 @@ ns.RefreshPopupMenusNow()
 assert(modernText:GetFontObject() == nativeFont and modern.NineSlice.alpha == 1, 'stale acquisition restored into a reused menu')
 flush()
 assert(#errors == 0, table.concat(errors, '\n'))
-print('PASS: scoped legacy/library popup/submenu styling, native reuse/restoration, no top accents, preserved actions/colors, independent toggles and combat deferral')
+print('PASS: scoped dropdown/submenu styling, native reuse/restoration, no top accents, preserved actions/colors, independent toggles and combat deferral')
 
 do
 -- Shared confirmation dialogs: texture-only, no font or action setters.

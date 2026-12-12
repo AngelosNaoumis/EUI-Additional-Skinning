@@ -24,7 +24,6 @@ P.GREYS = {
     label = {0.91, 0.91, 0.93},    -- control labels
     soft = {0.85, 0.85, 0.88},     -- secondary labels
     icon = {0.8, 0.8, 0.82},       -- carets, small glyphs and soft white text
-    arrow = {0.75, 0.75, 0.78},    -- menu arrows
     dim = {0.72, 0.72, 0.75},      -- empty-state text
     hint = {0.68, 0.68, 0.71},     -- hints under a value
     muted = {0.65, 0.65, 0.68},    -- captions, placeholders, grips
@@ -38,7 +37,6 @@ P.GREYS = {
     disabledText = {0.63, 0.63, 0.63}, -- text of a disabled action
     disabled = {0.5, 0.5, 0.5},    -- tint for a disabled check mark
     faded = {0.45, 0.45, 0.45},    -- faded tracker text, disabled check marks
-    menuDisabled = {0.4, 0.4, 0.4}, -- a disabled menu entry's marker
     menuUnchecked = {0.3, 0.3, 0.3}, -- an unchecked menu entry's marker
 }
 

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- Menu styling for LibUIDropDownMenu and Questie's copy of it: no supported addon uses them. WoW's
+  own dropdown menus are styled as before.
+- Unused code: two skin options nobody set (`preserveTextColors`, `font`) and the `borderlessButtons`
+  option, two unused greys in the palette, and a second copy of an Attune text helper.
+
 ## [3.2.0] - 2026-12-12
 
 ### Added

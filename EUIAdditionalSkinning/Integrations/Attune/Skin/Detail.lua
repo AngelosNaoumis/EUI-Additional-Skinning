@@ -14,14 +14,7 @@ local ours = { rewardClose = nil, rewardLink = nil, tickets = 0 }
 -- Small pieces
 ---------------------------------------------------------------------------
 
-local function Text(fs, size, colorKey)
-    if type(fs) ~= "table" or not Skin.Once(fs, "detail-text") then return end
-    Skin.NoShadow(OWN, fs)
-    Bind(fs, function(self, T)
-        Theme.SetFont(self, size)
-        if colorKey then Paint(self, T[colorKey] or T.text) end
-    end)
-end
+local function Text(fs, size, colorKey) Skin.Text(OWN, fs, size, colorKey, "detail-text") end
 
 local function Quiet(button)
     for _, region in ipairs({ button:GetRegions() }) do

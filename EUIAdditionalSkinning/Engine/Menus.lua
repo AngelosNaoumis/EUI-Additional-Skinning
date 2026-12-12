@@ -353,7 +353,7 @@ local function Style(f, binding, owner)
     end
 end
 
-local LEGACY_MENU_PREFIXES = {"DropDownList", "L_DropDownList", "L_DropDownListQuestie"}
+local LEGACY_MENU_PREFIX = "DropDownList"
 local CHAIN_DEPTH = 8
 
 local Shown = ns.IsShown
@@ -375,16 +375,14 @@ local function RenderMenus()
         if Shown(menu) and Launcher(menu) == bound then Style(menu, owners[bound], bound)
         else Restore(menu) end
     end
-    for _, prefix in ipairs(LEGACY_MENU_PREFIXES) do
-        local root = _G[prefix .. "1"]
-        local owner = root and root.dropdown
-        local binding = ns.IsPlain(owner) and owner and Shown(root) and owners[owner]
-        local enabled = Enabled(binding)
-        for level = 1, CHAIN_DEPTH do
-            local menu = _G[prefix .. level]
-            if menu then
-                if enabled and Shown(menu) then Style(menu, binding) else Restore(menu) end
-            end
+    local root = _G[LEGACY_MENU_PREFIX .. "1"]
+    local owner = root and root.dropdown
+    local binding = ns.IsPlain(owner) and owner and Shown(root) and owners[owner]
+    local enabled = Enabled(binding)
+    for level = 1, CHAIN_DEPTH do
+        local menu = _G[LEGACY_MENU_PREFIX .. level]
+        if menu then
+            if enabled and Shown(menu) then Style(menu, binding) else Restore(menu) end
         end
     end
 end
@@ -434,11 +432,9 @@ local function Needed()
     for menu, bound in pairs(extraLists) do
         if Enabled(owners[bound]) and Shown(menu) and Launcher(menu) == bound then return true end
     end
-    for _, prefix in ipairs(LEGACY_MENU_PREFIXES) do
-        local root = _G[prefix .. "1"]
-        local owner = root and root.dropdown
-        if ns.IsPlain(owner) and owner and owners[owner] and Shown(root) then return true end
-    end
+    local root = _G[LEGACY_MENU_PREFIX .. "1"]
+    local owner = root and root.dropdown
+    if ns.IsPlain(owner) and owner and owners[owner] and Shown(root) then return true end
     for _, record in pairs(records) do
         if record.active then return true end
     end
@@ -452,26 +448,16 @@ end
 local function InstallHooks()
     Hook(_G, "ToggleDropDownMenu", OnRender)
     Hook(_G, "UIDropDownMenu_AddButton", OnRender)
-    if LibStub then
-        for _, name in ipairs({"LibUIDropDownMenu-4.0", "LibUIDropDownMenuQuestie-4.0"}) do
-            local lib = LibStub(name, true)
-            if lib then
-                Hook(lib, "ToggleDropDownMenu", OnRender)
-                Hook(lib, "UIDropDownMenu_AddButton", OnRender)
-            end
-        end
-    end
 end
 
 local listening
 EnsureHooks = function()
     if listening then return end
     listening = true
-    local function RefreshHooks()
-        InstallHooks()
+    local function RefreshIfNeeded()
         if Needed() then ns.RefreshPopupMenus() end
     end
-    ns.OnEvent("ADDON_LOADED", RefreshHooks)
-    ns.OnEvent("PLAYER_REGEN_ENABLED", RefreshHooks)
+    ns.OnEvent("ADDON_LOADED", RefreshIfNeeded)
+    ns.OnEvent("PLAYER_REGEN_ENABLED", RefreshIfNeeded)
     InstallHooks()
 end

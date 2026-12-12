@@ -62,11 +62,11 @@ assert(P.IsDarkText(0.2, 0.3, 0.1) and not P.IsDarkText(0, 0.44, 0.87), 'dark te
 local GREYS = {
     heading = {0.94, 0.94, 0.96}, title = {0.93, 0.93, 0.95}, label = {0.91, 0.91, 0.93},
     body = {0.9, 0.9, 0.92}, text = {0.86, 0.86, 0.89}, soft = {0.85, 0.85, 0.88},
-    icon = {0.8, 0.8, 0.82}, arrow = {0.75, 0.75, 0.78}, dim = {0.72, 0.72, 0.75},
+    icon = {0.8, 0.8, 0.82}, dim = {0.72, 0.72, 0.75},
     hint = {0.68, 0.68, 0.71}, muted = {0.65, 0.65, 0.68}, inactive = {0.63, 0.63, 0.65},
     plain = {0.92, 0.92, 0.92}, tooltip = {0.82, 0.82, 0.82}, tooltipHint = {0.75, 0.75, 0.75},
     plainSoft = {0.72, 0.72, 0.72}, dimIcon = {0.7, 0.7, 0.7}, disabledText = {0.63, 0.63, 0.63},
-    disabled = {0.5, 0.5, 0.5}, faded = {0.45, 0.45, 0.45}, menuDisabled = {0.4, 0.4, 0.4},
+    disabled = {0.5, 0.5, 0.5}, faded = {0.45, 0.45, 0.45},
     menuUnchecked = {0.3, 0.3, 0.3},
 }
 for name, want in pairs(GREYS) do
