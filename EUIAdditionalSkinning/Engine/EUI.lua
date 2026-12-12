@@ -358,6 +358,30 @@ function EUI.RegisterUnlockElement(opts)
     return (pcall(host.RegisterUnlockElements, host, {element}))
 end
 
+-- EllesmereUI Bags' main frame, for its keyring internals below, or nil.
+local function BagsFrame()
+    local bags = rawget(_G, "EUI_MainBagFrame")
+    if type(bags) == "table" and type(bags.SyncHeaderIcons) == "function" then return bags end
+end
+
+-- Runs fn after each click of EllesmereUI Bags' Keyring Icon (WoW Forever). The icon
+-- (EUI_MainBagFrame._keyringBtn) is built in SyncHeaderIcons the first time it is turned on, and
+-- its window (EUI_BagsKeyringFrame) on its first click, so both come after login. True when hooked.
+function EUI.AfterBagsKeyringClick(fn)
+    local bags = BagsFrame()
+    if not bags then return false end
+    local hooked = false
+    local function Watch()
+        local button = bags._keyringBtn
+        if hooked or type(button) ~= "table" or type(button.HookScript) ~= "function" then return end
+        hooked = true
+        button:HookScript("OnClick", fn)
+    end
+    hooksecurefunc(bags, "SyncHeaderIcons", Watch)
+    Watch()
+    return true
+end
+
 -- EllesmereUI Quest Tracker's suppression call (_EQT_SetSuppressed, the global its Mythic+ timer
 -- uses): hides or shows whichever quest tracker it draws (its own or Blizzard's), combat safe;
 -- callers stack by key. Runtime only, never saved. Returns false when it cannot.
@@ -395,6 +419,7 @@ EUI.INTERNALS = {
     {"DamageMeters _dmInternals.GetBarTexturePath", function() return EUI.DamageMeterBarTexture() ~= nil end,
         "EllesmereUIDamageMeters"},
     {"QuestTracker _EQT_SetSuppressed", function() return QuestTrackerSuppress() ~= nil end, "EllesmereUIQuestTracker"},
+    {"Bags SyncHeaderIcons (_keyringBtn)", function() return BagsFrame() ~= nil end, "EllesmereUIBags"},
 }
 
 -- Names of internals that are gone (only those whose module is loaded), for /eas.

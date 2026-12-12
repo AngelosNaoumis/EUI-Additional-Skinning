@@ -150,6 +150,9 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
   width (`EDM.DB().windows[1].width`); Attached Elements also reads Unlock Mode's links
   (`EllesmereUIDB.unlockAnchors`, `_unlockRegisteredElements` `getFrame`; `ns.EUI.UnlockAnchoredFrames`), and post-hooks
   `RegisterUnlockElements` to watch windows made after login (`ns.EUI.AfterUnlockRegistered`).
+- EllesmereUI Bags internals for the keyring window's border (`ns.EUI.AfterBagsKeyringClick`):
+  `EUI_MainBagFrame:SyncHeaderIcons` (post-hooked) and `_keyringBtn` (its `OnClick` post-hooked);
+  without them the keyring window, built after login, gets no border.
 - Attune (`Integrations/Attune/*`, ported from BeautifulSkins_Attune, MIT, HeartOfD2) reads Attune internals
   listed in `Integrations/Attune/Adapters/AttuneCompat.lua` (`Attune_MainFrame`, `AttuneBronzeChrome`,
   `Attune_Line*`/`Attune_Node_*`, `Attune_DB`, `Attune_Data`, `AttuneLang`, `Attune_Select`,

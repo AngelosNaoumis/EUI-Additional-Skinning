@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   BugSack's frames. The "Send bugs" button in the title bar gets an EllesmereUI icon. A new error
   arriving while the window is open no longer starts a skin pass. The bottom buttons and tabs still
   show some of BugSack's red art; a fix follows.
+- EllesmereUI Bags borders: the keyring window now gets its border. EllesmereUI Bags builds it on
+  the first click of its Keyring Icon, after the bag windows were bordered at login, so it was missed.
 
 ## [3.1.0] - 2026-12-06
 

@@ -17,6 +17,16 @@ local main = T.Frame('Frame', UIParent, 'EUI_MainBagFrame')
 local reagent = T.Frame('Frame', UIParent, 'EUI_ReagentBagFrame')
 local bank = T.Frame('Frame', UIParent, 'EUI_BankFrame')
 bank.shown = false
+-- The Keyring Icon is built in SyncHeaderIcons after login, and its window on the icon's first click.
+local keyring
+function main:SyncHeaderIcons()
+    if self._keyringBtn then return end
+    local button = T.Frame('Button', UIParent)
+    button:SetScript('OnClick', function()
+        keyring = keyring or T.Frame('Frame', UIParent, 'EUI_BagsKeyringFrame')
+    end)
+    self._keyringBtn = button
+end
 
 T.loaded.EllesmereUIBags = true
 T.Fire('PLAYER_LOGIN')
@@ -33,6 +43,15 @@ assert(#bank.children == 0, 'bank border created in combat')
 T.combat = false
 T.Fire('PLAYER_REGEN_ENABLED')
 assert(#bank.children == 1 and applied[bank.children[1]], 'deferred bank border not applied after combat')
+
+-- The keyring window, made after login on the icon's first click, is bordered then and on later shows.
+main:SyncHeaderIcons()
+main._keyringBtn:GetScript('OnClick')(main._keyringBtn)
+assert(keyring and #keyring.children == 1 and applied[keyring.children[1]], 'keyring made after login got no border')
+keyring:Hide()
+main._keyringBtn:GetScript('OnClick')(main._keyringBtn)
+keyring:Show()
+assert(#keyring.children == 1 and keyring.children[1]:IsShown(), 'keyring border host doubled or hidden on a later show')
 
 -- Switching off bag borders hides hosts cleanly.
 EUIAdditionalSkinningDB.euiBags = false

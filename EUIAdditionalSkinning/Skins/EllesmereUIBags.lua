@@ -2,13 +2,14 @@ local _, ns = ...
 -- Outer borders for EllesmereUI Bags matching EllesmereUI Windows (blizzWin) by default,
 -- falling back to per-skin Manual borders (Engine/Borders.lua) when configured or engine-less.
 local BAGS = "EllesmereUIBags"
+local KEYRING = "EUI_BagsKeyringFrame"
 local BAG_FRAMES = {"EUI_MainBagFrame", "EUI_ReagentBagFrame", "EUI_BankFrame",
-    "EUI_BagsWindowFrame", "EUI_BagsKeyringFrame"}
+    "EUI_BagsWindowFrame", KEYRING}
 local CHILD_DEPTH = 2
 local LEVEL_CAP = 9000
 
 local watched, hosts, pending = {}, {}, {}
-local styleSubscribed = false
+local styleSubscribed, keyringHooked = false, false
 local ApplyHost
 
 local function FlushPending()
@@ -69,6 +70,20 @@ ApplyHost = function(frame)
     ns.ApplyConfiguredBorder(host, BAGS, "window")
 end
 
+local function WatchBag(frame)
+    if not ns.ValidFrame(frame) then return end
+    if not watched[frame] then
+        watched[frame] = true
+        frame:HookScript("OnShow", ApplyHost)
+    end
+    ApplyHost(frame)
+end
+
+-- The keyring window is built on the Keyring Icon's first click, after login: pick it up then.
+local function KeyringClicked()
+    if not watched[_G[KEYRING]] then WatchBag(_G[KEYRING]) end
+end
+
 local function FlushBags()
     if not (Enabled() and ns.AddOnLoaded(BAGS)) then return end
     if not styleSubscribed then
@@ -78,15 +93,9 @@ local function FlushBags()
             for frame in pairs(hosts) do ApplyHost(frame) end
         end)
     end
-    for _, name in ipairs(BAG_FRAMES) do
-        local frame = _G[name]
-        if ns.ValidFrame(frame) then
-            if not watched[frame] then
-                watched[frame] = true
-                frame:HookScript("OnShow", ApplyHost)
-            end
-            ApplyHost(frame)
-        end
+    for _, name in ipairs(BAG_FRAMES) do WatchBag(_G[name]) end
+    if not keyringHooked and not watched[_G[KEYRING]] then
+        keyringHooked = ns.EUI.AfterBagsKeyringClick(KeyringClicked)
     end
 end
 
