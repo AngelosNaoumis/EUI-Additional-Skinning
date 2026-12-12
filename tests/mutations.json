@@ -1,0 +1,105 @@
+[
+  {
+    "id": "fdj-new-windows-discover",
+    "why": "Windows FDJ 3.0.7 builds on first use are found by name and shelled.",
+    "file": "Skins/ForeverDungeonJournal.lua",
+    "find": "    Discover = function()\n",
+    "replace": "    Discover = function() do return end\n",
+    "spec": "foreverdungeonjournal",
+    "expect": "Run Log built after install got no shell"
+  },
+  {
+    "id": "fdj-tracker-menu-click",
+    "why": "The run tracker's menu is built by a local function, so a click on the tracker looks for it.",
+    "file": "Skins/ForeverDungeonJournal.lua",
+    "find": "H.Script(tracker, \"OnMouseUp\", function() Discover() end)",
+    "replace": "H.Script(tracker, \"OnMouseUp\", function() end)",
+    "spec": "foreverdungeonjournal",
+    "expect": "tracker menu found after a right-click got no shell"
+  },
+  {
+    "id": "fdj-inset-edge-written-once",
+    "why": "Quest inset edges are written only when their colour changes.",
+    "file": "Skins/ForeverDungeonJournal.lua",
+    "find": "        if c and c[1] == r and c[2] == g and c[3] == b and c[4] == a then return end\n",
+    "replace": "",
+    "spec": "foreverdungeonjournal",
+    "expect": "inset edge colour not set once, or written again on a warm pass"
+  },
+  {
+    "id": "gearquest-language-menu",
+    "why": "GearQuest 1.4.8's language menu is walked when shown.",
+    "file": "Skins/GearQuestForever.lua",
+    "find": "    \"GearQuestLanguageMenu\", \"GearQuestUnitGearSourcesMenu\",",
+    "replace": "    \"GearQuestUnitGearSourcesMenu\",",
+    "spec": "gearquestforever",
+    "expect": "GearQuest language menu not walked on show"
+  },
+  {
+    "id": "whatstraining-train-all-button",
+    "why": "What's Training 12.0.0's Train All button is styled.",
+    "file": "Skins/WhatsTraining.lua",
+    "find": "    \"WhatsTrainingCraftingSkillsPage\", \"WhatsTrainingTrainAllButton\"}",
+    "replace": "    \"WhatsTrainingCraftingSkillsPage\"}",
+    "spec": "whatstraining",
+    "expect": "Train All button not styled"
+  },
+  {
+    "id": "menus-combat-hold",
+    "why": "Dropdown menus are not styled in combat (the menu pass and each menu both check).",
+    "file": "Engine/Menus.lua",
+    "edits": [
+      {"find": "    if InCombatLockdown and InCombatLockdown() then return end\n    for menu, bound in pairs(extraLists) do",
+       "replace": "    for menu, bound in pairs(extraLists) do"},
+      {"find": "    if not Allowed(f) or not Enabled(binding) then Restore(f); return end\n    if InCombatLockdown and InCombatLockdown() then return end\n",
+       "replace": "    if not Allowed(f) or not Enabled(binding) then Restore(f); return end\n"}
+    ],
+    "spec": "menus",
+    "expect": "menu styled in combat"
+  },
+  {
+    "id": "zygor-hidden-viewer",
+    "why": "A Zygor redraw while its guide viewer is hidden does no skin work.",
+    "file": "Skins/ZygorGuidesViewerForever.lua",
+    "find": "        if not ns.IsVisible(self.Frame) then return end\n",
+    "replace": "",
+    "spec": "zygorguidesviewerforever",
+    "expect": "hidden viewer redraw dressed rows or queued a pass"
+  },
+  {
+    "id": "naowh-petxp-fill-colour-cache",
+    "why": "The pet XP bar's fill colour is written only when it changes (every XP update).",
+    "file": "Integrations/NaowhForever/PetXP.lua",
+    "find": "    if fr and (parts.fr ~= fr or parts.fg ~= fg or parts.fb ~= fb) then",
+    "replace": "    if fr then",
+    "spec": "naowh_petxp",
+    "expect": "the same size, colour or font was written again"
+  },
+  {
+    "id": "naowh-petxp-edge-colour-cache",
+    "why": "The pet XP bar's edge lines take the border colour only when it changes.",
+    "file": "Integrations/NaowhForever/PetXP.lua",
+    "find": "    if parts.r ~= r or parts.g ~= g or parts.b ~= b or parts.a ~= a then",
+    "replace": "    if true then",
+    "spec": "naowh_petxp",
+    "expect": "the same edge colour was written again"
+  },
+  {
+    "id": "bags-keyring-after-login",
+    "why": "The keyring window, built on its first click, gets a border.",
+    "file": "Skins/EllesmereUIBags.lua",
+    "find": "    if not watched[_G[KEYRING]] then WatchBag(_G[KEYRING]) end\n",
+    "replace": "",
+    "spec": "ellesmereuibags",
+    "expect": "keyring made after login got no border"
+  },
+  {
+    "id": "bags-style-change-every-window",
+    "why": "A border style change reaches every open bag window.",
+    "file": "Skins/EllesmereUIBags.lua",
+    "find": "            for frame in pairs(watched) do ApplyHost(frame) end",
+    "replace": "            for frame in pairs({}) do ApplyHost(frame) end",
+    "spec": "ellesmereuibags",
+    "expect": "Off did not hide the main bag border"
+  }
+]

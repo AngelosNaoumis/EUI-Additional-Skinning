@@ -165,6 +165,14 @@ for _, line in ipairs(lines) do
     edges[(line:GetPoint(1))] = line
 end
 assert(edges.TOPLEFT and edges.TOPRIGHT and edges.BOTTOMLEFT and not edges.TOP, 'edges are not left, right and bottom')
+-- An update with the same border colour writes no edge colour again.
+local edgeWrites = 0
+for _, line in ipairs(lines) do
+    local setVertex = line.SetVertexColor
+    line.SetVertexColor = function(self, ...) edgeWrites = edgeWrites + 1; return setVertex(self, ...) end
+end
+naowh.XPBarLook.Pet(bar, 400, 0.5)
+assert(edgeWrites == 0, 'the same edge colour was written again: ' .. edgeWrites)
 
 -- HUD border Off: the XP bar has no edge, so neither has the pet bar (no border, no lines, no shift).
 T, A, naowh = Start({petBarHover = false})

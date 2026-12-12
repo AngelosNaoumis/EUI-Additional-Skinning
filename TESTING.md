@@ -30,11 +30,24 @@ python tests/run.py --lua 5.4     # the same on Lua 5.4 (catches float/integer s
 - **Compile failure:** `FAIL compile (Lua 5.1): ...`.
 - **Lint problem:** `<file>:<line>: [<rule>] <message>`.
 
-Run a single spec while working on it:
+Run only the specs you are working on (every addon file is still compiled; lint and the tool
+tests are skipped, so run the whole suite before you finish):
 
 ```sh
-python -c "import lupa.lua51 as l; r = l.LuaRuntime(); r.execute(\"table.unpack = table.unpack or unpack; table.pack = table.pack or function(...) return {n = select('#', ...), ...} end\"); r.execute(open('tests/myaddon_spec.lua').read())"
+python tests/run.py --spec menus --spec palette   # tests/menus_spec.lua and tests/palette_spec.lua
 ```
+
+## Mutation checks
+
+A spec that never fails proves nothing. `tests/mutations.json` lists deliberate breaks, each one
+replacing an exact snippet (`find`/`replace`, or several at once in `edits` when two checks guard
+the same behaviour) in one addon file, the spec that must catch it, and the text its failure must
+show (`expect`). `python scripts/mutations.py` applies each break to a temporary copy (the
+repository is never touched), runs that spec, and reports CAUGHT, MISSED (the spec passed, or
+failed with another message) or STALE (the snippet is not in the file exactly once). Run it before
+a release; `--only <id part>` runs some, `--list` names them. When you add a behaviour and prove
+its assert by breaking the code once, record that break here. `tests/test_targets.py` checks on
+every run that each entry still matches its file.
 
 ## Test files
 
@@ -449,6 +462,8 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.8.0 on Forever.
     Training? and Whisper Messenger. Each also repeats its warm work with the skin off, which is
     the fake addon's own cost. The mock's `hooksecurefunc` packs a table per hooked call, so warm
     KB is mostly the mock's.
+  - `hotpaths` covers hooks that run every frame or every second: GearQuest's guide arrow (10,000
+    `SetTexCoord` calls) and Forever Dungeon Journal's run tracker (3,600 `UpdateRunTracker` calls).
   - Use it for any change to per-pass code.
   - Last release comparison (Unreleased against 2.4.0 and 2.3.2, 11 alternating trials, Lua 5.4
     host; seconds as fastest / median; counts identical unless noted; "-" means the release has
@@ -483,5 +498,11 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.8.0 on Forever.
     release's `ns.IsShown` / `ns.IsSecret` calls and the version check in `ns.IsEnabled`; it now
     keeps its inline checks and Core caches the version answer.
   - In game: Debug Mode on, then `/eas perf`.
+- **Target drift:** `python scripts/targets.py --addons <Interface/AddOns>` compares each installed
+  target's TOC version with the version `docs/targets.json` says its skin was checked against;
+  `--names` also lists names a changed skin reads that the new version lacks (a hint to read, not a
+  verdict). It never reads Auctionator or the installed BattlegroundEnemiesFixed. After checking a
+  skin against a new version, update its doc and its line in `docs/targets.json`.
 - **CI:** `.github/workflows/checks.yml` runs the same `tests/run.py` on Lua 5.1 and 5.4, then
-  packages.
+  packages. Its actions are pinned to commit SHAs (the tag in a comment); to update one, resolve
+  the new tag with `gh api repos/<owner>/<action>/git/ref/tags/<tag>`.

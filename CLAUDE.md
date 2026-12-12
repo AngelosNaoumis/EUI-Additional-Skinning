@@ -34,9 +34,12 @@ the root one; `scripts/package.py` refuses anything else). Lua paths in the docs
 ```sh
 python tests/run.py                                    # lint, Lua 5.1 compile, specs, tool tests: after every change
 python tests/run.py --lua 5.4                          # same on 5.4
+python tests/run.py --spec <name>                      # compile, then only tests/<name>_spec.lua (repeatable)
+python scripts/mutations.py                            # each tests/mutations.json break must fail its spec: before a release
+python scripts/targets.py --addons <AddOns> --names    # installed targets vs docs/targets.json: after addon updates
 python scripts/new_skin.py <AddonFolder> --label "X"   # skin + spec + doc + catalog + TOC
 python scripts/api_index.py                            # after changing any ns.* / H.* function or its comment
-python scripts/benchmark.py <auctionator|bge_combat|dbm|menus|naowh|scan|skins> --before <copy>   # after per-pass or hook changes
+python scripts/benchmark.py <auctionator|bge_combat|dbm|hotpaths|menus|naowh|scan|skins> --before <copy>   # after per-pass or hook changes
 python scripts/package.py                              # before a release
 ```
 
@@ -60,7 +63,7 @@ Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJ
 | Our state about another addon's frames lives in weak tables keyed by the frame, never as fields on it (lint flags `_eui*`, `euias*` and `<name>Skin*`). Exception: a texture we add to a button that `S.Button(button, keepKeys)` must keep is a field named `eui*` (no underscore), because keepKeys names regions by field. | `lint.py` [state] |
 | Colours come from `ns.Palette` (panel, accent, the shared shades in `Palette.SHADES`, brightness, contrast, text readability); no per-skin shade amounts, panel or accent fallbacks or luminance formulas. | Review |
 | Fixed text and icon greys are named in `Palette.GREYS` and read with `Palette.Grey(name)`, never written as numbers in a skin. | `lint.py` [grey] |
-| Every behaviour has a spec assert, and breaking it once on purpose makes one fail. | Review |
+| Every behaviour has a spec assert, and breaking it once on purpose makes one fail. Record the break in `tests/mutations.json`. | Review; `scripts/mutations.py` |
 | No secret-value comparisons or arithmetic (12.x combat data). | Judgment |
 | Auctionator's repository asks AI tools not to use it as a reference: work from its frames. | Judgment |
 | BattlegroundEnemiesFixed: use the GitHub version (github.com/rbgdevx/battleground-enemies-fixed, GPL-2.0, no AI restriction) as the reference. Its code may be used (this addon is GPL-2.0 too): keep its copyright notice with any copied code and name it in README's credits. | Judgment |

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Developer tools (not in the addon package): `tests/run.py --spec` runs chosen specs only;
+  `scripts/mutations.py` checks that each break listed in `tests/mutations.json` makes its spec
+  fail; `scripts/targets.py` lists installed target addons whose version differs from the one
+  their skin was checked against (`docs/targets.json`); a `hotpaths` benchmark for GearQuest's
+  guide arrow and Forever Dungeon Journal's run tracker.
+- A spec check that Naowh Forever's pet XP bar does not repaint its edges with an unchanged colour.
+
+### Changed
+
+- CI actions are pinned to commit SHAs.
+
 ### Removed
 
 - Menu styling for LibUIDropDownMenu and Questie's copy of it: no supported addon uses them. WoW's

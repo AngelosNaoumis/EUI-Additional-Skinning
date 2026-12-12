@@ -1,0 +1,18 @@
+{
+  "_about": "The target versions each skin was last checked against (source read, names compared). scripts/targets.py lists installed versions that differ. null: never checked from source (Auctionator: checked from in-game dumps only). Update a version only after checking that skin.",
+  "EllesmereUI": {"EllesmereUI": "10.1.3", "EllesmereUIBlizzardSkin": "10.1.3", "EllesmereUIBags": "10.1.3", "EllesmereUIDamageMeters": "10.1.3"},
+  "AnglersFieldGuide": {"AnglersFieldGuide": "0.3.0"},
+  "Attune": {"Attune": "16001-51"},
+  "Auctionator": {"Auctionator": null},
+  "BugSack": {"BugSack": "v12.1.12"},
+  "ForeverDungeonJournal": {"ForeverDungeonJournal": "3.0.7"},
+  "NaowhForever": {"NaowhForever": "2.0.1"},
+  "OneForAll": {"OneForAll": "6.14.0"},
+  "WhatsTraining": {"WhatsTraining": "12.0.0"},
+  "GearQuestForever": {"GearQuestForever": "1.4.8"},
+  "HuntersFieldGuide": {"HuntersFieldGuide": "1.6.2"},
+  "BattlegroundEnemiesFixed": {"BattlegroundEnemiesFixed": "12.1.7.2"},
+  "DeadlyBossMods": {"DBM-StatusBarTimers": "12.1.28", "DBM-Core": "12.1.28"},
+  "WhisperMessenger": {"WhisperMessenger": "v2.2.2"},
+  "ZygorGuidesViewerForever": {"ZygorGuidesViewerForever": "1.6"}
+}
