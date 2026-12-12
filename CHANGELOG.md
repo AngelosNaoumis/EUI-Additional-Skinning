@@ -7,42 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- BugSack: the "Send bugs" dialog gets EllesmereUI's window shell, a square portrait, a styled
-  recipient box and flat Send and Close buttons.
-- BugSack: the "Send bugs" button shows an accent tint while it is held down.
-- Developer tools (not in the addon package): `tests/run.py --spec` runs chosen specs only;
-  `scripts/mutations.py` checks that each break listed in `tests/mutations.json` makes its spec
-  fail; `scripts/targets.py` lists installed target addons whose version differs from the one
-  their skin was checked against (`docs/targets.json`); a `hotpaths` benchmark for GearQuest's
-  guide arrow and Forever Dungeon Journal's run tracker.
-- A spec check that Naowh Forever's pet XP bar does not repaint its edges with an unchanged colour.
-
-### Changed
-
-- CI actions are pinned to commit SHAs.
-- Window skins no longer walk into the frames EllesmereUI adds to a styled control or window
-  (borders, fills, hover frames): fewer frames visited per pass, and such a frame can't be
-  painted as a panel if a future EllesmereUI gives it a background.
-
-### Fixed
-
-- Window skins no longer paint a frame as a panel when its backdrop's background file is blank.
-- Developer tools: the `scan` and `auctionator` benchmarks run again (their Core stand-in lacked
-  `ValidFrame`).
-
-### Removed
-
-- Menu styling for LibUIDropDownMenu and Questie's copy of it: no supported addon uses them. WoW's
-  own dropdown menus are styled as before.
-- Unused code: two skin options nobody set (`preserveTextColors`, `font`) and the `borderlessButtons`
-  option, two unused greys in the palette, and a second copy of an Attune text helper.
-- Unused code: the `H.Toggle` helper, Attune's search and graph timing counters (nothing read
-  them; searches and graph redraws no longer read the clock), and values exported or stored but
-  never read (`ns.sharedMediaFonts`, `ns.ResolveManualBorderStyle`, Attune's `A.Report` and a few
-  Attune, Damage Meter Card and Naowh Forever fields).
-
 ## [3.2.0] - 2026-12-12
 
 ### Added
@@ -55,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   order notice are now skinned.
 - What's Training? 12.0.0: its recipe pages in the Professions and Skills windows and its Train All
   button at class trainers are now skinned.
+- Developer tools (not in the addon package): `tests/run.py --spec` runs chosen specs only;
+  `scripts/mutations.py` checks that each break listed in `tests/mutations.json` makes its spec
+  fail; `scripts/targets.py` lists installed target addons whose version differs from the one
+  their skin was checked against (`docs/targets.json`); a `hotpaths` benchmark for GearQuest's
+  guide arrow and Forever Dungeon Journal's run tracker. The `scan` and `auctionator` benchmarks
+  run again (their Core stand-in lacked `ValidFrame`).
+- Spec checks that Naowh Forever's pet XP bar does not repaint its edges with an unchanged colour.
 
 ### Changed
 
@@ -66,18 +37,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   table on each pass.
 - Forever Dungeon Journal and What's Training: the skins keep their own state in weak tables instead
   of on the addons' frames. The lint `state` check now also flags `euias*` and `<name>Skin*` fields.
+- Window skins no longer walk into the frames EllesmereUI adds to a styled control or window
+  (borders, fills, hover frames): fewer frames visited per pass, and such a frame can't be
+  painted as a panel if a future EllesmereUI gives it a background. A backdrop whose background
+  file is blank is no longer painted as a panel either.
+- CI actions are pinned to commit SHAs.
 
 ### Fixed
 
 - BugSack: the skin is rewritten for BugSack v12.1.12's window. The search box no longer drops
   into the bottom row over the Previous button, and the title shows in full. The skin moves none of
-  BugSack's frames. The "Send bugs" button in the title bar gets an EllesmereUI icon. A new error
-  arriving while the window is open no longer starts a skin pass. The bottom buttons and tabs still
-  show some of BugSack's red art; a fix follows.
+  BugSack's frames. The "Send bugs" button in the title bar gets an EllesmereUI icon and an accent
+  tint while it is held down, and the "Send bugs" dialog gets EllesmereUI's window shell, a square
+  portrait, a styled recipient box and flat Send and Close buttons. A new error arriving while the
+  window is open no longer starts a skin pass. The bottom buttons and tabs still show some of
+  BugSack's red art; a fix follows.
 - EllesmereUI Bags borders: the keyring window now gets its border. EllesmereUI Bags builds it on
   the first click of its Keyring Icon, after the bag windows were bordered at login, so it was missed.
 - EllesmereUI Bags borders: changing the bag border source while a bag is open now updates every
   open bag window, not only those already drawn in Manual mode.
+
+### Removed
+
+- Menu styling for LibUIDropDownMenu and Questie's copy of it: no supported addon uses them. WoW's
+  own dropdown menus are styled as before.
+- Unused code: two skin options nobody set (`preserveTextColors`, `font`) and the `borderlessButtons`
+  option, two unused greys in the palette, a second copy of an Attune text helper, the `H.Toggle`
+  helper, Attune's search and graph timing counters (nothing read them; searches and graph redraws
+  no longer read the clock), and values exported or stored but never read (`ns.sharedMediaFonts`,
+  `ns.ResolveManualBorderStyle`, Attune's `A.Report` and a few Attune, Damage Meter Card and Naowh
+  Forever fields).
 
 ## [3.1.0] - 2026-12-06
 
