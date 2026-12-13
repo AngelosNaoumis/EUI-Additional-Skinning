@@ -27,6 +27,7 @@ CreateFont = function(name)
     return fo
 end
 InCombatLockdown = function() return T.combat end
+IsShiftKeyDown = function() return T.shift == true end
 geterrorhandler = function() return function(e) error(e, 0) end end
 hooksecurefunc = function(object, key, callback)
     if type(object) == 'string' then object, key, callback = _G, object, key end -- the global form

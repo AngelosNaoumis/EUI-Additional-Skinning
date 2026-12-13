@@ -103,6 +103,60 @@
     "expect": "the border art is not above the fill"
   },
   {
+    "id": "whisper-glyph-crop",
+    "why": "Whisper Messenger's glyph is cropped around its off-centre art, so it sits centred in the sidebar slot.",
+    "file": "Skins/WhisperMessenger.lua",
+    "find": "        icon:SetTexCoord(ICON_CROP[1], ICON_CROP[2], ICON_CROP[3], ICON_CROP[4])\n",
+    "replace": "",
+    "spec": "whispermessenger",
+    "expect": "the glyph is not cropped around its art"
+  },
+  {
+    "id": "whisper-preview-moved",
+    "why": "While the original button is hidden, Whisper Messenger's whisper pop-up moves onto our button.",
+    "file": "Skins/WhisperMessenger.lua",
+    "find": "            Put(button, own)\n",
+    "replace": "",
+    "spec": "whispermessenger",
+    "expect": "the whisper pop-up was not moved beside the sidebar"
+  },
+  {
+    "id": "whisper-preview-follows",
+    "why": "Each new anchor Whisper Messenger gives its pop-up is mirrored onto our button.",
+    "file": "Skins/WhisperMessenger.lua",
+    "find": "                    Put(holder, icon)\n",
+    "replace": "",
+    "spec": "whispermessenger",
+    "expect": "a new pop-up anchor was not placed on our button"
+  },
+  {
+    "id": "whisper-preview-clears-sidebar",
+    "why": "Beside the sidebar, the whisper pop-up's gap is measured from the sidebar's edge, so it does not overlap it.",
+    "file": "Skins/WhisperMessenger.lua",
+    "find": "        return \"TOP\" .. point, \"TOP\" .. relPoint, x + side * clear, y\n",
+    "replace": "        return \"TOP\" .. point, \"TOP\" .. relPoint, x, y\n",
+    "spec": "whispermessenger",
+    "expect": "the whisper pop-up was not moved beside the sidebar"
+  },
+  {
+    "id": "whisper-preview-top-aligned",
+    "why": "Beside the sidebar, the whisper pop-up's top lines up with the button's top instead of centring on it.",
+    "file": "Skins/WhisperMessenger.lua",
+    "find": "        return \"TOP\" .. point, \"TOP\" .. relPoint, x + side * clear, y\n",
+    "replace": "        return point, relPoint, x + side * clear, y\n",
+    "spec": "whispermessenger",
+    "expect": "the whisper pop-up was not moved beside the sidebar"
+  },
+  {
+    "id": "whisper-shift-click-read",
+    "why": "Shift-click on the chat button runs Whisper Messenger's own mark-all-read instead of toggling its window.",
+    "file": "Skins/WhisperMessenger.lua",
+    "find": "                    handler(own, mouseButton or \"LeftButton\")\n",
+    "replace": "",
+    "spec": "whispermessenger",
+    "expect": "shift-click did not mark all read through Whisper Messenger"
+  },
+  {
     "id": "bags-keyring-after-login",
     "why": "The keyring window, built on its first click, gets a border.",
     "file": "Skins/EllesmereUIBags.lua",

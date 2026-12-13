@@ -15,6 +15,10 @@ local CHAIN = {
 }
 -- Whisper Messenger's own chat glyph (its icon set ships with it).
 local ICON = "Interface\\AddOns\\WhisperMessenger\\Media\\chat_glyph_front.png"
+-- Its art sits off-centre in the 256px file (x 92-226, y 99-225, lower right) and fills about half
+-- of it. A square crop centred on the art, 176px wide, centres the glyph and sizes it like
+-- EllesmereUI's sidebar icons (about 17 of 22px).
+local ICON_CROP = {71.5 / 256, 247.5 / 256, 74.5 / 256, 250.5 / 256}
 -- EllesmereUI's sidebar icon look (EUI_Chat_Skin.lua): 22px at scale 1, 10px apart, faded until hovered.
 local SIDEBAR_SIZE, SIDEBAR_GAP = 22, 10
 local ICON_ALPHA, ICON_HOVER_ALPHA = 0.4, 0.9
@@ -37,6 +41,88 @@ ns.RegisterSkinSettings("WhisperMessenger", {
     }},
 })
 
+-- Whisper Messenger's whisper pop-up (its preview card) is a child of its own toggle icon, anchored
+-- to it each time it is placed. While that icon is hidden for our button, the card is moved onto
+-- our button: re-parented, and every anchor Whisper Messenger gives it relative to its icon is
+-- placed on ours instead (post-hooked SetPoint), so its own pop-up position setting still applies.
+-- Its "Detached" position anchors elsewhere and is left alone. place(point, relPoint, x, y)
+-- adjusts the anchor for our button. Returns Sync(button, take).
+local function PreviewMover(C, place)
+    local H = C.H
+    local card, holder, adjusting
+    local anchor = {} -- Whisper Messenger's last anchor relative to its icon: point, relPoint, x, y
+    local hooked = setmetatable({}, {__mode = "k"})
+
+    -- The card among the icon's children: the one with two or more text lines and a button
+    -- (dismiss). The unread badge has one text line and no button.
+    local function Find(own)
+        for _, child in ipairs({own:GetChildren()}) do
+            local texts = 0
+            for _, region in ipairs({child:GetRegions()}) do
+                if region.GetObjectType and region:GetObjectType() == "FontString" then texts = texts + 1 end
+            end
+            if texts >= 2 then
+                for _, sub in ipairs({child:GetChildren()}) do
+                    if sub.GetObjectType and sub:GetObjectType() == "Button" then return child end
+                end
+            end
+        end
+    end
+
+    -- Keeps the card's anchor while it points at Whisper Messenger's icon.
+    local function Remember(own)
+        local point, relative, relPoint, x, y = card:GetPoint(1)
+        if not point or relative ~= own then return end
+        anchor[1], anchor[2], anchor[3], anchor[4] = point, relPoint or point, x or 0, y or 0
+    end
+
+    -- Anchors the card on a frame: Whisper Messenger's own anchor on its icon, adjusted on ours.
+    local function Put(to, own)
+        local point, relPoint, x, y = anchor[1], anchor[2], anchor[3], anchor[4]
+        if not point then return end
+        if to ~= own then point, relPoint, x, y = place(point, relPoint, x, y) end
+        adjusting = true
+        card:ClearAllPoints()
+        card:SetPoint(point, to, relPoint, x, y)
+        adjusting = false
+    end
+
+    local Sync
+    Sync = function(button, take)
+        local own = _G.WhisperMessengerToggleIcon
+        if not (own and own.GetChildren) then return end
+        if not card then
+            if not take then return end
+            card = Find(own)
+            if not card then return end
+        end
+        if InCombatLockdown() and card.IsProtected and card:IsProtected() then
+            C.Defer("preview", function() Sync(button, take) end)
+            return
+        end
+        if take then
+            holder = button
+            if card:GetParent() ~= button then card:SetParent(button) end
+            if not hooked[card] then
+                hooked[card] = true
+                H.Hook(card, "SetPoint", function(_, _, relative)
+                    local icon = _G.WhisperMessengerToggleIcon
+                    if adjusting or not holder or relative ~= icon then return end
+                    Remember(icon)
+                    Put(holder, icon)
+                end)
+            end
+            Remember(own)
+            Put(button, own)
+        elseif holder then
+            holder = nil
+            if card:GetParent() ~= own then card:SetParent(own) end
+            Put(own, own)
+        end
+    end
+    return Sync
+end
+
 -- Installs the button's hooks and listeners once and returns the full pass (Place).
 local function Install(C)
     local S, H, module = C.S, C.H, C.module
@@ -46,6 +132,7 @@ local function Install(C)
     local shiftedFirst, firstPoint, sidebarTop
     local hiddenHooked = setmetatable({}, {__mode = "k"})
     local pointHooked = setmetatable({}, {__mode = "k"})
+    local SyncPreview
 
     local function Live() return ns.IsEnabled(module) end
 
@@ -98,8 +185,24 @@ local function Install(C)
         GameTooltip:SetText("Whisper Messenger")
         if unread > 0 then GameTooltip:AddLine("Unread whispers: " .. unread, 1, 1, 1) end
         GameTooltip:AddLine("Click to open or close.", ns.Palette.Grey("tooltipHint"))
+        GameTooltip:AddLine("Shift-click to mark all as read.", ns.Palette.Grey("tooltipHint"))
         GameTooltip:Show()
     end
+
+    -- Whisper Messenger's pop-up beside our sidebar button: its gap is measured from the sidebar's
+    -- edge (wider than the button), and its top lines up with the button's top instead of
+    -- centring on it. Above and below, and in the chat corner, its own anchor is kept.
+    local function PlacePreview(point, relPoint, x, y)
+        local side = (relPoint == "RIGHT" and 1) or (relPoint == "LEFT" and -1)
+        if mode ~= "sidebar" or not side then return point, relPoint, x, y end
+        local bar = button:GetParent()
+        local edge = side == 1 and bar:GetRight() or bar:GetLeft()
+        local mine = side == 1 and button:GetRight() or button:GetLeft()
+        local clear = 0
+        if ns.PlainNumber(edge) and ns.PlainNumber(mine) then clear = math.max(0, (edge - mine) * side) end
+        return "TOP" .. point, "TOP" .. relPoint, x + side * clear, y
+    end
+    SyncPreview = PreviewMover(C, PlacePreview)
 
     local function Build()
         button = CreateFrame("Button", nil, UIParent)
@@ -108,6 +211,7 @@ local function Install(C)
         fill:SetAllPoints(button)
         icon = button:CreateTexture(nil, "ARTWORK")
         icon:SetTexture(ICON)
+        icon:SetTexCoord(ICON_CROP[1], ICON_CROP[2], ICON_CROP[3], ICON_CROP[4])
         icon:SetDesaturated(true)
         badge = CreateFrame("Frame", nil, button)
         badge:SetSize(BADGE_W, BADGE_H)
@@ -120,7 +224,19 @@ local function Install(C)
         badgeText:SetPoint("CENTER", badge, "CENTER", 0, 0)
         badge:Hide()
         -- Our own button: its handlers are hooked onto empty scripts (nothing of Whisper Messenger is replaced).
-        button:HookScript("OnClick", function()
+        button:HookScript("OnClick", function(_, mouseButton)
+            if IsShiftKeyDown() then
+                -- Whisper Messenger marks every whisper read on a Shift+Left-click of its own icon
+                -- (it has no public call for it): the click is passed to that icon's own handler.
+                local own = _G.WhisperMessengerToggleIcon
+                local handler = own and own.GetScript and own:GetScript("OnClick")
+                if handler then
+                    handler(own, mouseButton or "LeftButton")
+                    eventCount = 0
+                    Recount()
+                end
+                return
+            end
             _G.WhisperMessenger_Toggle()
             if WindowShown() then MarkRead() end
         end)
@@ -315,7 +431,11 @@ local function Install(C)
     end
 
     Place = function()
-        if not Live() then RestoreFirst(); SyncOriginal(); return end
+        if not Live() then
+            RestoreFirst(); SyncOriginal()
+            if button then SyncPreview(button, false) end
+            return
+        end
         local data = ChatData()
         local cf = _G.ChatFrame1
         if not (data or cf) then return end
@@ -325,6 +445,7 @@ local function Install(C)
         local window = _G.WhisperMessengerWindow
         if window then H.Script(window, "OnShow", MarkRead) end
         SyncOriginal()
+        SyncPreview(button, ns.SkinSetting("WhisperMessenger", "hideOriginal", true))
         WatchBadge()
         Recount()
     end

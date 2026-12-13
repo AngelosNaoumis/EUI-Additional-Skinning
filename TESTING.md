@@ -108,6 +108,7 @@ Load it first. It installs the fake WoW API as globals and returns `T`:
 | `T.Texture(parent, layer, kind)` / `T.FontString(parent, text)` | Regions on a frame. |
 | `T.S` | The recording facade (below). `T.accent` is the accent colour it returns. |
 | `T.combat = true` | `InCombatLockdown()` returns true. |
+| `T.shift = true` | `IsShiftKeyDown()` returns true. |
 | `T.loaded.Addon = true` | `C_AddOns.IsAddOnLoaded("Addon")` returns true (e.g. `T.loaded.OtherSkins = true`). `T.enabled.Addon = true`: enabled but not loaded. |
 | `T.chat` | Chat lines the addon printed. `T.looks`: functions registered with `OnLooksChanged` (call them to simulate a theme change). |
 | `T.Module(id)` / `T.ns` | The registered module; the loaded namespace. |

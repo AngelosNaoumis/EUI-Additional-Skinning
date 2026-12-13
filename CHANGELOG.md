@@ -7,8 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Whisper Messenger: while its own button is hidden, its whisper pop-up now shows beside the chat
+  button, at Whisper Messenger's pop-up position, with its reply and dismiss controls.
+- Whisper Messenger: Shift-click the chat button to mark every whisper as read, as on Whisper
+  Messenger's own button.
+
 ### Fixed
 
+- Whisper Messenger: the chat button's glyph sat right of and smaller than EllesmereUI's sidebar
+  icons. It is now centred and the same size.
 - Naowh Forever's pet experience bar: with a textured HUD border, a dark strip showed between the
   border and the bar, so the border's line looked set in on the empty right side. The fill now runs
   under the border from the bar's edge, as on the XP bar, and the border stays drawn above it.
