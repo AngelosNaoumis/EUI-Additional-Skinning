@@ -43,7 +43,9 @@ python scripts/benchmark.py <auctionator|bge_combat|dbm|hotpaths|menus|naowh|sca
 python scripts/package.py                              # before a release
 ```
 
-Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJIT=true`).
+Tests need `lupa` (`pip install lupa`; on a Python without wheels: `LUPA_NO_LUAJIT=true`, which
+still needs a C++ compiler). Without a wheel or a compiler (Python 3.15 on Windows), prefix the
+command with `uv run --no-project --python 3.13 --with lupa` (TESTING.md).
 
 ## Rules and what enforces them
 

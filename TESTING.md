@@ -11,6 +11,17 @@ python tests/run.py               # everything: lint, Lua 5.1 compile, specs, to
 python tests/run.py --lua 5.4     # the same on Lua 5.4 (catches float/integer slips 5.1 lets through)
 ```
 
+`lupa` installs from a ready-made wheel only on Python versions it publishes one for; elsewhere pip
+builds it from source and needs a C++ compiler (on Windows, Microsoft C++ Build Tools). `lupa` 2.8
+has no Windows x64 wheel for Python 3.15. There, run the tests through
+[uv](https://docs.astral.sh/uv/) on Python 3.13, which fetches that Python and `lupa` the first
+time and leaves the default Python alone. The same prefix works for every script that needs `lupa`:
+
+```sh
+uv run --no-project --python 3.13 --with lupa python tests/run.py
+uv run --no-project --python 3.13 --with lupa python scripts/mutations.py --only <id>
+```
+
 `tests/run.py` runs, in order:
 
 1. **`scripts/lint.py`.** House rules: ASCII, tabs, trailing whitespace, globals missing on WoW
