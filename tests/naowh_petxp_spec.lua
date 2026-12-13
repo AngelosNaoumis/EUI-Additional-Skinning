@@ -52,7 +52,14 @@ local function Start(db)
     T.enabled.NaowhForever = true
     borders = {}
     EUIAdditionalSkinningDB = nil -- each case starts from the defaults
-    EllesmereUI.ApplyBorderStyle = function(frame, size) borders[frame] = size end
+    -- A textured border: EllesmereUI's backdrop frame, at its owner's level.
+    EllesmereUI._bdBorderData = setmetatable({}, {__mode = 'k'})
+    EllesmereUI.ApplyBorderStyle = function(frame, size)
+        borders[frame] = size
+        local backdrop = EllesmereUI._bdBorderData[frame] or T.Frame('Frame', frame)
+        backdrop:SetFrameLevel(frame:GetFrameLevel())
+        EllesmereUI._bdBorderData[frame] = backdrop
+    end
     local A = T.Load()
     T.Fire('ADDON_LOADED', T.ADDON)
     for key, value in pairs(db or {}) do A.Naowh.Config:Get()[key] = value end
@@ -96,9 +103,13 @@ assert(A.Naowh.Config.PET_HEIGHT_MAX == 50, 'pet bar height limit is not 50')
 local lines, fill, text = Regions(holder)
 assert(#lines == 3, 'expected three edge lines, got ' .. #lines)
 for _, line in ipairs(lines) do assert(not line:IsShown(), 'flat lines shown with the HUD border') end
+-- The fill runs under the border from the frame's edge, as on the XP bar (no dark strip between
+-- a textured border's art and the fill); its top stays below the XP bar's edge.
 local _, fx, fy = fill:GetPoint(1) -- SetPoint(point, x, y)
-assert(math.abs(fx - edge) < 1e-6 and math.abs(fy + edge) < 1e-6, 'the fill is not inside the border')
-assert(math.abs(fill.width - (400 - 2 * edge) * 0.5) < 1e-6, 'fill width ' .. tostring(fill.width))
+assert(fx == 0 and math.abs(fy + edge) < 1e-6, 'the fill does not start at the frame edge under the border')
+assert(math.abs(fill.width - 400 * 0.5) < 1e-6, 'fill width ' .. tostring(fill.width))
+local backdrop = EllesmereUI._bdBorderData[holder]
+assert(backdrop:GetFrameLevel() == holder:GetFrameLevel() + 1, 'the border art is not above the fill')
 assert(fill:GetTexture() == 'naowh-bar-texture', "the fill does not use Naowh's bar texture")
 local fr, fg, fb = fill:GetVertexColor()
 assert(math.abs(fr - 0.2) < 1e-6 and math.abs(fb - 1) < 1e-6 and math.abs(fg - 0.6) < 1e-6, "the fill does not use Naowh's pet colour")
@@ -116,7 +127,7 @@ local setVertex = fill.SetVertexColor
 fill.SetVertexColor = function(self, ...) writes = writes + 1; return setVertex(self, ...) end
 naowh.XPBarLook.Pet(bar, 400, 0.25)
 assert(writes == 0 and text.fontWrites == fontWrites, 'the same size, colour or font was written again')
-assert(math.abs(fill.width - (400 - 2 * edge) * 0.25) < 1e-6, 'the fill did not follow the share')
+assert(math.abs(fill.width - 400 * 0.25) < 1e-6, 'the fill did not follow the share')
 assert(text:GetText() == '25.0%', 'the text did not follow the share')
 naowh.XPBarLook.Pet(bar, 500, 0.25)
 assert(writes == 0 and holder.width == 400, 'the pet bar followed the XP bar width')
@@ -165,6 +176,10 @@ for _, line in ipairs(lines) do
     edges[(line:GetPoint(1))] = line
 end
 assert(edges.TOPLEFT and edges.TOPRIGHT and edges.BOTTOMLEFT and not edges.TOP, 'edges are not left, right and bottom')
+-- The fill stays inside the one-pixel lines.
+fill = select(2, Regions(holder))
+local px = A.OnePixel(holder)
+assert(select(2, fill:GetPoint(1)) == px and math.abs(fill.width - (200 - 2 * px) * 0.5) < 1e-6, 'the fill is not inside the edge lines')
 -- An update with the same border colour writes no edge colour again.
 local edgeWrites = 0
 for _, line in ipairs(lines) do

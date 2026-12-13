@@ -80,7 +80,10 @@ factories and the pet XP bar fields were checked again, unchanged, against the 2
   bar's inside font, or a fallback font, at the **Pet XP text size**). While **General element borders**
   is on it gets the same EllesmereUI border as the XP bar (`A.ApplyConfiguredBorder`, HUD domain).
   That border is drawn inside the frame on four sides, so the pet bar moves up by its thickness
-  and its top edge lies on the XP bar's bottom edge: three edges show. With the HUD border Off it
+  and its top edge lies on the XP bar's bottom edge: three edges show. As on the XP bar, the fill
+  runs under that border from the frame's edge (a textured border's art does not reach exactly its
+  thickness inward), and the border's backdrop frame sits one level above the pet bar so the art
+  stays on top. With the HUD border Off it
   has no edge, like the XP bar. Without general borders it draws Naowh's Border Color as
   one-pixel lines on the left, right and bottom. It sits one strata below the XP bar, so the
   XP bar covers its top edge. Settings: width 50-1000 (default 200), height 2-50 (default 24),

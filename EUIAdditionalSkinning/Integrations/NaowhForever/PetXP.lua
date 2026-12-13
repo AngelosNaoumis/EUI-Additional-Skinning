@@ -8,8 +8,8 @@ local ADDON, A = ...
 -- That function is post-hooked: Naowh's own line under the fill is faded with alpha and ours is
 -- drawn from the same share. Only the live bar (NaowhForeverXPBar) is touched, never the preview in
 -- Naowh's settings. Colours are Naowh's own XP bar colours. The edge is the XP bar's own: the
--- configured HUD border (EllesmereUI's border) while Naowh elements get one, else Naowh's Border
--- Color as one-pixel lines.
+-- configured HUD border (EllesmereUI's border) while Naowh elements get one, with the fill running
+-- under it as on the XP bar, else Naowh's Border Color as one-pixel lines with the fill inside them.
 local NS = A.Naowh
 local Config = NS.Config
 
@@ -167,9 +167,28 @@ local function Layout(parts, bar, width, height, edge, joined)
     lines.right:SetPoint("TOPRIGHT"); lines.right:SetPoint("BOTTOMRIGHT"); lines.right:SetWidth(edge)
     lines.bottom:ClearAllPoints()
     lines.bottom:SetPoint("BOTTOMLEFT"); lines.bottom:SetPoint("BOTTOMRIGHT"); lines.bottom:SetHeight(edge)
+    -- Under EllesmereUI's border the fill starts at the frame's edge, as on the XP bar: a textured
+    -- border's art does not reach exactly `edge` inward, and a fill inset by `edge` left a strip of
+    -- the dark track between the art and the fill. Its top stays below the XP bar's edge.
+    local inset = joined and 0 or edge
     parts.fill:ClearAllPoints()
-    parts.fill:SetPoint("TOPLEFT", edge, joined and -edge or 0)
-    parts.fill:SetPoint("BOTTOMLEFT", edge, edge)
+    parts.fill:SetPoint("TOPLEFT", inset, joined and -edge or 0)
+    parts.fill:SetPoint("BOTTOMLEFT", inset, inset)
+end
+
+-- The fill's full width: the whole frame under EllesmereUI's border, else inside the edges.
+local function FillSpan(width, edge, joined)
+    if joined then return width end
+    return math.max(width - 2 * edge, 0)
+end
+
+-- EllesmereUI puts a textured border's frame at its owner's level, where the owner's own fill can
+-- draw over it. One level above keeps the art on top.
+local function RaiseBorder(holder)
+    local _, backdrop = A.GetConfiguredBorderHosts(holder)
+    if not backdrop or backdrop == holder then return end
+    local level = holder:GetFrameLevel() + 1
+    if backdrop:GetFrameLevel() ~= level then backdrop:SetFrameLevel(level) end
 end
 
 -- The percent in the XP bar's own inside font, at the chosen size.
@@ -212,8 +231,9 @@ local function OnPet(bar, _, share)
     Paint(parts, naowh, bar.pet)
     local edge, joined = PaintEdge(parts, naowh, db)
     Layout(parts, bar, width, db.petBarHeight, edge, joined)
+    if joined then RaiseBorder(parts.holder) end
     Text(parts, bar, db.petBarFontSize, share)
-    local fill = math.max(width - 2 * edge, 0) * share
+    local fill = FillSpan(width, edge, joined) * share
     if fill >= HIDDEN_BELOW then
         if parts.fillWidth ~= fill then
             parts.fillWidth = fill

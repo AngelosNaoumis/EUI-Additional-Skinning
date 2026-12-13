@@ -85,6 +85,24 @@
     "expect": "the same edge colour was written again"
   },
   {
+    "id": "naowh-petxp-fill-under-border",
+    "why": "Under EllesmereUI's border the pet bar's fill starts at the frame edge, so no dark strip shows inside the border art.",
+    "file": "Integrations/NaowhForever/PetXP.lua",
+    "find": "    local inset = joined and 0 or edge\n",
+    "replace": "    local inset = edge\n",
+    "spec": "naowh_petxp",
+    "expect": "the fill does not start at the frame edge under the border"
+  },
+  {
+    "id": "naowh-petxp-border-above-fill",
+    "why": "The pet bar's textured border sits one level above its fill.",
+    "file": "Integrations/NaowhForever/PetXP.lua",
+    "find": "    if joined then RaiseBorder(parts.holder) end\n",
+    "replace": "",
+    "spec": "naowh_petxp",
+    "expect": "the border art is not above the fill"
+  },
+  {
     "id": "bags-keyring-after-login",
     "why": "The keyring window, built on its first click, gets a border.",
     "file": "Skins/EllesmereUIBags.lua",

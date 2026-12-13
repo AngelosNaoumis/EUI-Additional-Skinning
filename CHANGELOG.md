@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Naowh Forever's pet experience bar: with a textured HUD border, a dark strip showed between the
+  border and the bar, so the border's line looked set in on the empty right side. The fill now runs
+  under the border from the bar's edge, as on the XP bar, and the border stays drawn above it.
+
 ## [3.2.0] - 2026-12-12
 
 ### Added
