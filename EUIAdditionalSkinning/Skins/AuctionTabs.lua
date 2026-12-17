@@ -8,6 +8,65 @@ local function DefineSkin()
         return false
     end
 
+    local function Button(C, button)
+        if C.H.Allowed(button) and button:GetObjectType() == "Button" then C.S.Button(button) end
+    end
+
+    local function Panel(C, frame)
+        if frame.SetBackdrop then frame:SetBackdrop(nil) end
+        C.S.Panel(frame)
+    end
+
+    local function Money(C, field)
+        local coin
+        for _, region in ipairs(C.H.Regions(field)) do
+            if C.H.Allowed(region) and region:GetObjectType() == "Texture" then
+                local _, relative, side = region:GetPoint(1)
+                if relative == field and side == "RIGHT" then coin = region end
+            end
+        end
+        C.S.EditBox(field)
+        -- The currency icon is an external label owned by the edit box.
+        if coin then coin:SetAlpha(1) end
+    end
+
+    local function Controls(C, view, rxp)
+        local H = C.H
+        if not H.Allowed(view) or not H.Once(view, "auctionControls") then return end
+        if rxp then
+            Button(C, view.searchButton)
+            Button(C, view.buyButton)
+            -- The anonymous Close button anchors Buyout on its left.
+            if H.Allowed(view.buyButton) then
+                local _, close = view.buyButton:GetPoint(1)
+                if H.Allowed(close) and close:GetParent() == view then Button(C, close) end
+            end
+            if H.Allowed(view.ResultsInset) then Panel(C, view.ResultsInset) end
+            return
+        end
+        if not (view.scan and view.material) then return end
+        Panel(C, view)
+        Button(C, view.scan)
+        Button(C, view.cancelBuy)
+        Button(C, view.material)
+        for _, child in ipairs(H.Children(view)) do
+            if H.Allowed(child) and child:GetObjectType() == "CheckButton" then C.S.Checkbox(child) end
+        end
+        local menu = view.materialMenu
+        if H.Allowed(menu) then
+            Panel(C, menu)
+            for _, choice in ipairs(H.Children(menu)) do Button(C, choice) end
+        end
+        if view.rows then
+            for _, row in ipairs(view.rows) do Button(C, row.purchase) end
+        end
+        if view.moneyFields then
+            for _, field in ipairs(view.moneyFields) do
+                if H.Allowed(field) then Money(C, field) end
+            end
+        end
+    end
+
     local function Style(C, tab, previous)
         local H, refresh = C.H, C.refresh
         if not H.Allowed(tab) then return previous end
@@ -85,6 +144,7 @@ local function DefineSkin()
                 for _, tab in ipairs(tabs) do
                     if tab == rxp or tab == disenchant then
                         Style(C, tab, previous)
+                        Controls(C, tab.frameRef, tab == rxp)
                     end
                     if not detached or not InRow(row, tab) then previous = tab end
                 end
@@ -97,9 +157,17 @@ local function DefineSkin()
             end
             -- Without LibAHTab, RestedXP creates an anonymous direct child.
             for _, child in ipairs(C.H.Children(host)) do
-                if ns.SkinFeature("AuctionTabs", "rxp") and C.H.Allowed(child) and child.GetText and child:GetText() == "RXPGuides" then
-                    previous = Style(C, child, previous)
-                    break
+                if C.H.Allowed(child) then
+                    if ns.SkinFeature("AuctionTabs", "rxp") then
+                        if child.GetText and child:GetText() == "RXPGuides" then
+                            previous = Style(C, child, previous)
+                        elseif child.searchButton and child.buyButton and child.ResultsInset then
+                            Controls(C, child, true)
+                        end
+                    end
+                    if ns.SkinFeature("AuctionTabs", "disenchant") and child.scan and child.materialMenu then
+                        Controls(C, child, false)
+                    end
                 end
             end
             if ns.SkinFeature("AuctionTabs", "disenchant") then

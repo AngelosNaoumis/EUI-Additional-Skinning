@@ -10,11 +10,36 @@ local a = T.Frame('Button', host, 'LibAHFrame-1.0-RXPGuides')
 local b = T.Frame('Button', host, 'LibAHFrame-1.0-Disenchantry')
 a.frameRef = T.Frame('Frame', host)
 b.frameRef = T.Frame('Frame', host)
+local r, d = a.frameRef, b.frameRef
+local function button(parent) return T.Frame('Button', parent) end
+r.searchButton, r.buyButton, r.ResultsInset = button(r), button(r), T.Frame('Frame', r)
+local close, item = button(r), button(r)
+r.buyButton:SetPoint('RIGHT', close, 'LEFT', -4, 0)
+d.scan, d.material, d.cancelBuy = button(d), button(d), button(d)
+d.materialMenu = T.Frame('Frame', d)
+local choice, loss = button(d.materialMenu), T.Frame('CheckButton', d)
+local row = button(d)
+row.purchase = button(row)
+d.rows = {row}
+local field = T.Frame('EditBox', d)
+local coin = T.Texture(field, 'ARTWORK')
+coin:SetPoint('LEFT', field, 'RIGHT', 4, 0)
+d.moneyFields = {field}
+local clicked = false
+d.scan:SetScript('OnClick', function() clicked = true end)
 b.frameRef:Hide()
 local lib = {internalState = {Tabs = {a, last, b}}}
 last:SetPoint('TOPLEFT', a, 'TOPRIGHT', -8, 0)
 LibStub = function(name) if name == 'LibAHTab-1-0' then return lib end end
 T.Flush()
+assert(r.searchButton.skin.Button and r.buyButton.skin.Button and close.skin.Button, 'RestedXP actions')
+assert(r.ResultsInset.skin.Panel and not item.skin.Button, 'results background without item styling')
+assert(d.skin.Panel and d.scan.skin.Button and d.material.skin.Button and d.cancelBuy.skin.Button, 'scan controls')
+assert(d.materialMenu.skin.Panel and choice.skin.Button and loss.skin.Checkbox, 'materials and losses')
+assert(field.skin.EditBox and coin:GetAlpha() == 1, 'profit entry with currency')
+assert(row.purchase.skin.Button and not row.skin.Button, 'purchase only')
+d.scan.scripts.OnClick()
+assert(clicked, 'scan click preserved')
 assert(a.skin.Tab and b.skin.Tab and a.selected and not b.selected, 'library tab selection')
 assert(a.points[1][2] == host.Tabs[1] and b.points[1][2] == last, 'avoid circular anchors')
 last:ClearAllPoints()
