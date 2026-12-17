@@ -19,9 +19,39 @@ local rxp = T.Install('RXPGuides')
 T.Fire('TRADE_SKILL_SHOW')
 T.Fire('AUCTION_HOUSE_SHOW')
 T.Flush()
-assert(not auction.active and not tab.skin.Tab, 'leave the stock auction row intact')
+assert(auction.active and not tab.skin.Tab, 'leave standalone artwork intact')
+local tabs = {}
+local function add(name, text)
+    local t = T.Frame('Button', host, name)
+    t.label = T.FontString(t, text)
+    t.label.size = 10
+    t:SetWidth(100)
+    tabs[#tabs + 1] = t
+    return t
+end
+local first = add('LibAHFrame-1.0-RXPGuides', 'RXPGuides')
+local shop = add('ShoppingTab', 'Shopping')
+local other = add('OtherTab', 'Other')
+local last = add('LibAHFrame-1.0-Disenchantry', 'Disenchantry')
+AuctionatorAHTabsContainer = {Tabs = {shop}}
+local lib = {internalState = {Tabs = tabs}}
+LibStub = function() return lib end
+host.right, last.right = 720, 770
+local resized = 0
+PanelTemplates_TabResize = function(t, _, width)
+    last.right = last.right - t:GetWidth() + width
+    t:SetWidth(width)
+    resized = resized + 1
+end
+T.Refresh('AuctionTabs')
+assert(last.right <= host.right and last:GetWidth() >= 88, 'fit Classic row with readable labels')
+assert(shop:GetWidth() < 100 and other:GetWidth() == 100, 'trim only participating tabs')
+assert(not first.skin.Tab and not last.skin.Tab and not first.points, 'keep native art and anchors')
+T.Refresh('AuctionTabs')
+assert(resized == 3, 'no cumulative shrink')
 assert(not prof.active and not planner.skin.Shell and not toggle.skin.Button, 'leave the native planner intact')
 assert(not rxp.active and not guide.BottomFrame.backdrop, 'leave the Classic guide intact')
+profile.windowSkinLook = 'eui'
 styles.professions = 'eui'
 assert(prof.available() and not auction.available(), 'independent window cards')
 styles.auctionhouse, styles.professions = 'modern', 'off'

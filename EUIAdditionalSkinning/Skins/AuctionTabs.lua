@@ -112,10 +112,47 @@ local function DefineSkin()
         if lastWidth < last:GetWidth() then last:SetWidth(lastWidth) end
     end
 
+    -- Classic keeps the library's anchors, order, hit areas and native artwork.
+    local classic
+    local function Spare(H, tab, row, rxp, disenchant)
+        if tab ~= rxp and tab ~= disenchant and not (row and InRow(row, tab)) then return 0 end
+        if not H.Allowed(tab) or not tab:IsShown() then return 0 end
+        local label = tab:GetFontString()
+        local width = label and label:GetUnboundedStringWidth()
+        if not width or width <= 0 then return 0 end
+        return math.max(0, tab:GetWidth() - math.ceil(width) - 16)
+    end
+
+    local function FitClassic(H, host, tabs, row, rxp, disenchant)
+        if not _G.PanelTemplates_TabResize or not tabs or not (rxp or disenchant) or not H.Allowed(tabs[#tabs]) then return end
+        local edge, right = host:GetRight(), tabs[#tabs]:GetRight()
+        if not edge or not right or right <= edge then return end
+        local spare = 0
+        for _, tab in ipairs(tabs) do
+            spare = spare + Spare(H, tab, row, rxp, disenchant)
+        end
+        if spare <= 0 then return end
+        local fraction = math.min(1, (right - edge + 2) / spare)
+        for _, tab in ipairs(tabs) do
+            local trim = math.ceil(Spare(H, tab, row, rxp, disenchant) * fraction)
+            if trim > 0 then
+                _G.PanelTemplates_TabResize(tab, 0, tab:GetWidth() - trim)
+            end
+        end
+    end
+
     ns.SkinModule("AuctionTabs", {
         available = function()
             local style = ns.EUI.Call("GetBlizzWindowStyle", "auctionhouse")
-            return style ~= "off" and style ~= "blizzard" and style ~= "classic"
+            if style ~= "off" and style ~= "blizzard" and style ~= "classic" then
+                classic = false
+                return true
+            end
+            local profile = ns.EUI.Call("GetActiveProfileData")
+            local look = ns.EUI.Call("ProfileWindowSkinLook", profile, ns.EUI.Setting("fonts"))
+            local slots = ns.EUI.Setting("windowSkinStyleSlots")
+            classic = style == "classic" or (look or (type(slots) == "table" and slots.active)) == "classic"
+            return classic
         end,
         events = {"AUCTION_HOUSE_SHOW"},
         event = function(C)
@@ -132,7 +169,7 @@ local function DefineSkin()
             local previous = host.Tabs[#host.Tabs]
             -- Only move ahead of library order once Auctionator is anchored independently.
             local detached = false
-            if row and C.H.Allowed(row[1]) then
+            if not classic and row and C.H.Allowed(row[1]) then
                 C.H.Hook(row[1], "SetPoint", C.refresh)
                 local _, relative = row[1]:GetPoint(1)
                 detached = relative == previous
@@ -142,6 +179,10 @@ local function DefineSkin()
             local disenchant = ns.SkinFeature("AuctionTabs", "disenchant") and _G["LibAHFrame-1.0-Disenchantry"]
             local lib = _G.LibStub and _G.LibStub("LibAHTab-1-0", true)
             local tabs = lib and lib.internalState and lib.internalState.Tabs
+            if classic then
+                FitClassic(C.H, host, tabs, row, rxp, disenchant)
+                return
+            end
             if tabs then
                 -- Respect creation order, including unrelated tabs in the same chain.
                 for _, tab in ipairs(tabs) do
