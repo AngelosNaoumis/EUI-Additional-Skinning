@@ -13,6 +13,11 @@ ns.skinCatalog = {
     {id = "AnglersFieldGuide", label = "Angler's Field Guide", targets = {"AnglersFieldGuide"}, buttons = true, windowBorder = true, hudBorder = true},
     {id = "Attune", label = "Attune", targets = {"Attune"}, buttons = true, windowBorder = true, hudBorder = true},
     {id = "Auctionator", label = "Auctionator", targets = {"Auctionator"}, buttons = true, windowBorder = true},
+    {id = "AuctionTabs", label = "RestedXP and Disenchantry", targets = {"RXPGuides", "Disenchantry"}, noBorders = true, features = {
+        {key = "rxp", label = "RestedXP tab"},
+        {key = "disenchant", label = "Disenchantry tab"},
+    }},
+    {id = "ProfPlanner", label = "Profession Planner", targets = {"ProfPlanner"}, buttons = true, windowBorder = true},
     {id = "BugSack", label = "BugSack", targets = {"BugSack"}, buttons = true, windowBorder = true},
     {id = "ForeverDungeonJournal", label = "Forever Dungeon Journal", targets = {"ForeverDungeonJournal"}, buttons = true, windowBorder = true, hudBorder = true},
     {id = "NaowhForever", label = "Naowh Forever", targets = {"NaowhForever"}, integration = true, buttons = true, buttonStyle = "window", windowBorder = true, hudBorder = true},

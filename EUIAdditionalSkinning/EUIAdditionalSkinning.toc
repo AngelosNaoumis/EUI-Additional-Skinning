@@ -50,6 +50,8 @@ Integrations\Attune\Search\Index.lua
 Integrations\Attune\Search\SearchUI.lua
 Skins\Attune.lua
 Skins\Auctionator.lua
+Skins\AuctionTabs.lua
+Skins\ProfPlanner.lua
 Skins\BugSack.lua
 Skins\ForeverDungeonJournal.lua
 Skins\OneForAll.lua

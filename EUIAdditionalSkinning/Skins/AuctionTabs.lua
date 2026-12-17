@@ -1,0 +1,87 @@
+local ADDON, ns = ...
+
+local function DefineSkin()
+    local function InRow(row, tab)
+        for _, button in ipairs(row) do
+            if button == tab then return true end
+        end
+        return false
+    end
+
+    local function Style(C, tab, previous)
+        local H, refresh = C.H, C.refresh
+        if not H.Allowed(tab) then return previous end
+        local view = tab.frameRef
+        local selected = H.Allowed(view) and view:IsShown() or false
+        if not view and tab.IsEnabled then selected = not tab:IsEnabled() end
+        H.Tab(tab, selected)
+        H.Script(tab, "OnClick", refresh)
+        H.Script(view, "OnShow", refresh)
+        H.Script(view, "OnHide", refresh)
+        if H.Once(tab, "trim") then
+            if tab.SetHitRectInsets then tab:SetHitRectInsets(0, 0, 0, 0) end
+            local height = tab:GetHeight()
+            if height and height > 2 then tab:SetHeight(height - 2) end
+        end
+        if H.Allowed(previous) then
+            local point, relative, side, x, y = tab:GetPoint(1)
+            local gap = H.Pixel(tab)
+            if point ~= "LEFT" or relative ~= previous or side ~= "RIGHT" or x ~= gap or y ~= 0 then
+                tab:ClearAllPoints()
+                tab:SetPoint("LEFT", previous, "RIGHT", gap, 0)
+            end
+        end
+        return tab
+    end
+
+    ns.SkinModule("AuctionTabs", {
+        available = function() return true end,
+        events = {"AUCTION_HOUSE_SHOW"},
+        event = function(C)
+            -- Disenchantry waits a frame for Auctionator to finish building its row.
+            C.H.Queue("auctionTabs", C.refresh)
+            return false
+        end,
+        refresh = function(C)
+            local host = _G.AuctionHouseFrame
+            if not (C.H.Allowed(host) and host.Tabs) then return end
+            C.H.Hook(host, "SetDisplayMode", C.refresh)
+            local container = _G.AuctionatorAHTabsContainer
+            local row = container and container.Tabs
+            local previous = host.Tabs[#host.Tabs]
+            -- Only move ahead of library order once Auctionator is anchored independently.
+            local detached = false
+            if row and C.H.Allowed(row[1]) then
+                C.H.Hook(row[1], "SetPoint", C.refresh)
+                local _, relative = row[1]:GetPoint(1)
+                detached = relative == previous
+                if detached then previous = row[#row] end
+            end
+            local rxp = ns.SkinFeature("AuctionTabs", "rxp") and _G["LibAHFrame-1.0-RXPGuides"]
+            local disenchant = ns.SkinFeature("AuctionTabs", "disenchant") and _G["LibAHFrame-1.0-Disenchantry"]
+            local lib = _G.LibStub and _G.LibStub("LibAHTab-1-0", true)
+            local tabs = lib and lib.internalState and lib.internalState.Tabs
+            if tabs then
+                -- Respect creation order, including unrelated tabs in the same chain.
+                for _, tab in ipairs(tabs) do
+                    if tab == rxp or tab == disenchant then
+                        Style(C, tab, previous)
+                    end
+                    if not detached or not InRow(row, tab) then previous = tab end
+                end
+                return
+            end
+            -- Without LibAHTab, RestedXP creates an anonymous direct child.
+            for _, child in ipairs(C.H.Children(host)) do
+                if ns.SkinFeature("AuctionTabs", "rxp") and C.H.Allowed(child) and child.GetText and child:GetText() == "RXPGuides" then
+                    previous = Style(C, child, previous)
+                    break
+                end
+            end
+            if ns.SkinFeature("AuctionTabs", "disenchant") then
+                Style(C, _G.DisenchantryAuctionTab, previous)
+            end
+        end,
+    })
+end
+ns.DefineSkin("AuctionTabs", DefineSkin)
