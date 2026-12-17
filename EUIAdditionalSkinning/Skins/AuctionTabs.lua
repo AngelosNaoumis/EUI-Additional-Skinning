@@ -34,6 +34,25 @@ local function DefineSkin()
         return tab
     end
 
+    -- Trim template padding only when the two extension tabs overflow the window.
+    local function FitPair(H, host, first, last)
+        if not (H.Allowed(first) and H.Allowed(last)) then return end
+        local _, anchor = last:GetPoint(1)
+        if anchor ~= first then return end
+        local left, right = first:GetLeft(), host:GetRight()
+        local a, b = first:GetFontString(), last:GetFontString()
+        if not (left and right and a and b) then return end
+        local available = right - left - H.Pixel(last)
+        if available <= 0 or available >= first:GetWidth() + last:GetWidth() then return end
+        local w1, w2 = a:GetUnboundedStringWidth(), b:GetUnboundedStringWidth()
+        if w1 <= 0 or w2 <= 0 then return end
+        local padding = math.max(8, (available - w1 - w2) / 2)
+        local firstWidth = math.min(first:GetWidth(), w1 + padding)
+        local lastWidth = math.min(last:GetWidth(), w2 + padding)
+        if firstWidth < first:GetWidth() then first:SetWidth(firstWidth) end
+        if lastWidth < last:GetWidth() then last:SetWidth(lastWidth) end
+    end
+
     ns.SkinModule("AuctionTabs", {
         available = function() return true end,
         events = {"AUCTION_HOUSE_SHOW"},
@@ -68,6 +87,11 @@ local function DefineSkin()
                         Style(C, tab, previous)
                     end
                     if not detached or not InRow(row, tab) then previous = tab end
+                end
+                if previous == disenchant then
+                    FitPair(C.H, host, rxp, disenchant)
+                elseif previous == rxp then
+                    FitPair(C.H, host, disenchant, rxp)
                 end
                 return
             end
