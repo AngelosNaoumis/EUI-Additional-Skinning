@@ -41,7 +41,16 @@ local function DefineSkin()
     end
 
     ns.SkinModule("RXPGuides", {
-        available = function() return _G.RXPFrame ~= nil end,
+        available = function()
+            -- Unlike the auction tabs, the standalone guide has no Blizzard host.
+            local profile = ns.EUI.Call("GetActiveProfileData")
+            local look = ns.EUI.Call("ProfileWindowSkinLook", profile, ns.EUI.Setting("fonts"))
+            if not look then
+                local slots = ns.EUI.Setting("windowSkinStyleSlots")
+                look = type(slots) == "table" and slots.active
+            end
+            return _G.RXPFrame ~= nil and look ~= "classic"
+        end,
         install = function(C)
             local root = _G.RXPFrame
             C.H.Script(root, "OnShow", C.refresh)

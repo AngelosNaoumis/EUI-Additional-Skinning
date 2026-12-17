@@ -113,7 +113,10 @@ local function DefineSkin()
     end
 
     ns.SkinModule("AuctionTabs", {
-        available = function() return true end,
+        available = function()
+            local style = ns.EUI.Call("GetBlizzWindowStyle", "auctionhouse")
+            return style ~= "off" and style ~= "blizzard" and style ~= "classic"
+        end,
         events = {"AUCTION_HOUSE_SHOW"},
         event = function(C)
             -- Disenchantry waits a frame for Auctionator to finish building its row.

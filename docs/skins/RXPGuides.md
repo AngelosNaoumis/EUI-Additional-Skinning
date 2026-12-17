@@ -13,3 +13,5 @@ settings are independent of auction controls. The V2 guide, map arrow,
 tips outside the step pool and settings dialogs are outside this skin.
 
 Check guide switching, completing a step, dragging, resizing and scrolling.
+
+The Classic look keeps the original RestedXP guide and active steps. Read the profile look at installation and fall back to the active window slot on older EUI versions. Reload after switching looks.

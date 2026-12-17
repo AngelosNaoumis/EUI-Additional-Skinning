@@ -24,3 +24,5 @@ rows at construction. Style the menu choices, direct checkbox and each row's
 purchase button once, including hidden controls. Restore each currency texture
 anchored outside the input after EditBox fades the template. Check the open
 menu, currency icons, Include losses and populated results in game.
+
+At installation, follow the auctionhouse window card. Leave addon controls and frames untouched with the host off or using Blizzard or Classic styling. Reload after switching looks.
