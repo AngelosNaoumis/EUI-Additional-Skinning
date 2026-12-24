@@ -273,11 +273,7 @@ ns.Skin("Foo", {
 don't shell the panel, and match the host's values (see the Auctionator doc).
 
 ```lua
-active = function()
-    local EUI = _G.EllesmereUI
-    local style = EUI and EUI.GetBlizzWindowStyle and EUI.GetBlizzWindowStyle("auctionhouse")
-    return style ~= "off" and style ~= "blizzard"
-end,
+active = function() return not ns.EUI.StockWindowStyle("auctionhouse") end,
 setup = function(C) C.AddRoot(_G.FooPanel, "controls") end,
 ```
 

@@ -32,9 +32,7 @@ ns.Skin("Auctionator", {
         local function ContentMode() return Modern() and "controls" or "content" end
         -- Follow EUI's auction house style: stock under "off" or the Blizzard/Classic look.
         local function Stock()
-            if not _G.AuctionHouseFrame then return false end
-            local style = ns.EUI.Call("GetBlizzWindowStyle", "auctionhouse")
-            return style == "off" or style == "blizzard"
+            return _G.AuctionHouseFrame ~= nil and ns.EUI.StockWindowStyle("auctionhouse") ~= nil
         end
         local function Remember(f, mode)
             if not f or not f.GetObjectType then return end

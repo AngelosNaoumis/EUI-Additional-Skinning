@@ -34,9 +34,9 @@ It loads lazily once Auctionator is enabled and loaded.
 
 ## Decisions
 
-**Following EUI's style.** `Stock()` reads `EllesmereUI.GetBlizzWindowStyle("auctionhouse")`.
-Under `off` or `blizzard` the skin does nothing. This global sits outside the `S` facade, so the
-call is guarded. Switching away from a skinned style needs a reload, as with EUI's own skins.
+**Following EUI's style.** `Stock()` asks `ns.EUI.StockWindowStyle("auctionhouse")`.
+Under `off`, `blizzard` or `classic` the skin does nothing. EllesmereUI's style call sits outside the
+`S` facade, so it is guarded there. Switching away from a skinned style needs a reload, as with EUI's own skins.
 
 **Controls.** The `style` proxy hands out EUI's bordered primitives, matching the pack's buttons
 and inputs; it only holds back `S.SortHeaderBar` so each list can pick its header. Standard

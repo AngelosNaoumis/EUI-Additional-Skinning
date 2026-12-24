@@ -447,6 +447,8 @@ assert(not lateTab.tab and not lateInset.inset and zone.alpha == 0.8,
     'stock auction house received new styling or lost its native divider')
 EllesmereUI.GetBlizzWindowStyle = function() return 'blizzard' end; modules.Auctionator.refresh(); flush()
 assert(not lateTab.tab, 'skinned under the Blizzard window style')
+EllesmereUI.GetBlizzWindowStyle = function() return 'classic' end; modules.Auctionator.refresh(); flush()
+assert(not lateTab.tab and not lateInset.inset, 'skinned under the Classic window style')
 selling.shown = true
 EllesmereUI.GetBlizzWindowStyle = function() return 'modern' end; modules.Auctionator.refresh(); flush()
 assert(lateTab.tab and lateInset.inset, 'EUI auction house style did not skin')

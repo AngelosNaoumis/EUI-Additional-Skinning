@@ -319,6 +319,15 @@
     "expect": "no GearQuest pass after skinning was switched off and on"
   },
   {
+    "id": "auctionator-classic-stock",
+    "why": "Auctionator keeps Blizzard's art under the Classic auction house card.",
+    "file": "Skins/Auctionator.lua",
+    "find": "ns.EUI.StockWindowStyle(\"auctionhouse\") ~= nil",
+    "replace": "(ns.EUI.StockWindowStyle(\"auctionhouse\") or \"classic\") ~= \"classic\"",
+    "spec": "auctionator_modern",
+    "expect": "skinned under the Classic window style"
+  },
+  {
     "id": "eui-classic-window-stock",
     "why": "A window card on Classic counts as stock art.",
     "file": "Engine/EUI.lua",

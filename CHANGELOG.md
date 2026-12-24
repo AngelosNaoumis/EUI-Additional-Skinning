@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Auctionator was skinned while EllesmereUI's auction house window was set to Classic. It now keeps
+  Blizzard's look there, as under Off and Blizzard.
+
 ### Removed
 
 - Internal cleanup with no change in the game: menu styling that no skin used, unused helpers, and
