@@ -157,11 +157,13 @@ Setting('hideIconView', true); assert(not viewToggle:IsShown(), 'switch not hidd
 
 -- The status scheme repaints at once, and Reset to Defaults applies the defaults.
 local painted, repaints = nil, 0
-P.Theme.Bind({}, function() painted = P.Theme.StatusScheme(); repaints = repaints + 1 end)
+local bound = {} -- held: Theme's bindings are weak
+P.Theme.Bind(bound, function() painted = P.Theme.StatusScheme(); repaints = repaints + 1 end)
 Setting('statusScheme', 'classic')
 assert(painted == 'classic' and repaints == 2, 'a new status scheme did not repaint')
 ns.ResetSkinSettings('Attune'); T.Flush()
 assert(painted == 'modern' and Near(main.scale, 1), 'Reset to Defaults kept the old look')
+assert(bound)
 
 -- Lines and chain selection.
 local function Line(name) local l = T.Texture(Attune_GraphRoot, 'ARTWORK', 'Line'); l.thickness = 6; l.sublevel = 1; _G[name] = l; return l end
