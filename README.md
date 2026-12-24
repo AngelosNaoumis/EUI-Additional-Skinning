@@ -10,6 +10,9 @@ Extends **EllesmereUI** styling to supported third-party addons and adds optiona
 | --- | --- |
 | [Angler's Field Guide](docs/skins/AnglersFieldGuide.md) | Journal and export windows, readable spellbook text, grey-edged buttons, bordered catch toast. |
 | [Attune](docs/skins/Attune.md) | Main window, list, chain graph, zoom bar, search, and "Attune: Next" window. |
+| [RestedXP and Disenchantry](docs/skins/AuctionTabs.md) | Auction house tabs and panel controls, with separate switches. |
+| [RestedXP Guides](docs/skins/RXPGuides.md) | Guide window, step list and current step panels. |
+| [Profession Planner](docs/skins/ProfPlanner.md) | Profession toggle, planner window, controls and tabs. |
 | [Auctionator](docs/skins/Auctionator.md) | Auction house tabs, panels, headers, rows, bag icons, and sell controls. |
 | [BattlegroundEnemiesFixed](docs/skins/BattlegroundEnemiesFixed.md) | Enemy unit-frame borders, Health/Power dividers, trinket/objective/CC/DR icon borders; native roles and castbars kept. |
 | [BugSack](docs/skins/BugSack.md) | Window shell, title-bar search and send button, the Send bugs dialog, flat bottom buttons, and tabs; BugSack's layout kept. |

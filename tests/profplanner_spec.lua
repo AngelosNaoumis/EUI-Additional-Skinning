@@ -1,0 +1,20 @@
+local T = dofile('tests/support.lua')
+T.Load('Skins/ProfPlanner.lua')
+local frame = T.Frame('Frame', nil, 'ProfPlannerFrame')
+local first, second = T.Frame('Button', frame), T.Frame('Button', frame)
+first.id, second.id = 1, 2
+frame.Tabs = {first, second}
+local action = T.Frame('Button', frame)
+action.label = T.FontString(action, 'Guide')
+T.Install('ProfPlanner')
+assert(frame.skin.Shell and action.skin.Button, 'planner shell and actions')
+assert(first.skin.Tab and first.selected and not second.selected, 'first planner tab')
+frame.selectedTab = 2
+second.scripts.OnClick(second)
+T.Flush()
+assert(second.selected and not first.selected, 'planner selection')
+T.Fire('TRADE_SKILL_SHOW')
+local button = T.Frame('Button', nil, 'ProfPlannerToggleButton')
+T.Flush()
+assert(button.skin.Button, 'late profession toggle')
+print('PASS: Profession Planner window, tabs, actions and toggle')
