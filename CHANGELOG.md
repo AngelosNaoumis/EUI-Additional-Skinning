@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- Internal cleanup with no change in the game: menu styling that no skin used, unused helpers, and
+  fallbacks for this addon's own functions that could never run.
+
 ## [3.2.1] - 2026-12-24
 
 ### Changed

@@ -215,11 +215,6 @@ function EUI.ApplyGameMenuBorder(frame)
     return (pcall(apply, frame, "popupMenuButton", 1))
 end
 
--- True when EllesmereUI reskins popups and menus (and so our menu skin should follow it).
-function EUI.PopupMenusSkinned()
-    return EUI.HasGameMenuBorder() and EUI.Setting("reskinPopupsMenus") ~= false
-end
-
 -- EllesmereUI Chat's data for a chat frame (sidebar, _iconChainOrder, *Btn), or nil.
 function EUI.ChatFrameData(chatFrame)
     local host = EUI.Host()

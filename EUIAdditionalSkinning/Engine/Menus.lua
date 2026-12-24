@@ -1,108 +1,12 @@
 local ADDON, ns = ...
--- Popup and dropdown menu skinning for menus bound via ns.BindPopupOwner / ns.BindPopupList.
+-- Popup and dropdown menu skinning for menus whose owner was bound with ns.BindPopupOwner.
 local owners = setmetatable({}, {__mode = "k"})
 local records = setmetatable({}, {__mode = "k"})
 local hooks, lookHooks, queued = {}, {}, false
 local unpack = unpack or table.unpack
-local extraLists = setmetatable({}, {__mode = "k"})
 local applying = false
-local menuFonts, fontSerial = {}, 0
-local modernInitializers = setmetatable({}, {__mode = "k"})
 
-local NativeMenuSkinned = ns.EUI.PopupMenusSkinned
 local MENU_HOVER_ALPHA = 0.1 -- white row highlight on a skinned dropdown
-local DIALOG_HOVER_ALPHA = 0.08 -- white wash over a texture-only dialog's button on hover
-
-local dialogRecords = setmetatable({}, {__mode = "k"})
-function ns.StyleTextureDialog(S, module, frame, active)
-    if not frame or not frame.GetObjectType then return end
-    local d = dialogRecords[frame]
-    local function RestoreDialog()
-        if not d or not d.active then return end
-        for region, alpha in pairs(d.alpha) do region:SetAlpha(alpha) end
-        for host, saved in pairs(d.backdrops) do
-            host:SetBackdrop(saved.value)
-            if saved.bg then host:SetBackdropColor(unpack(saved.bg)) end
-            if saved.edge then host:SetBackdropBorderColor(unpack(saved.edge)) end
-        end
-        for _, layer in pairs(d.layers) do layer:SetAlpha(0) end
-        for _, hover in ipairs(d.hovers) do hover:SetAlpha(0) end
-        d.active, d.alpha, d.backdrops = false, {}, {}
-    end
-    if not active or not ns.IsEnabled(module) then RestoreDialog(); return end
-    if InCombatLockdown and InCombatLockdown() then return end
-    if (frame.IsForbidden and frame:IsForbidden()) or (frame.IsProtected and frame:IsProtected()) then return end
-    if not d then
-        d = {alpha = {}, backdrops = {}, layers = {}, hovers = {}, looks = {}}
-        dialogRecords[frame] = d
-        hooksecurefunc(frame, "Show", RestoreDialog)
-        frame:HookScript("OnHide", RestoreDialog)
-    end
-    d.S, d.module = S, module
-    if S.OnLooksChanged and not d.looks[S] then
-        d.looks[S] = true
-        S.OnLooksChanged(function()
-            if d.active and d.S == S then ns.StyleTextureDialog(S, d.module, frame, true) end
-        end)
-    end
-    d.active = true
-    local function FadeArt(host)
-        if not host or not host.GetRegions then return end
-        if (host.IsForbidden and host:IsForbidden()) or (host.IsProtected and host:IsProtected()) then return end
-        for _, region in ipairs({host:GetRegions()}) do
-            if region.GetObjectType and region:GetObjectType() == "Texture" then
-                if d.alpha[region] == nil then d.alpha[region] = region:GetAlpha() end
-                region:SetAlpha(0)
-            end
-        end
-        if host.GetBackdrop and host.SetBackdrop and not d.backdrops[host] then
-            local value = host:GetBackdrop()
-            if value then
-                d.backdrops[host] = {
-                    value = value,
-                    bg = host.GetBackdropColor and {host:GetBackdropColor()},
-                    edge = host.GetBackdropBorderColor and {host:GetBackdropBorderColor()},
-                }
-                host:SetBackdrop(nil)
-            end
-        end
-    end
-    local function Layer(host, button)
-        local layer = d.layers[host]
-        if not layer then
-            layer = CreateFrame("Frame", nil, host)
-            layer:SetAllPoints(host); layer:EnableMouse(false)
-            S.Panel(layer, {noBorder = true})
-            d.layers[host] = layer
-            if button then
-                local hover = layer:CreateTexture(nil, "OVERLAY")
-                d.hovers[#d.hovers + 1] = hover
-                hover:SetAllPoints(layer); hover:SetColorTexture(1, 1, 1, DIALOG_HOVER_ALPHA); hover:SetAlpha(0)
-                host:HookScript("OnEnter", function() if d.active then hover:SetAlpha(1) end end)
-                host:HookScript("OnLeave", function() hover:SetAlpha(0) end)
-                host:HookScript("OnHide", function() hover:SetAlpha(0) end)
-            end
-        end
-        layer:SetFrameLevel(math.max(0, host:GetFrameLevel() - 1))
-        layer:SetAlpha(1)
-    end
-    FadeArt(frame)
-    for _, child in ipairs({frame:GetChildren()}) do
-        if child ~= frame.accept and child ~= frame.cancel and not d.layers[child]
-            and child:GetObjectType() == "Frame" then
-            local ownLayer = false
-            for _, layer in pairs(d.layers) do if child == layer then ownLayer = true; break end end
-            if not ownLayer then
-                FadeArt(child)
-                if child.NineSlice then FadeArt(child.NineSlice) end
-            end
-        end
-    end
-    Layer(frame)
-    for _, button in pairs({accept = frame.accept, cancel = frame.cancel}) do
-        FadeArt(button); Layer(button, true)
-    end
-end
 
 local function Allowed(f)
     return f and f.GetObjectType and not (f.IsForbidden and f:IsForbidden())
@@ -111,26 +15,9 @@ end
 local function Enabled(binding)
     return binding and ns.IsEnabled(binding.module)
 end
-local function SetMenuFontObject(text, font)
-    if text.GetTextColor and text.SetTextColor then
-        local red, green, blue, alpha = text:GetTextColor()
-        text:SetFontObject(font)
-        text:SetTextColor(red, green, blue, alpha)
-    else
-        text:SetFontObject(font)
-    end
-end
-
 local function Restore(f)
     local r = records[f]
     if not r or not r.active then return end
-    if r.modern and f.euiasMenuFill ~= r.fill then
-        r.active = false; r.alpha, r.fonts, r.colors, r.objectFonts = {}, {}, {}, {}
-        return
-    end
-    for text, data in pairs(r.objectFonts or {}) do
-        if data.original and text:GetFontObject() == data.applied then SetMenuFontObject(text, data.original) end
-    end
     for object, value in pairs(r.alpha) do
         if object:GetAlpha() == 0 then object:SetAlpha(value) end
     end
@@ -149,7 +36,6 @@ local function Restore(f)
         if same then texture:SetVertexColor(unpack(value)) end
     end
     if r.layer then r.layer:SetAlpha(0) end
-    if r.fill then r.fill:SetAlpha(0) end
     for _, marker in pairs(r.markers or {}) do marker:SetAlpha(0) end
     r.active = false
 end
@@ -202,104 +88,16 @@ local function Marker(r, button, native, checked, S)
     Fade(r, native)
 end
 
-local function ModernFont(r, text, S)
-    if not text or not text.GetFont or not text.GetFontObject or not text.SetFontObject or not CreateFont then return end
-    local _, size = text:GetFont()
-    local path, flags = S.GetFont(); size, flags = size or 12, flags or ""
-    if ns.IsSecret(size) then return end
-    local key = path .. "\031" .. tostring(size) .. "\031" .. flags
-    local font = menuFonts[key]
-    if not font then
-        fontSerial = fontSerial + 1
-        font = CreateFont("EUIAdditionalSkinningPopupFont" .. fontSerial)
-        font:SetFont(path, size, flags); menuFonts[key] = font
-    end
-    local old = r.objectFonts[text]
-    local currentFont = text:GetFontObject()
-    if not old then old = {}; r.objectFonts[text] = old end
-    if currentFont ~= old.applied then old.original = currentFont end
-    old.applied = font
-    if currentFont ~= font then SetMenuFontObject(text, font) end
-end
-
-local function ModernRow(r, button, S)
-    if not Allowed(button) or button:GetObjectType() ~= "Button" then return end
-    ModernFont(r, button.GetFontString and button:GetFontString(), S)
-    for _, region in ipairs({button:GetRegions()}) do
-        if region.GetObjectType and region:GetObjectType() == "FontString" then ModernFont(r, region, S) end
-    end
-end
-
-local function ModernStyle(f, binding, owner)
-    local nativeReskinned = NativeMenuSkinned()
-    if not nativeReskinned and not f.AttachTexture then Restore(f); return end
-    local fill = f.euiasMenuFill
-    local r = records[f]
-    if r and r.active and (r.binding ~= binding or r.owner ~= owner) then Restore(f) end
-    if not nativeReskinned and not fill then
-        fill = f:AttachTexture(); fill:SetDrawLayer("BACKGROUND", -8); fill:SetAllPoints()
-        -- lint-allow: state by Angelos: Blizzard drops this field when it resets a pooled menu, so its absence marks a reset (menus_spec)
-        f.euiasMenuFill = fill
-        f:HookScript("OnHide", function() Restore(f) end)
-    end
-    if not r or not r.active or (not nativeReskinned and r.fill ~= fill) then
-        r = {
-            modern = true, active = true, binding = binding, owner = owner, fill = fill,
-            alpha = {}, fonts = {}, colors = {},
-            objectFonts = {}, appliedFonts = {}, appliedColors = {},
-        }
-        records[f] = r
-        if nativeReskinned then f:HookScript("OnHide", function() Restore(f) end) end
-    end
-    local S = binding.S
-    if not nativeReskinned and fill then
-        fill:SetColorTexture(S.GetPanelColor()); fill:SetAlpha(1)
-        Fade(r, f.Backdrop); Fade(r, f.MenuBackdrop); Fade(r, f.NineSlice)
-        for _, region in ipairs({f:GetRegions()}) do
-            if region ~= fill and region.GetDrawLayer then
-                local layer = region:GetDrawLayer()
-                if layer == "BACKGROUND" or layer == "BORDER" then Fade(r, region) end
-            end
-        end
-    elseif fill then
-        fill:SetAlpha(0)
-    end
-    for _, button in ipairs({f:GetChildren()}) do
-        ModernRow(r, button, S)
-    end
-    if f.EnumerateElementDescriptions then
-        f:EnumerateElementDescriptions(function(_, description)
-            if not description.AddInitializer then return end
-            local context = modernInitializers[description]
-            if not context then
-                context = {}; modernInitializers[description] = context
-                description:AddInitializer(function(button, _, menu)
-                    local list = context.list
-                    if menu and menu ~= list then return end
-                    local current = list and records[list]
-                    if not current or not current.modern or not current.active or not Enabled(current.binding)
-                        or list:GetOwnerRegion() ~= current.owner
-                        or (current.fill and list.euiasMenuFill ~= current.fill)
-                        or (InCombatLockdown and InCombatLockdown()) then return end
-                    ModernRow(current, button, current.binding.S)
-                end)
-            end
-            context.list = f
-        end)
-    end
-end
-
-local function Style(f, binding, owner)
+local function Style(f, binding)
     if not Allowed(f) or not Enabled(binding) then Restore(f); return end
     if InCombatLockdown and InCombatLockdown() then return end
-    if f.GetOwnerRegion then return ModernStyle(f, binding, owner or f:GetOwnerRegion()) end
     local r = records[f]
     if not r then
         r = {layers = {}, rowHooks = {}}; records[f] = r
         f:HookScript("OnHide", function() Restore(f); ns.RefreshPopupMenus() end)
         f:HookScript("OnShow", function() ns.RefreshPopupMenusNow() end)
     end
-    owner = owner or f.dropdown
+    local owner = f.dropdown
     if r.active and (r.binding ~= binding or r.owner ~= owner) then Restore(f) end
     if not r.active then
         r.alpha, r.fonts, r.colors = {}, {}, {}
@@ -358,23 +156,8 @@ local CHAIN_DEPTH = 8
 
 local Shown = ns.IsShown
 
-local function Launcher(list)
-    local owner
-    if list.GetOwnerRegion then
-        local ok, region = pcall(list.GetOwnerRegion, list)
-        if ok then owner = region end
-    end
-    if ns.IsSecret(owner) then return end
-    owner = owner or list.dropdown
-    if ns.IsPlain(owner) then return owner end
-end
-
 local function RenderMenus()
     if InCombatLockdown and InCombatLockdown() then return end
-    for menu, bound in pairs(extraLists) do
-        if Shown(menu) and Launcher(menu) == bound then Style(menu, owners[bound], bound)
-        else Restore(menu) end
-    end
     local root = _G[LEGACY_MENU_PREFIX .. "1"]
     local owner = root and root.dropdown
     local binding = ns.IsPlain(owner) and owner and Shown(root) and owners[owner]
@@ -420,18 +203,7 @@ function ns.BindPopupOwner(S, module, owner)
     ns.RefreshPopupMenusNow()
 end
 
-function ns.BindPopupList(S, module, owner, list)
-    if not Allowed(list) then return end
-    ns.BindPopupOwner(S, module, owner)
-    extraLists[list] = owner
-    Hook(list, "Toggle", ns.RefreshPopupMenusNow)
-    ns.RefreshPopupMenusNow()
-end
-
 local function Needed()
-    for menu, bound in pairs(extraLists) do
-        if Enabled(owners[bound]) and Shown(menu) and Launcher(menu) == bound then return true end
-    end
     local root = _G[LEGACY_MENU_PREFIX .. "1"]
     local owner = root and root.dropdown
     if ns.IsPlain(owner) and owner and owners[owner] and Shown(root) then return true end

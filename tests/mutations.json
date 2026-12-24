@@ -49,8 +49,8 @@
     "why": "Dropdown menus are not styled in combat (the menu pass and each menu both check).",
     "file": "Engine/Menus.lua",
     "edits": [
-      {"find": "    if InCombatLockdown and InCombatLockdown() then return end\n    for menu, bound in pairs(extraLists) do",
-       "replace": "    for menu, bound in pairs(extraLists) do"},
+      {"find": "    if InCombatLockdown and InCombatLockdown() then return end\n    local root = _G[LEGACY_MENU_PREFIX .. \"1\"]",
+       "replace": "    local root = _G[LEGACY_MENU_PREFIX .. \"1\"]"},
       {"find": "    if not Allowed(f) or not Enabled(binding) then Restore(f); return end\n    if InCombatLockdown and InCombatLockdown() then return end\n",
        "replace": "    if not Allowed(f) or not Enabled(binding) then Restore(f); return end\n"}
     ],

@@ -24,7 +24,7 @@ local frame = T.Frame('Frame')
 assert(not EUI.HasWindowBorders() and EUI.FrameData(frame) == nil and EUI.KnownFrameData(frame) == nil, 'engine guard')
 assert(EUI.AtlasBorder(frame) == false and EUI.ButtonBorderColor(frame, 1, 1, 1, 1) == false, 'engine calls guard')
 assert(EUI.WatchWindowBorders(function() end) == false and EUI.ButtonEdge(frame) == nil, 'watch guard')
-assert(not EUI.HasGameMenuBorder() and EUI.ApplyGameMenuBorder(frame) == false and not EUI.PopupMenusSkinned(), 'menu guard')
+assert(not EUI.HasGameMenuBorder() and EUI.ApplyGameMenuBorder(frame) == false, 'menu guard')
 assert(EUI.ChatFrameData(frame) == nil and EUI.ChatSettings() == nil, 'chat guard')
 assert(EUI.PixelScale() == 1 and EUI.SetPixelBorderShown(frame, false) == false, 'pixel guard')
 local solid = {texture = 'solid', size = 1}

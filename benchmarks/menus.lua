@@ -52,9 +52,5 @@ local S = {GetFont = function() return 'eui', '' end, GetAccentColor = function(
 local module, owner = {enabled = true}, setmetatable({}, Frame)
 ns.BindPopupOwner(S, module, owner)
 local boundReads, boundTime = Workload()
-local list = setmetatable({shown = false, dropdown = owner}, Frame)
-function list:Toggle() end
-ns.BindPopupList(S, module, owner, list)
-local listReads, listTime = Workload()
-print(string.format('MEASURE idle %d %.6f bound %d %.6f list %d %.6f',
-    idleReads, idleTime, boundReads, boundTime, listReads, listTime))
+print(string.format('MEASURE idle %d %.6f bound %d %.6f',
+    idleReads, idleTime, boundReads, boundTime))
