@@ -477,38 +477,52 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.8.0 on Forever.
   - `hotpaths` covers hooks that run every frame or every second: GearQuest's guide arrow (10,000
     `SetTexCoord` calls) and Forever Dungeon Journal's run tracker (3,600 `UpdateRunTracker` calls).
   - Use it for any change to per-pass code.
-  - Last release comparison (3.0.0 against 2.4.0 and 2.3.2, 11 alternating trials, Lua 5.4
-    host; seconds as fastest / median; counts identical unless noted; "-" means the release has
-    no such skin):
+  - Last release comparison (3.3.0 against five older releases, alternating trials: 11 for `auctionator`,
+    21 for the rest; Lua 5.4 host; seconds as fastest / median; "-" means the release has no such
+    skin). 3.3.0 matches 3.2.0 in every workload, with identical counts. The RestedXP, auction tab and
+    Profession Planner skins have no workload yet.
 
-    | Workload | 2.3.2 | 2.4.0 | 3.0.0 |
-    | --- | --- | --- | --- |
-    | `bge_combat` (10,000 updates) | 0.116 / 0.120 (40,000 colour writes) | 0.123 / 0.128 | 0.128 / 0.132 |
-    | `auctionator` refresh x200 | 0.493 / 0.523 | 0.476 / 0.501 | 0.492 / 0.579 (noisy) |
-    | `auctionator` row update x2000 | 0.125 / 0.133 | 0.125 / 0.130 | 0.105 / 0.135 |
-    | `scan` 200 scrolls | 0.020 / 0.021 (748 KB) | 0.021 / 0.021 (687 KB) | 0.021 / 0.021 (687 KB) |
-    | `menus` (reads) | 0 / 0 / 3100 | 0 / 0 / 3100 | 0 / 0 / 3100 |
-    | `dbm` 40 new bars | 0.001 (379 KB) | 0.001 (425 KB) | 0.001 (385 KB) |
-    | `dbm` 4000 restyles (skin off: 0.011) | 0.046 / 0.047 (4766 KB) | 0.060 / 0.062 (5273 KB) | 0.064 / 0.065 (4765 KB) |
-    | `naowh` build 60 switches + 60 HUD | 0.002 (300 borders) | 0.002 (300 borders) | 0.003 (120 borders, 120 dividers) |
-    | `naowh` 4000 repaints/tab changes | 0.001 | 0.002 / 0.003 | 0.017 / 0.018 (1500 divider calls, none redrawn) |
-    | `naowh` 20 border style changes | 0 (no listener) | 0.006 / 0.007 (6000 borders) | 0.015 / 0.016 (1200 borders) |
-    | `skins` BugSack | 0.006 / 0.008 (462 KB) | 0.010 / 0.010 (728 KB) | 0.010 / 0.010 (564 KB) |
-    | `skins` What's Training? 1000 refreshes, one per frame | 0.067 / 0.079 (1276 KB) | 0.093 / 0.096 (2146 KB) | 0.092 / 0.094 (1599 KB) |
-    | `skins` Whisper Messenger | - | 0.002 / 0.002 (293 KB) | 0.004 / 0.004 (420 KB) |
+    | Workload | 2.3.2 | 2.4.0 | 3.0.0 | 3.1.0 | 3.2.0 | 3.3.0 |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | `bge_combat` (10,000 updates) | 0.121 / 0.128 | 0.129 / 0.144 | 0.135 / 0.158 | 0.129 / 0.143 | 0.135 / 0.147 | 0.135 / 0.143 |
+    | `auctionator` refresh x200 | 0.518 / 0.534 | 0.510 / 0.517 | 0.507 / 0.532 | 0.517 / 0.527 | 0.516 / 0.533 | 0.515 / 0.539 |
+    | `auctionator` row update x2000 | 0.127 / 0.134 | 0.131 / 0.134 | 0.106 / 0.111 | 0.108 / 0.111 | 0.109 / 0.111 | 0.107 / 0.111 |
+    | `scan` 200 scrolls | 0.021 / 0.026 | 0.021 / 0.026 | 0.020 / 0.026 | 0.021 / 0.026 | 0.022 / 0.026 | 0.021 / 0.027 |
+    | `dbm` 40 new bars | 0.001 / 0.001 | 0.001 / 0.002 | 0.001 / 0.002 | 0.001 / 0.002 | 0.001 / 0.002 | 0.001 / 0.002 |
+    | `dbm` 4000 restyles (skin off: 0.012) | 0.049 / 0.051 | 0.065 / 0.066 | 0.068 / 0.071 | 0.067 / 0.071 | 0.069 / 0.071 | 0.068 / 0.071 |
+    | `naowh` build 60 switches + 60 HUD | 0.002 / 0.003 | 0.002 / 0.003 | 0.003 / 0.004 | 0.003 / 0.004 | 0.003 / 0.004 | 0.003 / 0.004 |
+    | `naowh` 4000 repaints/tab changes | 0.001 / 0.001 | 0.002 / 0.003 | 0.018 / 0.019 | 0.018 / 0.019 | 0.018 / 0.019 | 0.018 / 0.019 |
+    | `naowh` 20 border style changes | 0 (no listener) | 0.007 / 0.008 | 0.017 / 0.017 | 0.017 / 0.017 | 0.016 / 0.017 | 0.016 / 0.017 |
+    | `skins` BugSack | 0.007 / 0.008 | 0.009 / 0.010 | 0.009 / 0.011 | 0.009 / 0.010 | 0.006 / 0.006 | 0.005 / 0.006 |
+    | `skins` What's Training? 1000 refreshes, one per frame | 0.069 / 0.080 | 0.084 / 0.090 | 0.081 / 0.091 | 0.082 / 0.086 | 0.084 / 0.089 | 0.084 / 0.094 |
+    | `skins` Whisper Messenger | - | 0.001 / 0.002 | 0.003 / 0.004 | 0.003 / 0.004 | 0.003 / 0.004 | 0.003 / 0.004 |
+    | `hotpaths` GearQuest arrow | - | 0.019 / 0.020 | 0.020 / 0.020 | 0.019 / 0.020 | 0.020 / 0.021 | 0.019 / 0.020 |
+    | `hotpaths` Forever Dungeon Journal tracker | - | 0.014 / 0.015 | 0.015 / 0.016 | 0.015 / 0.016 | 0.015 / 0.016 | 0.015 / 0.016 |
 
-    Naowh Forever's segmented tab switches (one outer border, dividers between tabs) are new since
-    2.4.0: the releases border every tab instead, so their warm numbers are not like for like.
-    Deadly Boss Mods' restyle no longer builds a table per call (about 500 KB less per 4000).
+    `menus` makes no menu-frame reads in any of these releases. Memory that changed between them, in KB:
+
+    | Workload | 2.3.2 | 2.4.0 | 3.0.0 | 3.1.0 | 3.2.0 | 3.3.0 |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | `scan` | 748 | 687 | 687 | 687 | 687 | 687 |
+    | `dbm` 4000 restyles | 4766 | 5273 | 4765 | 4765 | 4765 | 4765 |
+    | `naowh` 20 border style changes | 1 | 31 | 155 | 155 | 155 | 158 |
+    | `skins` BugSack | 454 | 728 | 564 | 564 | 354 | 354 |
+    | `skins` What's Training? | 1276 | 2146 | 1599 | 1599 | 1599 | 1599 |
+    | `hotpaths` Forever Dungeon Journal tracker | - | 591 | 591 | 591 | 281 | 281 |
+
+    Naowh Forever's segmented tab switches (one outer border, dividers between tabs) are new in
+    3.0.0: older releases border every tab instead, so their warm numbers are not like for like.
+    Since 3.0.0, Deadly Boss Mods' restyle builds no table per call (about 500 KB less per 4000).
     What's Training? runs one full pass per frame however often it calls `Refresh` (1000 calls in
     one frame are one pass); a pass runs about 11 % more Lua than 2.3.2 because of the checks 2.4.0
     added for its clear X, Filter button, menus and recipe rows.
     The row update was about 7 % slower from commit `4423fc7` (one skin lifecycle) on: `H.Texture`
     called `H.Allowed` for missing values too (36,000 calls per 100 updates instead of 6,000; a
     row's cells mostly have no icon). It returns at once for a missing value again, and the row
-    update is now about 15 % faster than 2.4.0. Before the fix, Battleground Enemies' combat path was 15-20 % slower than 2.4.0 because of this
-    release's `ns.IsShown` / `ns.IsSecret` calls and the version check in `ns.IsEnabled`; it now
-    keeps its inline checks and Core caches the version answer.
+    update is now about 15 % faster than 2.4.0. Before 3.0.0's fix, Battleground
+    Enemies' combat path was 15-20 % slower than 2.4.0 because of new `ns.IsShown` / `ns.IsSecret`
+    calls and the version check in `ns.IsEnabled`; it now keeps its inline checks and Core caches
+    the version answer.
   - In game: Debug Mode on, then `/eas perf`.
 - **Target drift:** `python scripts/targets.py --addons <Interface/AddOns>` compares each installed
   target's TOC version with the version `docs/targets.json` says its skin was checked against;
