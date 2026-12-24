@@ -378,7 +378,7 @@ local function Render(db)
     else
         assert(styled[item] == initial, 'window border style overrode the manual border')
     end
-    return initial, level, LoadedA, hidden, divided, castBar
+    return initial, level, LoadedA, hidden, divided, castBar, T
 end
 -- The flat divider line: a colour texture somewhere in the cast bar's hull.
 local function FlatDivider(frame)
@@ -390,13 +390,31 @@ local function FlatDivider(frame)
 end
 local manual = {borders = {hudSkins = {NaowhForever = {mode = 'manual', texture = 'pixels', thickness = 'strong', px = '6px',
     r = 0.9, g = 0.8, b = 0.7, a = 0.6, offX = 3, offY = -1, shiftX = 2, behind = false}}}}
-local drawn, level, _, _, divided = Render(manual)
+local drawn, level, _, _, divided, _, session = Render(manual)
 -- A textured style draws the cast bar divider with EllesmereUI's art, on the icon's (right) side.
 local last = divided[#divided]
 assert(last and last.near == true and last.texture.vertex, 'textured cast bar divider not drawn with the style art')
 assert(drawn and drawn.texture == 'pixels' and drawn.size == 4 and drawn.px == 6 and drawn.r == 0.9 and drawn.a == 0.6
     and drawn.offX == 3 and drawn.offY == -1 and drawn.shiftX == 2 and drawn.sizeKey == 'strong', 'manual border not drawn as set')
 assert(level == 10, 'border not raised above the element by default')
+-- Naowh's divider lines are tinted with the HUD border's colour (12 % over the panel by default).
+local lineTheme = NaowhForever.THEME
+for channel, value in pairs({r = 0.9, g = 0.8, b = 0.7}) do
+    local base = lineTheme.bg[channel]
+    assert(math.abs(lineTheme.line[channel] - (base + (value - base) * 0.12)) < 0.001, 'divider lines ignore the HUD border colour')
+end
+-- A protected element first met in combat gets its border when combat ends.
+local lateDrawn = {}
+EllesmereUI.ApplyBorderStyle = function(target) lateDrawn[target] = true end
+local secureItem = session.Frame('Button', session.Frame('Frame')); secureItem.width, secureItem.height, secureItem.protected = 36, 36, true
+session.combat = true
+NaowhForever.Border(secureItem, lineTheme.line); session.Flush()
+assert(not next(lateDrawn), 'a protected element was bordered in combat')
+session.combat = false
+session.Fire('PLAYER_REGEN_ENABLED'); session.Flush()
+local secureHost
+for _, child in ipairs(secureItem.children) do if lateDrawn[child] then secureHost = child end end
+assert(secureHost, 'a protected element first met in combat got no border afterwards')
 manual.borders.hudSkins.NaowhForever.behind = true
 drawn, level = Render(manual)
 assert(level ~= 10, 'Show Behind still raised the border above the content')

@@ -53,3 +53,4 @@ See `Integrations/Attune/Adapters/AttuneCompat.lua` for the full contract of Att
 
 - 2.0.0: initial scoped skin.
 - Unreleased: replaced with a 1:1 port of `BeautifulSkins_Attune` (MIT, HeartOfD2).
+- Unreleased: status colours repaint when picked or reset; an expanded search group (up to 150 rows) shows no "+N more" row.

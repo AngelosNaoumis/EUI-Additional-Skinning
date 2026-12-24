@@ -57,18 +57,42 @@ function ns.SetSkinSetting(id, key, value, default)
     db.skinSettings[id][key] = value
 end
 
--- Reset just this skin's preferences: switch, button style, features, settings and borders.
+-- The settings a registered section lists (a table, or a function that builds one).
+function ns.SectionSettings(section)
+    local source = section.settings or section.rows or section[2] or {}
+    if type(source) == "function" then source = source() end
+    return source
+end
+
+-- The settings with a saved override and an apply callback, read before a reset clears them.
+local function OverriddenSettings(id, entry)
+    local stored, list = StoredTable(id), {}
+    if not (stored and entry) then return list end
+    for _, section in ipairs(entry.sections) do
+        for _, setting in ipairs(ns.SectionSettings(section)) do
+            if setting.key and stored[setting.key] ~= nil and type(setting.apply) == "function" then
+                list[#list + 1] = setting
+            end
+        end
+    end
+    return list
+end
+
+-- Reset just this skin's preferences (switch, button style, features, settings and borders) and
+-- apply the defaults of the settings that were changed.
 function ns.ResetSkinSettings(id)
     if not ValidKey(id) then return end
     local db = ns.DB()
+    local entry = ns.skinSettings[id]
+    local changed = OverriddenSettings(id, entry)
     for _, field in ipairs({"buttonStyles", "skinFeatures", "skinSettings"}) do
         if type(db[field]) == "table" then
             db[field][id] = nil
             if next(db[field]) == nil then db[field] = nil end
         end
     end
-    local entry = ns.skinSettings[id]
     if entry and type(entry.reset) == "function" then entry.reset() end
+    for _, setting in ipairs(changed) do setting.apply(setting.default) end
     if ns.ResetSkinBorderConfig then ns.ResetSkinBorderConfig(id) end
     if ns.RefreshButtonStyle then ns.RefreshButtonStyle(id) end
     if ns.RefreshConfiguredBorders then ns.RefreshConfiguredBorders(id) end

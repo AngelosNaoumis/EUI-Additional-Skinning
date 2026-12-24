@@ -40,6 +40,22 @@ assert(reset == 1 and not EUIAdditionalSkinningDB.skinSettings.FutureSkin
 assert(EUIAdditionalSkinningDB.skinSettings.OtherSkin and EUIAdditionalSkinningDB.buttonStyles.OtherSkin
     and EUIAdditionalSkinningDB.skinFeatures.OtherSkin, 'per-skin reset changed another skin')
 
+-- A reset applies the defaults of the settings that were changed, and only those.
+ns.skinCatalogByID.OtherSkin = {id = 'OtherSkin', label = 'Other Skin'}
+local appliedTo, shape = {}, {}
+local function Applies(key, default)
+    return {key = key, default = default, apply = function(value)
+        appliedTo[key] = value
+        shape[key] = ns.SkinSetting('OtherSkin', key, default)
+    end}
+end
+ns.RegisterSkinSettings('OtherSkin', {{settings = {Applies('amount', 8), Applies('untouched', 1)}},
+    {'BUILT', function() return {Applies('late', false)} end}})
+ns.SetSkinSetting('OtherSkin', 'late', true, false)
+ns.ResetSkinSettings('OtherSkin')
+assert(appliedTo.amount == 8 and shape.amount == 8 and appliedTo.late == false and appliedTo.untouched == nil,
+    'reset did not apply the defaults of the changed settings')
+
 -- No migrations: saved values are read as they are, and keys no longer used are left alone.
 T = dofile('tests/support.lua')
 EUIAdditionalSkinningDB = {

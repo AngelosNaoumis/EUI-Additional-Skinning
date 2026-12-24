@@ -21,6 +21,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Naowh Forever's pet experience bar: with a textured HUD border, a dark strip showed between the
   border and the bar, so the border's line looked set in on the empty right side. The fill now runs
   under the border from the bar's edge, as on the XP bar, and the border stays drawn above it.
+- Border settings changed or reset in combat were not drawn on open windows and HUD elements. They
+  are now drawn when combat ends.
+- Reset to Defaults left a skin's changed settings on screen (Whisper Messenger's button position,
+  Attune's window scale and others). The defaults now apply at once. Attune's **Status Colors** also
+  repaint at once when picked.
+- OneForAll: after an error inside one of OneForAll's own window builders, windows it built later in
+  the session were not styled as they were built.
+- GearQuest Forever: the window and pop-ups could stop being styled until a reload after skinning was
+  switched off and on. The guide arrow keeps asking for a hunt's name that isn't known yet, instead
+  of showing none for the rest of the session.
+- BattlegroundEnemiesFixed: with **HUD Border** switched on from Off, power dividers and icon borders
+  first met while it was off stayed hidden. The border of a replaced icon now follows its container.
+- Forever Dungeon Journal: every HUD border change added another border frame to the run tracker.
+- Naowh Forever: divider lines ignored the HUD border's colour. A protected element first shown in
+  combat got no border for the session; it now gets one when combat ends.
+- What's Training?: the minus toggle of expanded recipe headers was cropped like a spell icon.
+- Attune: the search's "+N more" row stayed, and did nothing, after its group was expanded.
 
 ## [3.2.0] - 2026-12-12
 

@@ -58,6 +58,18 @@ assert(chevron.vertex[1] == r, 'arrow not in the accent')
 local rows = {}
 for _, region in ipairs(art.regions) do if region.kind == 'FontString' then rows[#rows + 1] = region end end
 assert(rows[1].text == '120 yd' and rows[2].text == 'Shadow Goggles', 'distance or name row wrong')
+-- A name GearQuest doesn't have yet is asked for again, but at most once a second.
+local entryName, asked = nil, 0
+GQ.Data.GetEntryDisplayName = function() asked = asked + 1; return entryName end
+guide.entryId = 8
+for i = 1, 5 do guide.arrow:SetTexCoord(i / 32, (i + 1) / 32, 0, 1) end
+assert(rows[2].text == '' and asked == 1, 'a missing name was looked up every frame: ' .. asked)
+entryName = 'Late Hunt'; T.now = T.now + 1
+guide.arrow:SetTexCoord(9 / 32, 10 / 32, 0, 1)
+assert(rows[2].text == 'Late Hunt', 'a name that arrived later is not shown')
+guide.arrow:SetTexCoord(10 / 32, 11 / 32, 0, 1)
+assert(asked == 2, 'a known name was looked up again')
+guide.entryId = 7
 guide.distanceText = 'Here'; guide.arrow:SetTexCoord(0, 1 / 32, 0, 1)
 for _, region in ipairs(art.regions) do
     if type(region.path) == 'string' and region.path:find('check.tga', 1, true) and region.shown then check = region end

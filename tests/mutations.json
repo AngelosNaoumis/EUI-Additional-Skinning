@@ -254,5 +254,149 @@
     "replace": "if type(file) ~= \"string\" then return false end",
     "spec": "skin",
     "expect": "blank bgFile painted as a panel"
+  },
+  {
+    "id": "borders-combat-refresh",
+    "why": "A border change made in combat is held and drawn when combat ends.",
+    "file": "Engine/Borders.lua",
+    "find": "        combatQueue[RefreshAll] = true\n",
+    "replace": "",
+    "spec": "borders",
+    "expect": "a border change made in combat was lost"
+  },
+  {
+    "id": "settings-reset-applies",
+    "why": "Reset to Defaults applies the default of every changed setting.",
+    "file": "Core/Settings.lua",
+    "find": "    for _, setting in ipairs(changed) do setting.apply(setting.default) end\n",
+    "replace": "",
+    "spec": "settings",
+    "expect": "reset did not apply the defaults of the changed settings"
+  },
+  {
+    "id": "attune-status-repaint",
+    "why": "The status scheme repaints although the options page saved it first.",
+    "file": "Integrations/Attune/Theme.lua",
+    "find": "    ns.SetSetting(\"statusScheme\", key, \"modern\")\n",
+    "replace": "    if ns.Setting(\"statusScheme\", \"modern\") == key then return true end\n",
+    "spec": "attune_extras",
+    "expect": "a new status scheme did not repaint"
+  },
+  {
+    "id": "attune-search-more-row",
+    "why": "An expanded result group shows no \"+N more\" row.",
+    "file": "Integrations/Attune/Search/SearchUI.lua",
+    "find": " and not S.expanded[group.kind] then",
+    "replace": " then",
+    "spec": "attune_extras",
+    "expect": "row stayed after its group was expanded"
+  },
+  {
+    "id": "oneforall-depth-reset",
+    "why": "A constructor error does not leave the wrapper depth raised.",
+    "file": "Skins/OneForAll.lua",
+    "find": "if depthAt ~= now then depth, depthAt = 0, now end",
+    "replace": "depthAt = now",
+    "spec": "oneforall",
+    "expect": "button not styled as it was built after a constructor error"
+  },
+  {
+    "id": "oneforall-queue-depth",
+    "why": "A depth left over from an earlier frame does not hold the queue.",
+    "file": "Skins/OneForAll.lua",
+    "find": "if depth > 0 and depthAt == GetTime() then return end",
+    "replace": "if depth > 0 then return end",
+    "spec": "oneforall",
+    "expect": "new art not queued after a constructor error"
+  },
+  {
+    "id": "gearquest-queue-after-off",
+    "why": "A pass skipped while the skin is off does not block later ones.",
+    "file": "Skins/GearQuestForever.lua",
+    "find": "    local function RunPass()\n        queued = false\n        Pass()\n",
+    "replace": "    local function RunPass()\n        if ns.IsEnabled(module) then queued = false end\n        Pass()\n",
+    "spec": "gearquestforever",
+    "expect": "no GearQuest pass after skinning was switched off and on"
+  },
+  {
+    "id": "gearquest-late-name",
+    "why": "A quest name GearQuest has later replaces the empty one.",
+    "file": "Integrations/GearQuest/Arrow.lua",
+    "find": "missedId, retryAt = id, now + NAME_RETRY",
+    "replace": "names[id] = \"\"",
+    "spec": "gearquestforever_hud",
+    "expect": "a name that arrived later is not shown"
+  },
+  {
+    "id": "gearquest-name-throttle",
+    "why": "A missing name is not looked up every frame.",
+    "file": "Integrations/GearQuest/Arrow.lua",
+    "find": "if id == missedId and now < retryAt then return \"\" end",
+    "replace": "",
+    "spec": "gearquestforever_hud",
+    "expect": "a missing name was looked up every frame"
+  },
+  {
+    "id": "bge-divider-shown",
+    "why": "A divider first built with the border off is shown once drawn.",
+    "file": "Skins/BattlegroundEnemiesFixed.lua",
+    "find": "            host:Show() -- hidden below while the HUD border was off\n",
+    "replace": "",
+    "spec": "battlegroundenemiesfixed",
+    "expect": "divider did not appear when the HUD border was switched on"
+  },
+  {
+    "id": "bge-border-on-pass",
+    "why": "Switching the HUD border on runs a pass.",
+    "file": "Skins/BattlegroundEnemiesFixed.lua",
+    "find": "            if has then H.Queue(\"borderStyle\", StyleExisting) end\n",
+    "replace": "",
+    "spec": "battlegroundenemiesfixed",
+    "expect": "divider did not appear when the HUD border was switched on"
+  },
+  {
+    "id": "bge-replaced-icon-container",
+    "why": "A replaced icon's border follows its container.",
+    "file": "Skins/BattlegroundEnemiesFixed.lua",
+    "find": "            H.Hook(container, method, SyncContainer)\n",
+    "replace": "            H.Hook(container, method, Sync)\n",
+    "spec": "battlegroundenemiesfixed",
+    "expect": "border of a replaced icon stayed when its container hid"
+  },
+  {
+    "id": "fdj-one-border-host",
+    "why": "HUD border changes reuse the one border host.",
+    "file": "Skins/ForeverDungeonJournal.lua",
+    "find": "        styled[frame] = host or true\n",
+    "replace": "        styled[frame] = styled[frame] or true\n",
+    "spec": "foreverdungeonjournal",
+    "expect": "a HUD border change added another tracker border"
+  },
+  {
+    "id": "naowh-line-colour",
+    "why": "Naowh's divider lines take the HUD border colour.",
+    "file": "Integrations/NaowhForever/Runtime.lua",
+    "find": "Palette(EdgeStyle())",
+    "replace": "Palette()",
+    "spec": "naowh",
+    "expect": "divider lines ignore the HUD border colour"
+  },
+  {
+    "id": "naowh-held-edges",
+    "why": "A protected element first met in combat is bordered afterwards.",
+    "file": "Integrations/NaowhForever/Runtime.lua",
+    "find": "if preserveHidden ~= false then heldEdges[frame] = true end",
+    "replace": "",
+    "spec": "naowh",
+    "expect": "a protected element first met in combat got no border afterwards"
+  },
+  {
+    "id": "whatstraining-minus-toggle",
+    "why": "Expanded headers keep their minus toggle.",
+    "file": "Skins/WhatsTraining.lua",
+    "find": " or tex:find(\"UI%-MinusButton\")",
+    "replace": "",
+    "spec": "whatstraining",
+    "expect": "minus toggle cropped as an icon"
   }
 ]

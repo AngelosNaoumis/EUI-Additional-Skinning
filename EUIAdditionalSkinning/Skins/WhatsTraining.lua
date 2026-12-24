@@ -188,7 +188,7 @@ local function DefineSkin()
                     if region.GetObjectType and region:GetObjectType() == "FontString" then H.Font(region) end
                 end
                 local tex = frame.icon.GetTexture and frame.icon:GetTexture()
-                if type(tex) ~= "string" or not tex:find("UI%-[PM][il][nu][su]Button") then
+                if type(tex) ~= "string" or not (tex:find("UI%-PlusButton") or tex:find("UI%-MinusButton")) then
                     S.SquareIcon(frame.icon)
                 end
                 return true

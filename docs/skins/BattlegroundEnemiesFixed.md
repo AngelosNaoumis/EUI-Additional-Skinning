@@ -34,7 +34,8 @@ Trinket and objective/respawn containers stay allocated while their icon is hidd
 has no texture. One cached non-interactive border host is anchored to the icon region and mirrors
 container visibility, icon visibility, effective alpha, and texture availability through narrow
 Show/Hide/SetShown/SetAlpha/SetTexture hooks. Empty or recycled slots therefore leave no floating
-border. Replacing a pooled icon retires its old host before anchoring one host to the replacement.
+border. Replacing a pooled icon retires its old host before anchoring one host to the replacement;
+the container's hooks look up its current icon, so the new border follows the container too.
 Cooldown overlays, timer text, tooltips, and the containing frame remain untouched.
 
 BGE's `MyTarget` and `MyFocus` frames still provide the source lifecycle and retain their native
@@ -62,7 +63,8 @@ queues; the session's `C.Defer` flushes those exact targets once when combat end
 row scan. It does not install another event frame or timer. The skin runs on `ns.SkinModule` with
 `runInCombat`, so its pass keeps painting unprotected parts in combat.
 Configured borders and colour overrides are owned by shared `Engine/Borders.lua`, so BGE does not depend on
-Naowh Forever being installed, enabled, or initialized.
+Naowh Forever being installed, enabled, or initialized. Switching the HUD border on queues one pass
+over the current rows, which draws dividers and icon borders first met while it was off.
 
 In-game validation should cover 2v2/3v3 and a large battleground: roster recycling, hidden/shown
 power bars, trinket cooldown transitions, objective/respawn changes, CC/DR, simultaneous target and
@@ -72,3 +74,4 @@ focus, BGE spacing changes, cast start/stop remaining native, test mode, `/reloa
 
 - 2.3.0: added with operation-level combat deferral and immediate combat-safe visual updates.
 - Unreleased: the `SpecClassPriority` border sits above its icons, one pixel inside the surface.
+- Unreleased: dividers and icon borders appear when the HUD border is switched on; a replaced icon's border follows its container.

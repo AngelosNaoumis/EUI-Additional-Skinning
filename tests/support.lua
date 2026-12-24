@@ -27,6 +27,9 @@ CreateFont = function(name)
     return fo
 end
 InCombatLockdown = function() return T.combat end
+-- One value per rendered frame: a spec moves T.now to start a later frame.
+T.now = 0
+GetTime = function() return T.now end
 IsShiftKeyDown = function() return T.shift == true end
 geterrorhandler = function() return function(e) error(e, 0) end end
 hooksecurefunc = function(object, key, callback)

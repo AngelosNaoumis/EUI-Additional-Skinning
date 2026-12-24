@@ -122,6 +122,7 @@ local function Install(C)
         if ns.ApplyConfiguredDividerH(host, true, "BattlegroundEnemiesFixed") then
             if protected then host:SetParent(power) end
             host:SetAllPoints(power)
+            host:Show() -- hidden below while the HUD border was off
             SyncDividerLayer(host, power, outer)
             divided[power] = host
             if button then
@@ -186,6 +187,13 @@ local function Install(C)
         return texture ~= nil
     end
 
+    -- BGE can give a container a new Icon object, and a method is hooked once: the container's
+    -- hooks look up its current record.
+    local function SyncContainer(container)
+        local data = iconBorders[container]
+        if data and data.sync then data.sync() end
+    end
+
     -- Objective/respawn and trinket modules keep their container allocated while their actual
     -- Icon texture is empty or alpha-hidden. Anchor one cached host to that texture and mirror
     -- only its effective visibility, so empty/recycled slots never leave a floating border.
@@ -232,12 +240,12 @@ local function Install(C)
         end
         data.sync = Sync
         for _, method in ipairs({"Show", "Hide", "SetShown"}) do
-            H.Hook(container, method, Sync)
+            H.Hook(container, method, SyncContainer)
             H.Hook(icon, method, Sync)
         end
         H.Hook(icon, "SetTexture", Sync)
         H.Hook(icon, "SetAlpha", Sync)
-        H.Hook(container, "SetAlpha", Sync)
+        H.Hook(container, "SetAlpha", SyncContainer)
         Sync()
     end
 
@@ -371,6 +379,8 @@ local function Install(C)
             for target, host in pairs(bordered) do
                 if host ~= target and host.SetShown then host:SetShown(has and true or false) end
             end
+            -- Dividers and icon borders first met while the border was off are drawn by a pass.
+            if has then H.Queue("borderStyle", StyleExisting) end
         end)
     end
     H.Hook(enemies, "SetupButtonForNewPlayer", function(self)

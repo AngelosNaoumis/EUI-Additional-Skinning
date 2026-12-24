@@ -30,6 +30,7 @@ local GREEN_LIMIT, YELLOW_LIMIT = math.rad(30), math.rad(110)
 local SHEET_FRAMES = 32
 local HERE = "Here"
 local YARDS_PER_METER = 1.0936
+local NAME_RETRY = 1 -- seconds
 local MULTIPLY = "\195\151" -- the multiplication sign
 
 -- The arrow's settings (the GearQuest Forever row's three-dot menu).
@@ -272,6 +273,7 @@ function ns.GearQuestArrow(K, Guard)
 
     local arrow, guide, holder, closeBtn
     local names = {} -- entry id -> display name
+    local missedId, retryAt -- entry without a name yet, and when to ask GearQuest again
     local lastIndex
 
     local function GQ()
@@ -282,6 +284,9 @@ function ns.GearQuestArrow(K, Guard)
     local function EntryName(id)
         if not id then return "" end
         if names[id] then return names[id] end
+        -- The arrow draws every frame: a name GearQuest doesn't have yet is asked for once a second.
+        local now = GetTime()
+        if id == missedId and now < retryAt then return "" end
         local gq = GQ()
         local data = gq and gq.Data
         if not (data and type(data.GetEntryById) == "function") then return "" end
@@ -291,9 +296,12 @@ function ns.GearQuestArrow(K, Guard)
             if type(data.GetEntryDisplayName) == "function" then return data:GetEntryDisplayName(entry) end
             return entry.questName
         end)
-        name = ok and type(name) == "string" and name or ""
-        names[id] = name
-        return name
+        if ok and type(name) == "string" and name ~= "" then
+            names[id] = name
+            return name
+        end
+        missedId, retryAt = id, now + NAME_RETRY
+        return ""
     end
 
     -- GearQuest's line ("123 yards", "Here", a zone name) in our words and unit.

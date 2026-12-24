@@ -56,6 +56,7 @@ end
 
 local skin -- the public EllesmereUI facade, once dispatched
 local windowControls, RefreshAccentBorders
+local EdgeStyle -- defined with the HUD edges; Paint tints Naowh's lines with it
 local itemPlates = setmetatable({}, {__mode = "k"})
 
 local function Accent()
@@ -116,7 +117,7 @@ local function Paint()
         return
     end
     if not db.useColors then return end
-    local colours = Palette(EdgeStyle and EdgeStyle() or nil)
+    local colours = Palette(EdgeStyle())
     local accent = ns.THEME.accent
     local accentChanged = accent and (accent.r ~= colours.accent.r or accent.g ~= colours.accent.g or accent.b ~= colours.accent.b)
     for key, c in pairs(colours) do
@@ -317,12 +318,13 @@ end
 -------------------------------------------------------------------------------
 local edged = setmetatable({}, { __mode = "k" })
 local edgeQueue = setmetatable({}, { __mode = "k" })
+local heldEdges = setmetatable({}, { __mode = "k" }) -- protected frames first met in combat
 local edgeCount = 0
 local edgesReady = false
 local SOLID = "solid"
 local edgeStyleCache
 
-local function EdgeStyle()
+function EdgeStyle()
     if edgeStyleCache then return edgeStyleCache end
     local style = A.GetConfiguredBorderStyle and A.GetConfiguredBorderStyle("NaowhForever", "hud")
     if not style then
@@ -416,7 +418,11 @@ local function ApplyEdge(frame, preserveHidden)
         return
     end
     local target = EnsureBorderTarget(frame)
-    if not target then return end
+    if not target then
+        -- An aura overlay (preserveHidden == false) is dropped by its caller instead.
+        if preserveHidden ~= false then heldEdges[frame] = true end
+        return
+    end
     -- EllesmereUI's solid-border path calls borderFrame:Show(). Many Naowh frames are built and
     -- styled while intentionally hidden (Flight Timer, craft timer, HUD movers, pooled elements).
     -- Preserve that lifecycle state so creating a border never activates its owner.
@@ -557,6 +563,14 @@ local function DrainEdges()
         ApplyEdge(frame)
     end
 end
+
+A.OnEvent("PLAYER_REGEN_ENABLED", function()
+    if not next(heldEdges) or not NS.Live() then return end
+    for frame in pairs(heldEdges) do
+        heldEdges[frame] = nil
+        if AccessibleFrame(frame) then ApplyEdge(frame) end
+    end
+end)
 
 -- defer: apply on the next frame (coalesced), once the caller has finished setting the frame up.
 Edge = function(frame, naowhEdge, rest, isWindow, defer)

@@ -80,6 +80,7 @@ local function Install(Ctx)
     local unpack = unpack or table.unpack
     local nodes, fonts, colours, kept, flattened, windows, hudFrames = {}, {}, {}, {}, {}, {}, {}
     local pending, deferred, busy, depth = {}, {}, false, 0
+    local depthAt -- GetTime() of the wrapped call that raised depth (one value per rendered frame)
     local windowNames, hudNames, trusted = {}, {}, {}
     local excludedNames = {OneForAllMinimapCollectorBar=true, OneForAllMinimapCollector=true,
         OneForAllLootFeed=true, OneForAllChatHideButton=true, OneForAllDungeonMapKey=true}
@@ -652,7 +653,7 @@ local function Install(Ctx)
         if kind == "Texture" then Decorative(f); return end
         if not f.GetChildren or not f.GetRegions then return end
         pending[f] = true
-        if depth > 0 then return end
+        if depth > 0 and depthAt == GetTime() then return end
         H.Queue(module, function() Flush() end)
     end
     local function Layout()
@@ -742,6 +743,10 @@ local function Install(Ctx)
                 if busy and H.Allowed(f) and f ~= UIParent then deferred[f] = true end
                 return original(...)
             end
+            -- An error in OneForAll's constructor skips the line that lowers depth: a count left over
+            -- from an earlier frame is dropped.
+            local now = GetTime()
+            if depthAt ~= now then depth, depthAt = 0, now end
             depth = depth + 1
             local result = Pack(original(...))
             H.Safe(after, result, ...)

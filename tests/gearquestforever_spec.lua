@@ -158,6 +158,15 @@ local regions = #win.regions
 for _ = 1, 3 do GQ.Log:RefreshSettings(); T.Flush() end
 assert(#win.regions == regions, 'textures recreated on repeat passes')
 
+-- A pass queued just before skinning is switched off does not block later ones.
+GQ.Log:RefreshSettings()
+EUIAdditionalSkinningDB.disabled = true
+T.Flush()
+EUIAdditionalSkinningDB.disabled = nil
+local lateEdit = T.Frame('EditBox', win); lateEdit.Left = T.Texture(lateEdit)
+GQ.Log:RefreshSettings(); T.Flush()
+assert(lateEdit.skin.EditBox, 'no GearQuest pass after skinning was switched off and on')
+
 -- Popups: hooked event-driven on pass and walked on show (zero tickers).
 local toast = T.Frame('Frame', UIParent, 'GearQuestObtainToast'); toast.shown = false
 local toastText = T.FontString(toast, 'Hunt obtained'); toastText:SetTextColor(0.1, 0.1, 0.1)

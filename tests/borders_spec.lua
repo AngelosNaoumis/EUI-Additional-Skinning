@@ -76,6 +76,20 @@ assert(applied[first] == 3 and applied[second] == 2 and divider.color[1] == 0.3
     and divider.color[2] == 0.6, 'existing shared outlines or seams kept the old color')
 assert(divHost.regions[1].color[1] == 0.3 and divHost.regions[1].color[2] == 0.6,
     'refreshing border color did not clear highlight or update horizontal divider color')
+-- A change made in combat is drawn once, when combat ends.
+local listened = 0
+ns.OnBorderStyleChanged(function() listened = listened + 1 end)
+local drawnBefore = applied[first]
+style.r = 0.4
+T.combat = true
+ns.RefreshConfiguredBorders('NaowhForever', nil, 'hud'); ns.RefreshConfiguredBorders()
+assert(applied[first] == drawnBefore and listened == 0, 'borders were redrawn in combat')
+T.combat = false
+T.Fire('PLAYER_REGEN_ENABLED')
+assert(applied[first] == drawnBefore + 1 and listened == 1, 'a border change made in combat was lost')
+T.Fire('PLAYER_REGEN_ENABLED')
+assert(listened == 1, 'idle combat end refreshed borders again')
+applied[first] = drawnBefore
 style.size = 0
 ns.RefreshConfiguredBorders()
 assert(hideCalls[first] and hideCalls[second] and not divider:IsVisible(), 'clearing a style left old decorations')

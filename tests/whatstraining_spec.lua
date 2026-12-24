@@ -132,6 +132,20 @@ menu.border = T.Texture(menu.borderFrame, 'OVERLAY')
 T.Refresh('WhatsTraining')
 assert(menu.backing.alpha == 0 and menu.border.alpha == 0 and menu.skin.Panel, 'dropdown menu art kept')
 
+-- Recipe list headers keep their plus and minus toggles; a recipe's icon is squared.
+local recipes = {}
+for name, file in pairs({plus = 'Interface\\Buttons\\UI-PlusButton-Up', minus = 'Interface\\Buttons\\UI-MinusButton-Up',
+        recipe = 'Interface\\Icons\\INV_Misc_Gear_01'}) do
+    local r = T.Frame('Button', window)
+    r.rankBackground, r.icon, r.label = T.Texture(r), T.Texture(r), T.FontString(r, name)
+    r.icon:SetTexture(file)
+    recipes[name] = r.icon
+end
+T.Refresh('WhatsTraining')
+assert(recipes.recipe.skin and recipes.recipe.skin.SquareIcon, 'recipe icon not squared')
+assert(not (recipes.plus.skin and recipes.plus.skin.SquareIcon), 'plus toggle cropped as an icon')
+assert(not (recipes.minus.skin and recipes.minus.skin.SquareIcon), 'minus toggle cropped as an icon')
+
 -- A second load with its EUI toggle off installs nothing.
 local T2 = dofile('tests/support.lua')
 T2.S.IsEnabled = function() return false end

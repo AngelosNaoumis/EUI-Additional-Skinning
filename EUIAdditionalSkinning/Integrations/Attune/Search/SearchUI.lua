@@ -435,7 +435,8 @@ function Render()
             y = y + ROW_H
             flat[#flat + 1] = row
         end
-        if group.total > #group.items then
+        -- An expanded group already shows all it can (Index.lua's limit): no row that does nothing.
+        if group.total > #group.items and not S.expanded[group.kind] then
             local more = Take("more", used)
             Place(more, y)
             more.kind = group.kind

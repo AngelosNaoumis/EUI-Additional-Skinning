@@ -117,34 +117,32 @@ local function RunTracker(Ctx, journal, onFirstPaint)
         Ring(f)
     end
 
+    -- styled[frame] becomes the frame's one border host, or true while it has none.
     local function ApplyHudPanel(frame)
         local off = ns.ResolvedBorderMode and ns.ResolvedBorderMode("ForeverDungeonJournal", "hud") == "off"
+        local host = styled[frame]
+        if type(host) ~= "table" then host = nil end
         if off then
             S.Panel(frame, {noBorder = true})
-            local host = styled[frame]
-            if type(host) == "table" and host.Hide then host:Hide() end
-            return type(host) == "table" and host or true
+            if host then host:Hide() end
         elseif ns.HasConfiguredBorder and ns.HasConfiguredBorder("ForeverDungeonJournal", "hud") then
             S.Panel(frame, {noBorder = true})
-            local host = styled[frame]
-            if type(host) ~= "table" then
+            if not host then
                 host = ns.CreateLayerHost and ns.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
                 if host.SetAllPoints then host:SetAllPoints(frame) end
                 ns.OwnFrames[host] = true
             end
-            if host.Show then host:Show() end
+            host:Show()
             ns.ApplyConfiguredBorder(host, "ForeverDungeonJournal", "hud")
-            return host
         else
             S.Panel(frame)
-            return true
         end
+        styled[frame] = host or true
     end
 
     local function Decorate(t)
         deco = {}
-        local host = ApplyHudPanel(t)
-        if type(host) == "table" then deco.borderHost = host end
+        ApplyHudPanel(t)
         if t.SetBackdropColor then
             t:SetBackdropColor(0, 0, 0, 0)
             t:SetBackdropBorderColor(0, 0, 0, 0)
@@ -273,7 +271,7 @@ local function RunTracker(Ctx, journal, onFirstPaint)
         for _, key in ipairs(TRACKER_ROWS) do
             local row = t[key]
             if not styled[row] and H.Allowed(row) then
-                styled[row] = ApplyHudPanel(row)
+                ApplyHudPanel(row)
                 if row.SetBackdropColor then
                     row:SetBackdropColor(0, 0, 0, 0)
                     row:SetBackdropBorderColor(0, 0, 0, 0)

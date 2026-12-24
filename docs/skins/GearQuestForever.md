@@ -106,3 +106,4 @@ its show and hide drive ours. The free arrow's position is saved as `arrowPoint`
 
 - 2.2.0: added.
 - Unreleased: replaced by the BeautifulSkins port.
+- Unreleased: a hunt name GearQuest doesn't have yet is asked for again, at most once a second while the arrow draws; passes resume after skinning is switched off and on.

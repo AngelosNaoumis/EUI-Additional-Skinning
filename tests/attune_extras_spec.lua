@@ -155,6 +155,14 @@ Setting('statusScheme', 'modern')
 Setting('hideIconView', false); assert(viewToggle:IsShown(), 'switch not shown')
 Setting('hideIconView', true); assert(not viewToggle:IsShown(), 'switch not hidden')
 
+-- The status scheme repaints at once, and Reset to Defaults applies the defaults.
+local painted, repaints = nil, 0
+P.Theme.Bind({}, function() painted = P.Theme.StatusScheme(); repaints = repaints + 1 end)
+Setting('statusScheme', 'classic')
+assert(painted == 'classic' and repaints == 2, 'a new status scheme did not repaint')
+ns.ResetSkinSettings('Attune'); T.Flush()
+assert(painted == 'modern' and Near(main.scale, 1), 'Reset to Defaults kept the old look')
+
 -- Lines and chain selection.
 local function Line(name) local l = T.Texture(Attune_GraphRoot, 'ARTWORK', 'Line'); l.thickness = 6; l.sublevel = 1; _G[name] = l; return l end
 local l1, l2, l3 = Line('Attune_Line1_2_1'), Line('Attune_Line2_2_1'), Line('Attune_Line3_2_1')
@@ -204,6 +212,19 @@ ss.setFilter('quest')
 assert(ss.S.result.total == 2, 'quest filter wrong')
 ss.setOnlyOpen(true)
 assert(ss.S.result.total == 1, 'onlyOpen filter wrong')
+-- "+N more" goes away once its group is expanded, even with more matches than an expanded list holds.
+local run = P.Search.Run
+P.Search.Run = function(...)
+    local result = run(...)
+    for _, group in ipairs(result.groups) do group.total = #group.items + 50 end
+    return result
+end
+ss.render()
+local more = ss.W().pool.more[1]
+assert(more:IsShown(), 'no row for the matches left out')
+more.scripts.OnClick(more)
+assert(not more:IsShown(), 'the "+N more" row stayed after its group was expanded')
+P.Search.Run = run
 ss.setFilter('all'); ss.setOnlyOpen(false)
 ss.move(1)
 local queued = #T.delays

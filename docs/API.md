@@ -39,8 +39,9 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `ns.RegisterSkinSettings(id, sections, options)` | Associate declarative option sections with a known skin. | `Core/Settings.lua:23` |
 | `ns.SkinSetting(id, key, default)` | Read one typed setting and use its default if the stored value is absent or invalid. | `Core/Settings.lua:37` |
 | `ns.SetSkinSetting(id, key, value, default)` | Persist only an override. False is a valid override for a default-on setting. | `Core/Settings.lua:45` |
-| `ns.ResetSkinSettings(id)` | Reset just this skin's preferences: switch, button style, features, settings and borders. | `Core/Settings.lua:61` |
-| `ns.ManualBorderRows(spec)` | The manual border rows in EllesmereUI's row format (text, getValue, setValue). spec: get() reads the config, edit() returns it for writing, changed() after an edit, picked() after a style pick (default changed), decorate(row, textured) adds the page's lock, text[id] and tooltip[id] override a row's label and tooltip (ids: style, size, thickness, shiftX, shiftY, color, classColor, behind), thicknessFallback adds a Thickness dropdown when EllesmereUI's size slider is missing. | `Core/Settings.lua:113` |
+| `ns.SectionSettings(section)` | The settings a registered section lists (a table, or a function that builds one). | `Core/Settings.lua:61` |
+| `ns.ResetSkinSettings(id)` | Reset just this skin's preferences (switch, button style, features, settings and borders) and apply the defaults of the settings that were changed. | `Core/Settings.lua:83` |
+| `ns.ManualBorderRows(spec)` | The manual border rows in EllesmereUI's row format (text, getValue, setValue). spec: get() reads the config, edit() returns it for writing, changed() after an edit, picked() after a style pick (default changed), decorate(row, textured) adds the page's lock, text[id] and tooltip[id] override a row's label and tooltip (ids: style, size, thickness, shiftX, shiftY, color, classColor, behind), thicknessFallback adds a Thickness dropdown when EllesmereUI's size slider is missing. | `Core/Settings.lua:137` |
 
 ## Engine/Borders.lua
 
@@ -68,10 +69,10 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `ns.DrawConfiguredBorder(frame, style)` | Render the resolved configured style and record the decorative children as owned. | `Engine/Borders.lua:502` |
 | `ns.ApplyConfiguredBorder(frame, id, kind)` | Apply one edge in place. The host renderer may show its owner, so restore hidden owners. | `Engine/Borders.lua:527` |
 | `ns.SetConfiguredBorderColor(frame, r, g, b, a)` | Tint an existing edge or divider, or restore its configured color when called without a tint. | `Engine/Borders.lua:570` |
-| `ns.RefreshConfiguredBorders(targetId, onlyMode, targetKind)` | Refresh already-owned borders and seams when their host style is edited. onlyMode limits it to borders that resolve to that border source; targetKind isolates window vs hud updates. | `Engine/Borders.lua:637` |
-| `ns.OnBorderStyleChanged(fn)` | - | `Engine/Borders.lua:670` |
-| `ns.ApplyConfiguredDividerV(frame, iconOnRight, id, kind)` | - | `Engine/Borders.lua:676` |
-| `ns.ApplyConfiguredDividerH(frame, atTop, id, kind)` | - | `Engine/Borders.lua:680` |
+| `ns.RefreshConfiguredBorders(targetId, onlyMode, targetKind)` | Refresh already-owned borders and seams when their host style is edited. onlyMode limits it to borders that resolve to that border source; targetKind isolates window vs hud updates. In combat one refresh of everything is held until combat ends, whatever was asked for. | `Engine/Borders.lua:640` |
+| `ns.OnBorderStyleChanged(fn)` | - | `Engine/Borders.lua:676` |
+| `ns.ApplyConfiguredDividerV(frame, iconOnRight, id, kind)` | - | `Engine/Borders.lua:682` |
+| `ns.ApplyConfiguredDividerH(frame, atTop, id, kind)` | - | `Engine/Borders.lua:686` |
 
 ## Engine/Skin.lua
 

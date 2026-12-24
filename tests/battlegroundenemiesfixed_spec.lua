@@ -180,6 +180,12 @@ assert(trinketHost ~= oldTrinketHost and not oldTrinketHost:IsShown()
     and trinketHost.all == replacement and trinketHost:IsShown(),
     'replaced trinket icon retained a stale border host')
 
+-- The new icon's border follows its container too, not only the icon.
+first.Trinket:Hide()
+assert(not trinketHost:IsShown(), 'border of a replaced icon stayed when its container hid')
+first.Trinket:Show()
+assert(trinketHost:IsShown() and not oldTrinketHost:IsShown(), 'border of a replaced icon did not return with its container')
+
 -- Native target/focus squares are suppressed. Their state recolours the one outer border with
 -- target > focus > normal precedence, then recycling clears stale state.
 T.combat = true
@@ -309,4 +315,29 @@ for _, child in ipairs(disabled.children) do
         'disabled BattlegroundEnemiesFixed component created decoration work')
 end
 assert(#T.timers == 0, 'BattlegroundEnemiesFixed skin left recurring or queued work')
+
+-- Rows first met with the HUD border off get their divider and icon border when it is switched on.
+T = dofile('tests/support.lua')
+ns = T.Load('Skins/BattlegroundEnemiesFixed.lua')
+UIParent = T.Frame('Frame', nil, 'UIParent')
+local borderOn = false
+ns.ApplyConfiguredBorder = function(frame) if borderOn then borderCalls[frame] = 1 end; return borderOn end
+ns.ApplyConfiguredDividerH = function(frame) if borderOn then horizontalCalls[frame] = {calls = 1} end; return borderOn end
+ns.SetConfiguredBorderColor = function() return true end
+ns.HasConfiguredBorder = function() return borderOn end
+EUIAdditionalSkinningDB = nil
+BGEEnemies.PlayerList = {}
+local plain = Player(true)
+plain.Trinket.Icon:SetTexture('trinket'); plain.Trinket.Icon:SetAlpha(1)
+BGEEnemies.PlayerList[1] = plain
+T.Install('BattlegroundEnemiesFixed')
+assert(#plain.Power.children == 1 and not plain.Power.children[1]:IsShown(), 'divider shown with the HUD border off')
+borderOn = true
+for _, fn in ipairs(ns.borderListeners) do fn('BattlegroundEnemiesFixed', nil, 'hud') end
+T.Flush()
+assert(#plain.Power.children == 1 and horizontalCalls[plain.Power.children[1]] and plain.Power.children[1]:IsShown(),
+    'divider did not appear when the HUD border was switched on')
+assert(BorderedChild(plain.Trinket) and BorderedChild(plain.Trinket):IsShown()
+    and not (BorderedChild(plain.ObjectiveAndRespawn) and BorderedChild(plain.ObjectiveAndRespawn):IsShown()),
+    'icon borders did not follow their icons when the HUD border was switched on')
 print('PASS: BGE native role/raid/castbars, visible icons, recoloured outer highlight and stable recycling')

@@ -302,7 +302,7 @@ end
 
 function Theme.SetStatusScheme(key)
     if not STATUS[key] then return false end
-    if ns.Setting("statusScheme", "modern") == key then return true end
+    -- Always repaints: the options page (and its reset) has saved the value before calling this.
     ns.SetSetting("statusScheme", key, "modern")
     RepaintAll()
     Notify()

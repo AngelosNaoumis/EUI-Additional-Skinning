@@ -92,6 +92,23 @@ assert(tracker.close.skin.CloseButton and tracker.reset.skin.Button, 'tracker he
 assert(tracker.timeLabel:GetText() == 'TIME' and tracker.xpLabel:GetText() == 'MOB XP', 'stat labels not capitalised')
 local boss = tracker.portraits[1]
 assert(boss.x.path == 'Interface\\RaidFrame\\ReadyCheck-Ready', 'killed mark not a check badge')
+-- HUD border changes redraw the tracker's and rows' one host; they never add another.
+tracker.lootRow = T2.Frame('Frame', tracker)
+ForeverDungeonJournal_NS.UpdateRunTracker(); updates = 1
+local function OwnHosts(frame)
+    local n = 0
+    for _, child in ipairs(frame.children) do if ns2.OwnFrames[child] then n = n + 1 end end
+    return n
+end
+local hostsBefore = OwnHosts(tracker)
+for _ = 1, 3 do ns2.RefreshConfiguredBorders('ForeverDungeonJournal', nil, 'hud') end
+assert(hostsBefore == 1 and OwnHosts(tracker) == 1 and OwnHosts(tracker.lootRow) == 1, 'a HUD border change added another tracker border')
+ns2.SetSkinBorderMode('ForeverDungeonJournal', 'off', 'hud')
+ns2.RefreshConfiguredBorders('ForeverDungeonJournal', nil, 'hud')
+assert(not trackerHudHost:IsShown(), 'HUD Border Off left the tracker border shown')
+ns2.SetSkinBorderMode('ForeverDungeonJournal', 'default', 'hud')
+ns2.RefreshConfiguredBorders('ForeverDungeonJournal', nil, 'hud')
+assert(trackerHudHost:IsShown() and OwnHosts(tracker) == 1, 'the tracker border did not come back')
 local regions = 0
 for _, f in ipairs({tracker, boss}) do regions = regions + #f.regions end
 boss.kill = true

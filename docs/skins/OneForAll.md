@@ -63,3 +63,4 @@ Tab construction was inspected in the installed OneForAll 6.7.1 source. Against 
 
 - 2.0.0: added.
 - Unreleased: more named popups; the Auction House tab and page; independent `"hud"` border styling across OneForAll's HUD elements (`RunTracker`, `LootRolls`, `TrackerMarks`, `InfoBar`, `BuffReminder` cards, `FlightTimer`, `MiniDungeonMap`, `BagsFull`, `NearbyAlert`).
+- Unreleased: the factory wrapper drops a call depth left over from an earlier frame, so an error in one constructor no longer holds later styling.

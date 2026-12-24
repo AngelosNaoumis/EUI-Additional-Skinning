@@ -200,10 +200,8 @@ local function PopupSections(entry)
     if registered then
         for _, section in ipairs(registered.sections) do
             local title = section.title or section.section or section[1]
-            local source = section.settings or section.rows or section[2] or {}
-            if type(source) == "function" then source = source() end
             local rows = {}
-            for _, setting in ipairs(source) do rows[#rows + 1] = CogRow(entry, setting) end
+            for _, setting in ipairs(ns.SectionSettings(section)) do rows[#rows + 1] = CogRow(entry, setting) end
             if #rows > 0 then
                 if title == "APPEARANCE" and not section.hidden then
                     for _, row in ipairs(rows) do appearance[#appearance + 1] = row end
