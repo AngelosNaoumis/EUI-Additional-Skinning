@@ -657,6 +657,14 @@ local function Restack()
     return moved
 end
 
+-- The card covers Attune's own header, so it must sit above every label frame: how deep Attune nests
+-- them depends on its version, and at equal levels their text and icon draw over the card.
+local function HeadLevel(header)
+    local level = header.scroll.content:GetFrameLevel() + 2
+    for _, w in ipairs(header.labels) do level = math.max(level, w.frame:GetFrameLevel() or 0) end
+    return math.max(level, header.title.frame:GetFrameLevel() or 0)
+end
+
 local function StyleHead(id)
     local header = A.ChainHeader()
     local scroll = header and header.scroll
@@ -671,7 +679,7 @@ local function StyleHead(id)
     clip:ClearAllPoints()
     clip:SetAllPoints(scroll.scrollframe)
     clip:SetFrameStrata(scroll.scrollframe:GetFrameStrata())
-    clip:SetFrameLevel(scroll.content:GetFrameLevel() + 2)
+    clip:SetFrameLevel(HeadLevel(header))
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", scroll.content, "TOPLEFT", 0, 0)
     card:SetPoint("TOPRIGHT", scroll.content, "TOPRIGHT", 0, 0)

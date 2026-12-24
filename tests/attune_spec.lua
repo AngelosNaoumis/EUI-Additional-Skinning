@@ -109,6 +109,7 @@ local scroll = {
 scroll.scrollframe.width, scroll.scrollframe.height = 500, 500
 scroll.content.width, scroll.content.height = 500, 900
 local headLabel = {type = 'Label', frame = T.Frame('Frame', scroll.content), label = T.FontString(scroll.content, 'Molten Core')}
+headLabel.frame.level = 40 -- Attune 52 nests the title deeper than the card's usual level
 local headGroup = {type = 'SimpleGroup', frame = T.Frame('Frame', scroll.content), children = {headLabel}}
 local maskGroup = {type = 'SimpleGroup', frame = T.Frame('Frame', scroll.content), SetHeight = function(s, h) s.frame.height = h end}
 scroll.children = {headGroup, maskGroup}
@@ -226,6 +227,7 @@ assert(doneBadge.text.textColor[1] == br and doneBadge.text.textColor[3] == bb, 
 assert(gs.orDecos[or1] and gs.orDecos[or1]:IsShown(), 'OR pill not shown')
 assert(gs.side and gs.side:IsShown(), 'side box not styled')
 assert(gs.head and gs.head.clip:IsShown(), 'chain header not shown')
+assert(gs.head.card:GetFrameLevel() > headLabel.frame:GetFrameLevel(), 'Attune\'s own title draws over the chain header')
 local wash
 for _, region in ipairs(nextRow.regions) do if region.layer == 'HIGHLIGHT' and ns.OwnFrames[region] then wash = region end end
 assert(wash and nextRow.regions[2].alpha == 0, 'Next window row wash missing, or the native highlight still shown')

@@ -39,6 +39,7 @@ See `Integrations/Attune/Adapters/AttuneCompat.lua` for the full contract of Att
 
 - **Private sub-namespace (`ns.AttunePort`):** keeps BeautifulSkins_Attune's `Theme`, `Kit`, `Skin`, `Attune`, `Search`, and `Modules` separate from EUI Additional Skinning's own `ns.Skin` and `ns.Modules`.
 - **Lazy activation:** `Integrations/Attune/*.lua` files register modules and tables without creating frames, registering events, or hooking Attune until `Skins/Attune.lua`'s `ns.SkinModule` installs once Attune is loaded and enabled. `P.Install` sets up hooks once; each session pass runs `P.Refresh` (live check and full restyle).
+- **Chain header level:** the card covers Attune's own title, icon and description, so its level is taken from their frames (Attune 52 nests the title three levels below the scroll content).
 - **Done badge text:** dark or white, whichever reads better on the badge's green fill (`Palette.TextOn`); the port's fixed dark green is gone.
 - **EUI live bindings:** `Integrations/Attune/Theme.lua` derives `bg`, `bgAlt`, `control`, `inputBg`, `canvasBg`, `accent`, and fonts live from `S.GetPanelColor()`, `S.GetAccentColor()`, `S.GetFont()`, and `S.OnLooksChanged()`.
 - **Native window border (`Engine/Borders.lua`):** `Integrations/Attune/Skin/Window.lua` attaches the public `S.Shell(host, {noTopBar = true})` chrome, registers the resulting border host via `ns.NativeWindowBorder` in `ns.OwnFrames`, and suppresses `w.back`'s fill and 1px edge while native `S.Shell` is active.

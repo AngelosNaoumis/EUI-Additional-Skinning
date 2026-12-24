@@ -43,6 +43,7 @@ factories and the pet XP bar fields were checked again, unchanged, against the 2
 | Font | `ns.UIFontPath` uses `GetFont` and falls back to Naowh's own font. |
 | Buttons | `ns.Button` wrapped: brighter resting edge |
 | Text colours | `ns.Color` wrapped: string tokens resolve to the live theme table |
+| Settings window, Home rows and cards | `ns.ThemeTint` wrapped: Naowh 2.9.0 asks it for these fills with its own blue as the fallback; the live theme colour is returned. After a colour change in the session, Home rows follow when the page is next drawn and the fade on the Quick access cards after `/reload` |
 | Outlines, windows | `ns.Border` wrapped: remembers outlines, watches top-level windows |
 | Window backdrops | the shared backdrop class's `Paint`, post-hooked |
 | Item buttons | `Shared.ItemBar.NewButton` wrapped: plate and border |

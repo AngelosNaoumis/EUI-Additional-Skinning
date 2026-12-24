@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Auctionator was skinned while EllesmereUI's auction house window was set to Classic. It now keeps
   Blizzard's look there, as under Off and Blizzard.
+- Attune 52: the chain's title and icon were drawn twice, Attune's own over the skin's header.
+- Naowh Forever 2.9.0: the settings window's sidebar and the Home page's rows and cards kept Naowh's
+  blue instead of EllesmereUI's panel colour.
 
 ### Removed
 

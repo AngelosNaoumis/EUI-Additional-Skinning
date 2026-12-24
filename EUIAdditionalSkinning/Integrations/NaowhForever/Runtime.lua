@@ -1211,6 +1211,16 @@ local function Install()
         end
     end
 
+    -- The settings window and its Home page keep Naowh's own shades (literals, not ns.THEME) until a
+    -- theme colour is picked in Naowh's settings. The palette is one, so hand out the live table.
+    local tint = ns.ThemeTint
+    if db.useColors and type(tint) == "function" then
+        ns.ThemeTint = function(key, literal)
+            if Skinned() and type(ns.THEME[key]) == "table" then return ns.THEME[key] end
+            return tint(key, literal)
+        end
+    end
+
     -- EllesmereUI's font wins over the one picked in Naowh Forever's settings: Naowh looks its font
     -- up once while it loads, before font packs that load after it (SharedMedia_*) have registered
     -- theirs, and keeps its fallback for the session. /easnf font hands the choice back to Naowh.

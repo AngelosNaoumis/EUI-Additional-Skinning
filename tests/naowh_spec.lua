@@ -7,6 +7,7 @@ local function Naowh()
     function ns.ApplyThemeColors() end
     function ns.UIFontPath() return 'naowh-font' end
     function ns.Color(token, text) return token, text end
+    function ns.ThemeTint(_, literal) return literal end
     function ns.Border(frame, color) calls.border = calls.border + 1; return {_frame = {SetAlpha = function() end}, SetColor = function() end} end
     function ns.Button()
         calls.button = calls.button + 1
@@ -107,6 +108,11 @@ assert(select(2, naowhButton.label:GetFont()) == 12,
     'Naowh native button typography was modified')
 original.ApplyThemeColors()
 assert(math.abs(original.THEME.accent.g - 0.8) < 1e-6, 'theme not repainted with the EUI accent')
+-- Naowh's settings window asks for its panel shades here, with its own blue as the fallback.
+local naowhBlue = {r = 0.14, g = 0.18, b = 0.23}
+assert(original.ThemeTint('panel', naowhBlue) == original.THEME.panel and original.ThemeTint('bg', naowhBlue) == original.THEME.bg,
+    'the settings window kept its own panel shades')
+assert(original.ThemeTint('unknown', naowhBlue) == naowhBlue, 'a shade without a theme colour was replaced')
 -- Without the facade's colours, Naowh gets the palette's defaults.
 local publicAccent, publicPanel = T.S.GetAccentColor, T.S.GetPanelColor
 T.S.GetAccentColor, T.S.GetPanelColor = nil, nil

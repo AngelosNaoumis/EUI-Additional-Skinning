@@ -67,7 +67,7 @@ use the shared dispatcher, and Naowh's player-specific unit event stays filtered
 ## Naowh Forever
 
 Not a frame skin. Naowh Forever builds almost every frame from shared factories on its namespace
-(`_G.NaowhForever`: `THEME`, `Border`, `Button`, `Color`, `UIFontPath`, `ApplyThemeColors`,
+(`_G.NaowhForever`: `THEME`, `Border`, `Button`, `Color`, `ThemeTint`, `UIFontPath`, `ApplyThemeColors`,
 `Shared.ItemBar.NewButton`, `Shared.Parts.HudBackdrop`, `Shared.Parts.Panel`, `Shared.Parts.Tabs`;
 `Parts.SetTabs` and `Parts.PaintTabs` are post-hooked), and its modules read them from the
 namespace at call time. `Runtime.lua` repaints `THEME` in place, post-hooks `ApplyThemeColors` and

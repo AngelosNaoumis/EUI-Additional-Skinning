@@ -409,6 +409,24 @@
     "expect": "divider lines ignore the HUD border colour"
   },
   {
+    "id": "naowh-theme-tint",
+    "why": "Naowh's settings window and Home rows take the palette, not Naowh's own blue.",
+    "file": "Integrations/NaowhForever/Runtime.lua",
+    "find": "if Skinned() and type(ns.THEME[key]) == \"table\" then return ns.THEME[key] end",
+    "replace": "",
+    "spec": "naowh",
+    "expect": "the settings window kept its own panel shades"
+  },
+  {
+    "id": "attune-head-level",
+    "why": "The chain header covers Attune's own title however deep Attune nests it.",
+    "file": "Integrations/Attune/Skin/Graph.lua",
+    "find": "return math.max(level, header.title.frame:GetFrameLevel() or 0)",
+    "replace": "return level",
+    "spec": "attune",
+    "expect": "own title draws over the chain header"
+  },
+  {
     "id": "naowh-held-edges",
     "why": "A protected element first met in combat is bordered afterwards.",
     "file": "Integrations/NaowhForever/Runtime.lua",
