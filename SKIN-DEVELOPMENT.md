@@ -195,7 +195,7 @@ Also in `ns`:
 - `ns.CreateSoftSkin(S, module, borderless)` (`Engine/Controls.lua`): a thin proxy over `S`;
   `borderless(f)` clears the 1px edges EllesmereUI draws on chosen buttons, dropdowns, check boxes
   and page buttons (and keeps them cleared). Other controls pass straight to `S`.
-- `ns.BindPopupOwner(S, module, owner)` / `ns.BindPopupList(...)` (`Engine/Menus.lua`): skin the
+- `ns.BindPopupOwner(S, module, owner)` (`Engine/Menus.lua`): skin the
   dropdown menus a target opens from `owner`. The shared menu hooks install on first use.
 
 ## `C.S`: the EUI facade
