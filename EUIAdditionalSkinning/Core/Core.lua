@@ -1,5 +1,5 @@
 local ADDON, ns = ...
-ns.VERSION = "3.2.0"
+ns.VERSION = "3.2.1"
 ns.OwnFrames = setmetatable({}, {__mode = "k"})
 ns.modules = {}
 ns.SlashCommands = ns.SlashCommands or {}

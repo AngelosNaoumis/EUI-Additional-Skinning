@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-24
+
 ### Changed
 
 - Whisper Messenger: while its own button is hidden, its whisper pop-up now shows beside the chat
@@ -510,7 +512,8 @@ settings saved in an older shape start from their defaults.
 
 - Initial release.
 
-[Unreleased]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.2.1...HEAD
+[3.2.1]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v2.4.0...v3.0.0
