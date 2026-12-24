@@ -22,7 +22,7 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `ns.DebugMode()` | Debug tools are opt-in. | `Core/Core.lua:101` |
 | `ns.IsSwitchedOn(id)` | An unset value follows the default on state. | `Core/Core.lua:107` |
 | `ns.SkinFeature(id, key)` | A disabled component stores false, leaving unset components on. | `Core/Core.lua:113` |
-| `ns.IsEnabled(module)` | - | `Core/Core.lua:124` |
+| `ns.IsEnabled(module)` | Whether skinning, and the given module, catalog entry or skin id, is on. | `Core/Core.lua:124` |
 | `ns.TargetEnabled(entry)` | Enable state is per character, keyed by the character's GUID. | `Core/Core.lua:143` |
 | `ns.TargetLoaded(entry)` | - | `Core/Core.lua:154` |
 | `ns.LoadSkin(entry)` | A queued factory stays eligible until the host facade and target are both ready. | `Core/Core.lua:181` |

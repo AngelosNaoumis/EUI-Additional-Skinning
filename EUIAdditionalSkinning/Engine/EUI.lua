@@ -284,10 +284,7 @@ function EUI.DamageMeterWidth()
     if type(width) == "number" and ns.IsPlain(width) and width > 0 then return width end
 end
 
--- Unlock Mode's Anchor To keeps no real anchor: it saves the link (EllesmereUIDB.unlockAnchors[key]
--- = {target = key}) and places the element against UIParent. The frames of the elements linked that
--- way to the element whose frame is `frame`, and to those in turn; empty without that data. Also
--- returns the element keys found for `frame` itself and the linked keys (for /eas attached).
+-- The frame of a registered Unlock Mode element, or nil.
 local function UnlockFrame(key, element)
     local get = type(element) == "table" and element.getFrame
     if type(get) ~= "function" then return nil end
@@ -295,6 +292,10 @@ local function UnlockFrame(key, element)
     if ok and type(frame) == "table" then return frame end
 end
 
+-- Unlock Mode's Anchor To keeps no real anchor: it saves the link (EllesmereUIDB.unlockAnchors[key]
+-- = {target = key}) and places the element against UIParent. The frames of the elements linked that
+-- way to the element whose frame is `frame`, and to those in turn; empty without that data. Also
+-- returns the element keys found for `frame` itself and the linked keys (for /eas attached).
 function EUI.UnlockAnchoredFrames(frame)
     local found, own, linked = {}, {}, {}
     local host = EUI.Host()
@@ -331,8 +332,6 @@ function EUI.DamageMeterBarTexture()
     if ok and (type(path) == "string" or type(path) == "number") then return path end
 end
 
--- Register a frame of ours in EllesmereUI's Unlock Mode (public API). opts are
--- EllesmereUI.MakeUnlockElement's. Returns true when registered.
 -- Runs fn after each RegisterUnlockElements call (a post-hook). EllesmereUI's modules register their
 -- Unlock Mode elements once their frames exist: the damage meter windows, made one per frame after
 -- login, register when the last one is made. True when hooked.
@@ -343,6 +342,8 @@ function EUI.AfterUnlockRegistered(fn)
     return true
 end
 
+-- Register a frame of ours in EllesmereUI's Unlock Mode (public API). opts are
+-- EllesmereUI.MakeUnlockElement's. Returns true when registered.
 function EUI.RegisterUnlockElement(opts)
     local host = EUI.Host()
     if not (host and type(host.MakeUnlockElement) == "function" and type(host.RegisterUnlockElements) == "function") then

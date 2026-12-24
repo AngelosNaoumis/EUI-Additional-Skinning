@@ -189,6 +189,34 @@ EUIAdditionalSkinningDB.buttonStyles = {GearQuestForever = 'window'}
 ns.RefreshButtonStyle('GearQuestForever'); T.Flush()
 EUIAdditionalSkinningDB.buttonStyles = nil
 
+-- The window border switches live between Manual, Off and EllesmereUI Windows, on one host of ours.
+do
+    local nativeHost, seen = ffd[win].atlasBorderFrame, {}
+    for _, child in ipairs(win.children) do seen[child] = true end
+    local function OurHosts()
+        local hosts = {}
+        for _, child in ipairs(win.children) do if not seen[child] then hosts[#hosts + 1] = child end end
+        return hosts
+    end
+    local function Mode(mode)
+        ns.SetSkinBorderMode('GearQuestForever', mode, 'window')
+        ns.RefreshConfiguredBorders('GearQuestForever', nil, 'window')
+    end
+    Mode('manual')
+    local host = OurHosts()[1]
+    assert(host and host:IsShown() and not nativeHost:IsShown(), 'window has no manual border')
+    Mode('off')
+    assert(not host:IsShown() and not nativeHost:IsShown(), 'window border shown while Off')
+    Mode('blizzWin')
+    assert(nativeHost:IsShown() and not host:IsShown(), 'EllesmereUI window border not back')
+    Mode('manual')
+    assert(host:IsShown() and #OurHosts() == 1, 'a border change made another window border frame')
+    Mode('default')
+    for key in pairs(win) do
+        assert(type(key) ~= 'string' or not key:find('^gq'), 'our state stored on the GearQuest window: ' .. tostring(key))
+    end
+end
+
 -- The setting keeps the portrait (read at the first pass).
 local T2 = dofile('tests/support.lua')
 local ns2 = T2.Load('Skins/GearQuestForever.lua')

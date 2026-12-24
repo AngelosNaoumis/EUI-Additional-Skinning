@@ -116,11 +116,11 @@ function ns.SkinFeature(id, key)
     return not (flags and flags[key] == false)
 end
 
--- A module, a catalog entry or a skin id.
 -- EllesmereUI's version answer, read once: it can't change during a session, and this runs on
 -- every hooked call.
 local supportedVersion
 
+-- Whether skinning, and the given module, catalog entry or skin id, is on.
 function ns.IsEnabled(module)
     if type(module) == "string" then return ns.IsEnabled(ns.skinCatalogByID[module]) end
     local db = EUIAdditionalSkinningDB

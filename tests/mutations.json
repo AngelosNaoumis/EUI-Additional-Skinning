@@ -319,6 +319,15 @@
     "expect": "no GearQuest pass after skinning was switched off and on"
   },
   {
+    "id": "gearquest-window-border-host",
+    "why": "The window border frame is kept, so Off hides it and Manual reuses it.",
+    "file": "Skins/GearQuestForever.lua",
+    "find": "                    manualHost = host\n",
+    "replace": "",
+    "spec": "gearquestforever",
+    "expect": "window border shown while Off"
+  },
+  {
     "id": "gearquest-late-name",
     "why": "A quest name GearQuest has later replaces the empty one.",
     "file": "Integrations/GearQuest/Arrow.lua",

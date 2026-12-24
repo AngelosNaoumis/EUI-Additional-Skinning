@@ -7,9 +7,9 @@ local layers = setmetatable({}, {__mode = "k"})
 local clipHosts = setmetatable({}, {__mode = "k"})
 local DIVIDER_AXES = {"vertical", "horizontal"}
 local STYLE_FIELDS = {"size", "px", "texture", "r", "g", "b", "a", "offX", "offY", "shiftX", "shiftY", "sizeKey", "behind"}
--- Border size steps, as EllesmereUI.BORDER_LABEL_OF_STEP (copied: we load before its options).
 -- EllesmereUI's default accent, for an EllesmereUI without its accent colour.
 local ACCENT_FALLBACK = {r = ns.Palette.DEFAULT_ACCENT[1], g = ns.Palette.DEFAULT_ACCENT[2], b = ns.Palette.DEFAULT_ACCENT[3]}
+-- Border size steps, as EllesmereUI.BORDER_LABEL_OF_STEP (copied: we load before its options).
 local STEP_OF = { none = 0, thin = 1, normal = 2, heavy = 3, strong = 4 }
 ns.BORDER_STEP_OF = STEP_OF
 ns.BORDER_LABEL_OF_STEP = { [0] = "none", "thin", "normal", "heavy", "strong" }

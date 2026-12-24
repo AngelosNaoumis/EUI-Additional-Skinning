@@ -145,41 +145,42 @@ local function Install(Ctx)
             Skin.Hide(T(frame.portrait))
         end
         local flat = Skin.Flat(frame, C.panel, C.panelAlpha)
+        local manualHost, fallbackHost -- our border frames on the window
         local function ApplyLogBorder()
             if not (frame and H.Allowed(frame)) then return end
             local mode = ns.ResolvedBorderMode(ID, "window")
             local nativeHost = ns.NativeWindowBorder(frame)
             if mode == "off" then
-                if frame.gqManualHost and frame.gqManualHost.Hide then frame.gqManualHost:Hide() end
+                if manualHost and manualHost.Hide then manualHost:Hide() end
                 if nativeHost and nativeHost.Hide then nativeHost:Hide() end
-                if frame.gqFallbackHost and frame.gqFallbackHost.Hide then frame.gqFallbackHost:Hide() end
+                if fallbackHost and fallbackHost.Hide then fallbackHost:Hide() end
                 for i = 1, 4 do flat.edges[i]:Hide() end
                 return
             end
             if mode == "manual" then
                 if nativeHost and nativeHost.Hide then nativeHost:Hide() end
-                if frame.gqFallbackHost and frame.gqFallbackHost.Hide then frame.gqFallbackHost:Hide() end
-                if frame.gqManualHost == nil then
+                if fallbackHost and fallbackHost.Hide then fallbackHost:Hide() end
+                if manualHost == nil then
                     local host = ns.CreateLayerHost(frame, 6)
                     if host.SetAllPoints then host:SetAllPoints(frame) end
                     ns.OwnFrames[host] = true
-                    frame.gqManualHost = host
+                    manualHost = host
                 end
-                if frame.gqManualHost then
-                    if frame.gqManualHost.Show then frame.gqManualHost:Show() end
-                    ns.ApplyConfiguredBorder(frame.gqManualHost, ID, "window")
+                if manualHost then
+                    if manualHost.Show then manualHost:Show() end
+                    ns.ApplyConfiguredBorder(manualHost, ID, "window")
                 end
                 for i = 1, 4 do flat.edges[i]:Hide() end
                 return
             end
-            if frame.gqManualHost and frame.gqManualHost.Hide then frame.gqManualHost:Hide() end
+            if manualHost and manualHost.Hide then manualHost:Hide() end
             if nativeHost and nativeHost.Show then nativeHost:Show() end
             if ns.EUI.HasWindowBorders() and ns.EUI.AtlasBorder(frame) then
                 local host = ns.NativeWindowBorder(frame)
                 if host then ns.OwnFrames[host] = true end
                 for i = 1, 4 do flat.edges[i]:Hide() end
-            elseif frame.gqFallbackHost then
-                frame.gqFallbackHost:Show()
+            elseif fallbackHost then
+                fallbackHost:Show()
                 for i = 1, 4 do flat.edges[i]:Hide() end
             elseif type(S.Shell) == "function" then
                 local borderHost = CreateFrame("Frame", nil, frame)
@@ -187,7 +188,7 @@ local function Install(Ctx)
                 borderHost:EnableMouse(false)
                 borderHost:SetFrameLevel((frame:GetFrameLevel() or 1) + 6)
                 ns.OwnFrames[borderHost] = true
-                frame.gqFallbackHost = borderHost
+                fallbackHost = borderHost
                 if pcall(S.Shell, borderHost, {noTopBar = true}) then
                     for _, r in ipairs(H.Regions(borderHost)) do
                         if r.GetObjectType and r:GetObjectType() == "Texture" and r.GetDrawLayer and r:GetDrawLayer() == "BACKGROUND" then
@@ -203,14 +204,11 @@ local function Install(Ctx)
             end
         end
         ApplyLogBorder()
-        if ns.OnBorderStyleChanged and not frame.gqBorderWatched then
-            frame.gqBorderWatched = true
-            ns.OnBorderStyleChanged(function(targetId, _, kind)
-                if (not targetId or targetId == ID) and (not kind or kind == "window") and ns.IsEnabled(module) then
-                    ApplyLogBorder()
-                end
-            end)
-        end
+        ns.OnBorderStyleChanged(function(targetId, _, kind)
+            if (not targetId or targetId == ID) and (not kind or kind == "window") and ns.IsEnabled(module) then
+                ApplyLogBorder()
+            end
+        end)
         Skin.Solid(T(frame.blackBg), C.panel, C.panelAlpha)
         for _, inset in ipairs({T(frame.listInset) or false, T(frame.detailBg) or false}) do
             if inset then

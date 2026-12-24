@@ -13,10 +13,6 @@ local ROW_SIZE = 12
 local TITLE_SIZE = 13
 local HIGHLIGHT = 0.18
 
-local function HudBorderOff()
-    return root.ResolvedBorderMode("Attune", "hud") == "off"
-end
-
 local function HasHudBorder()
     return root.HasConfiguredBorder("Attune", "hud")
 end
@@ -69,10 +65,7 @@ local function Build(frame)
     o.back = Skin.Mine(CreateFrame("Frame", nil, frame))
     o.back:SetAllPoints(frame)
     o.back:SetFrameLevel(level)
-    Bind(o.back, function(self, T)
-        local edgeKey = (not HasHudBorder() and not HudBorderOff() and not root.HasConfiguredBorder) and "border" or nil
-        Box(self, T, "bg", edgeKey)
-    end)
+    Bind(o.back, function(self, T) Box(self, T, "bg") end)
 
     o.bar = Skin.Mine(CreateFrame("Frame", nil, frame))
     o.bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
@@ -103,7 +96,6 @@ local function Style()
             if (not targetId or targetId == "Attune") and (not kind or kind == "hud") then
                 local parts = A.NextParts()
                 if parts and parts.frame and ours and ns.Modules.IsActive("nextWindow") then
-                    Theme.Refresh(ours.back)
                     SyncHudBorder(parts.frame)
                 end
             end
