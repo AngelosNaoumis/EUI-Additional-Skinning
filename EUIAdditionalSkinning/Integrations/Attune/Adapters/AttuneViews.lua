@@ -165,10 +165,6 @@ function A.NoteGraphHeight()
     graphHeight = math.max(0, ((mask.frame:GetHeight() or 50) - 50) / (zoom > 0 and zoom or 1))
 end
 
-function A.GraphHeight()
-    return graphHeight
-end
-
 local function LabelStack(h)
     local stack = 0
     for _, w in ipairs(h.labels) do

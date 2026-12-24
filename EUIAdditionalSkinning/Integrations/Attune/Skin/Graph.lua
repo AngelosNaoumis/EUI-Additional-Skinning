@@ -768,7 +768,6 @@ Theme.OnChange(function() Skin.GraphRefresh() end)
 
 ns.Modules.Register("graph", {
     requires = { "Select", "CreateNode", "SideFeeder", "GraphRoot", "GraphScroll", "Nodes", "Lines", "OrMarks", "Pan" },
-    setting = "graph",
     Enable = function()
         A.On("node", OnNode, "graph")
         A.On("sideFeeder", OnSideFeeder, "graph")

@@ -141,7 +141,6 @@ local SKIN_BORDER_MODES = {default = "Default", blizzWin = "EllesmereUI Windows"
 local SKIN_BORDER_ORDER = {"default", "blizzWin", "manual", "off"}
 
 local function BorderChanged(targetId, kind)
-    if ns.InvalidateBorderStyle then ns.InvalidateBorderStyle() end
     if ns.RefreshConfiguredBorders then ns.RefreshConfiguredBorders(targetId, nil, kind) end
 end
 

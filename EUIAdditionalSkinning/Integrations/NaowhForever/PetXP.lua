@@ -21,8 +21,6 @@ local TENTHS = 1000 -- share -> tenths of a percent
 local FALLBACK_FONT, FALLBACK_FLAGS = "Fonts\\FRIZQT__.TTF", "OUTLINE" -- when the XP bar has no inside font
 -- The pet bar sits one strata below the XP bar, so the part of it under the XP bar (its top edge)
 -- is covered by the XP bar and its border.
-local STRATA_BELOW = {TOOLTIP = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "FULLSCREEN", FULLSCREEN = "DIALOG",
-    DIALOG = "HIGH", HIGH = "MEDIUM", MEDIUM = "LOW", LOW = "BACKGROUND"}
 
 local state = setmetatable({}, {__mode = "k"}) -- XP bar -> our pieces
 local hovered = setmetatable({}, {__mode = "k"}) -- our frame -> mouse over it
@@ -146,7 +144,7 @@ end
 
 -- Before the border is drawn, so its frames start in the same strata (and after a strata change).
 local function Strata(holder, bar)
-    local strata = STRATA_BELOW[bar:GetFrameStrata()]
+    local strata = A.STRATA_BELOW[bar:GetFrameStrata()]
     if strata and holder:GetFrameStrata() ~= strata then holder:SetFrameStrata(strata) end
 end
 

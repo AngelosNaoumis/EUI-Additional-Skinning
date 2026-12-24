@@ -214,7 +214,7 @@ assert(FFD[W.survey].btnBorder:IsShown() and FFD[W.survey].bg.alpha == 1, 'round
 Attune_CreateNode({ID = 1})
 Attune_Select('10')
 -- A selection notes the chain's height, which zoom needs to fit the content.
-assert(P.Attune.GraphHeight() ~= nil and P.Attune.FitGraphContent(), 'chain height not noted on selection')
+assert(P.Attune.FitGraphContent(), 'chain height not noted on selection')
 local gs = P.Skin.GraphState()
 assert(gs.decos[node1] and gs.decos[node1]:IsShown(), 'node decoration not shown')
 -- The done badge's text is readable on its fill (the palette's text-on-fill rule).
@@ -227,7 +227,7 @@ assert(gs.orDecos[or1] and gs.orDecos[or1]:IsShown(), 'OR pill not shown')
 assert(gs.side and gs.side:IsShown(), 'side box not styled')
 assert(gs.head and gs.head.clip:IsShown(), 'chain header not shown')
 local wash
-for _, region in ipairs(nextRow.regions) do if region.layer == 'HIGHLIGHT' and P.Skin.IsMine(region) then wash = region end end
+for _, region in ipairs(nextRow.regions) do if region.layer == 'HIGHLIGHT' and ns.OwnFrames[region] then wash = region end end
 assert(wash and nextRow.regions[2].alpha == 0, 'Next window row wash missing, or the native highlight still shown')
 local nextHudHost
 for _, child in ipairs(nextFrame.children) do if ns.OwnFrames[child] then nextHudHost = child end end

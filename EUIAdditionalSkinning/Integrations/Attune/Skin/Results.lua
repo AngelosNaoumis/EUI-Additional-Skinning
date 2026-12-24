@@ -189,7 +189,6 @@ end)
 
 ns.Modules.Register("results", {
     requires = { "ToggleView", "Results", "Lang" },
-    setting = "results",
     Enable = function()
         A.On("resultList", function() Apply(false) end, "results")
         A.On("resultRows", OnRows, "results")

@@ -423,7 +423,6 @@ end
 
 function Kit.AttachCaret(edit)
     local caret = edit:CreateTexture(nil, "OVERLAY", nil, 7)
-    edit.fnCaret = caret
     caret:SetWidth(2)
     caret:SetHeight(14)
     caret:Hide()

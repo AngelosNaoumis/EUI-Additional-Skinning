@@ -397,7 +397,6 @@ end
 
 ns.Modules.Register("window", {
     requires = { "Frame", "ToggleView", "MainFrame", "Chrome", "Survey", "ResultsButton", "WindowParts", "Texts" },
-    setting = "window",
     Enable = function()
         A.On("window", Apply, "window")
         A.On("view", OnView, "window")

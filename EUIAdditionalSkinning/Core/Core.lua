@@ -44,6 +44,10 @@ function ns.IsVisible(frame)
     return ok and not (issecretvalue and issecretvalue(visible)) and visible and true or false
 end
 
+-- The frame strata one step below each strata.
+ns.STRATA_BELOW = {TOOLTIP = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "FULLSCREEN", FULLSCREEN = "DIALOG",
+    DIALOG = "HIGH", HIGH = "MEDIUM", MEDIUM = "LOW", LOW = "BACKGROUND"}
+
 -- The value held between minimum and maximum.
 function ns.Clamp(value, minimum, maximum)
     return math.max(minimum, math.min(maximum, value))

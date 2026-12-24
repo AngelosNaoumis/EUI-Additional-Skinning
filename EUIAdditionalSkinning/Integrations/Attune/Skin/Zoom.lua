@@ -191,7 +191,6 @@ end
 
 ns.Modules.Register("zoom", {
     requires = { "Zoom", "Select", "GraphRoot", "GraphScroll", "StoredZoom", "Pan" },
-    setting = "zoom",
     Enable = function()
         A.On("zoomSlider", Attach, "zoom")
         A.On("select", Attach, "zoom")

@@ -822,7 +822,6 @@ ns.Modules.Register("search", {
         "Frame", "ToggleView", "Select", "MainFrame", "Tree",
         "Data", "StepIndex", "PatchStep", "Lang", "DB", "Path",
     },
-    setting = "search",
     Enable = function()
         if not Skin.Window() then return end
         searchOn = true

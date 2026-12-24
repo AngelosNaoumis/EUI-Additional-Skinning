@@ -461,7 +461,6 @@ function T.SetBorderStyle(ns, resolve)
             if type(style) == 'table' and type(style.size) == 'number' and style.size > 0 then return style end
         end
     end
-    ns.InvalidateBorderStyle()
 end
 
 return T

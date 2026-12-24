@@ -68,7 +68,6 @@ local function ApplyEdgeDomain(domain, mode, size)
 end
 
 local function RefreshNaowhBorders(domain)
-    if A.InvalidateBorderStyle then A.InvalidateBorderStyle() end
     if A.RefreshConfiguredBorders then A.RefreshConfiguredBorders("NaowhForever", nil, domain) end
 end
 

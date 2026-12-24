@@ -352,10 +352,6 @@ function ns.SetSkinBorderMode(id, mode, kind)
     cfg.mode = mode
 end
 
-function ns.InvalidateBorderStyle()
-    styleCache = {}
-end
-
 local function WatchWindowBorderChanges()
     if windowBorderWatched then return end
     if not EUI.HasWindowBorders() then return end
@@ -363,8 +359,7 @@ local function WatchWindowBorderChanges()
     local function Run()
         if not queued or (InCombatLockdown and InCombatLockdown()) then return end
         queued = false
-        ns.InvalidateBorderStyle()
-        if ns.RefreshConfiguredBorders then ns.RefreshConfiguredBorders(nil, "blizzWin") end
+        ns.RefreshConfiguredBorders(nil, "blizzWin")
     end
     windowBorderWatched = EUI.WatchWindowBorders(function()
         if queued then return end
@@ -636,11 +631,11 @@ end
 -- to borders that resolve to that border source; targetKind isolates window vs hud updates.
 -- In combat one refresh of everything is held until combat ends, whatever was asked for.
 function ns.RefreshConfiguredBorders(targetId, onlyMode, targetKind)
+    styleCache = {}
     if InCombatLockdown and InCombatLockdown() then
         combatQueue[ns.RefreshConfiguredBorders] = true
         return
     end
-    styleCache = {}
     local kindFilter = targetKind or (targetId == "hud" and "hud") or nil
     for frame, record in pairs(layers) do
         local recKind = record.kind or DefaultKind(record.skinId)

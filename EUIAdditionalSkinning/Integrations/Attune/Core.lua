@@ -113,7 +113,7 @@ local function Enable(def)
 end
 
 local function Check(def)
-    if def.status == "active" or def.status == "failed" or def.status == "off" then return end
+    if def.status == "active" or def.status == "failed" then return end
     local missing, waiting = {}, false
     for _, cap in ipairs(def.requires) do
         local has = P.Attune.Has(cap)

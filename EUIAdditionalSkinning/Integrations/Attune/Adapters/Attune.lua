@@ -143,33 +143,28 @@ function A.Hook(name, handler, moduleId)
 end
 
 local HOOK_POINTS = {
-    window = { cap = "Frame", name = "Attune_Frame" },
-    view = { cap = "ToggleView", name = "Attune_ToggleView" },
-    portrait = { cap = "Portrait", name = "Attune_UpdateWindowPortrait" },
-    select = { cap = "Select", name = "Attune_Select" },
-    node = { cap = "CreateNode", name = "Attune_CreateNode" },
-    sideFeeder = { cap = "SideFeeder", name = "Attune_DrawSideFeeder" },
-    zoom = { cap = "Zoom", name = "Attune_ApplyGraphZoom" },
-    zoomSlider = { cap = "Zoom", name = "Attune_CreateZoomSlider" },
-    pan = { cap = "Pan", name = "Attune_ApplyGraphPan" },
-    iconView = { cap = "IconView", name = "Attune_SetIconView" },
-    reloadTree = { cap = "ReloadTree", name = "Attune_ReloadAttuneTree" },
-    questDetail = { cap = "QuestDetail", name = "Attune_ShowQuestDetail" },
-    questDetailHide = { cap = "QuestDetail", name = "Attune_HideQuestDetail" },
-    questRewards = { cap = "QuestRewards", name = "Attune_ShowQuestRewards" },
-    resultList = { cap = "Results", name = "Attune_ShowResultList" },
-    resultRows = { cap = "Results", name = "Attune_UpdateResultScroll" },
-    nextLayout = { cap = "NextWindow", name = "Attune_NextFrameLayout" },
-    nextUpdate = { cap = "NextWindow", name = "Attune_NextFrameUpdate" },
-    skipCheck = { cap = "SkipCheck", name = "Attune_CreateSkipCheck" },
-    skipCheckUpdate = { cap = "SkipCheck", name = "Attune_UpdateSkipCheck" },
-    statLabels = { cap = "StatLabels", name = "Attune_RefreshOpenStatLabels" },
+    window = "Attune_Frame",
+    view = "Attune_ToggleView",
+    select = "Attune_Select",
+    node = "Attune_CreateNode",
+    sideFeeder = "Attune_DrawSideFeeder",
+    zoomSlider = "Attune_CreateZoomSlider",
+    pan = "Attune_ApplyGraphPan",
+    iconView = "Attune_SetIconView",
+    questDetail = "Attune_ShowQuestDetail",
+    questRewards = "Attune_ShowQuestRewards",
+    resultList = "Attune_ShowResultList",
+    resultRows = "Attune_UpdateResultScroll",
+    nextLayout = "Attune_NextFrameLayout",
+    nextUpdate = "Attune_NextFrameUpdate",
+    skipCheck = "Attune_CreateSkipCheck",
+    skipCheckUpdate = "Attune_UpdateSkipCheck",
+    statLabels = "Attune_RefreshOpenStatLabels",
 }
 
 function A.On(point, handler, moduleId)
-    local entry = HOOK_POINTS[point]
-    if not entry then return false end
-    return A.Hook(entry.name, handler, moduleId)
+    local name = HOOK_POINTS[point]
+    return name ~= nil and A.Hook(name, handler, moduleId)
 end
 
 function A.HookMethod(object, method, handler, moduleId)

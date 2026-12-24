@@ -7,7 +7,6 @@ local Config = NS.Config
 local function DB() return Config:Get() end
 local function Changed(what)
     A.SettingChanged(true, what)
-    if A.InvalidateBorderStyle then A.InvalidateBorderStyle() end
     if A.RefreshConfiguredBorders then A.RefreshConfiguredBorders("NaowhForever") end
 end
 

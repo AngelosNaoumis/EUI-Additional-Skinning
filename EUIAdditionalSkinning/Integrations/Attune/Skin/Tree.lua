@@ -421,7 +421,6 @@ end)
 
 ns.Modules.Register("tree", {
     requires = { "ToggleView", "Tree", "IconView", "MainFrame" },
-    setting = "tree",
     Enable = function()
         A.On("view", function()
             ApplyIconView()

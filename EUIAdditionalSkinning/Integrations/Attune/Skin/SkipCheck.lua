@@ -78,7 +78,6 @@ end
 
 ns.Modules.Register("skipCheck", {
     requires = { "SkipCheck", "GraphScroll" },
-    setting = "graph",
     Enable = function()
         A.On("skipCheck", Style, "skipCheck")
         A.On("skipCheckUpdate", Update, "skipCheck")

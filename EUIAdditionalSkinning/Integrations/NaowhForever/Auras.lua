@@ -51,7 +51,3 @@ function Auras:Initialize(naowh, db, isSkinned, isAccessible, createBorder)
     Hook(pvp and pvp.Icon)
     Hook(raid and raid.Icon)
 end
-
-function Auras:IsHooked()
-    return next(self.hooked) ~= nil
-end

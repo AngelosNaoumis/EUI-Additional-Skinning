@@ -118,7 +118,6 @@ end
 
 ns.Modules.Register("nextWindow", {
     requires = { "NextWindow" },
-    setting = "nextWindow",
     Enable = function()
         A.On("nextLayout", Style, "nextWindow")
         A.On("nextUpdate", Style, "nextWindow")

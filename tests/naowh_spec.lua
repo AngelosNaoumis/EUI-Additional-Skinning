@@ -803,7 +803,7 @@ EllesmereUI._applyBlizzardConfiguredBorder = applyBorder
 original.PvP = {Icon = {New = function() return {} end}}
 T.loaded.NaowhForever_Combat = true
 T.Fire('ADDON_LOADED', 'NaowhForever_Combat')
-assert(A.Naowh.Auras:IsHooked(), 'PvP aura icons not hooked once NaowhForever_Combat loaded')
+assert(next(A.Naowh.Auras.hooked), 'PvP aura icons not hooked once NaowhForever_Combat loaded')
 original.PvP = nil
 search:GetScript('OnTextChanged')()
 clear:GetScript('OnClick')()

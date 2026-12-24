@@ -61,8 +61,6 @@ local EDGE_FIELDS = {"gqBorderTop", "gqBorderBottom", "gqBorderLeft", "gqBorderR
 -- The side tabs (our addition): 3px further right and one strata under the window, so their
 -- overlap sits behind it.
 local SIDE_TABS_SHIFT = 3
-local STRATA_BELOW = {TOOLTIP = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "FULLSCREEN", FULLSCREEN = "DIALOG",
-    DIALOG = "HIGH", HIGH = "MEDIUM", MEDIUM = "LOW", LOW = "BACKGROUND"}
 
 local function GQ()
     local gq = rawget(_G, "GearQuest")
@@ -394,7 +392,7 @@ local function Install(Ctx)
     -- again on every page change (LayoutSideTabs) and when it drops the window to MEDIUM.
     local function LowerSideTabs(frame)
         local rail = frame and frame.sideTabRail
-        local below = rail and STRATA_BELOW[frame:GetFrameStrata()]
+        local below = rail and ns.STRATA_BELOW[frame:GetFrameStrata()]
         if below and rail:GetFrameStrata() ~= below then rail:SetFrameStrata(below) end
     end
     local function PlaceSideTabs(frame)

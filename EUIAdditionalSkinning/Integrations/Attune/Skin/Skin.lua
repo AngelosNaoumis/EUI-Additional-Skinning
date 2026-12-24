@@ -12,16 +12,10 @@ ns.Skin = Skin
 
 local marks = setmetatable({}, { __mode = "k" })
 local undo = setmetatable({}, { __mode = "k" })
-local mine = setmetatable({}, { __mode = "k" })
 
 function Skin.Mine(object)
-    mine[object] = true
     ns.RegisterMine(object)
     return object
-end
-
-function Skin.IsMine(object)
-    return mine[object] == true
 end
 
 function Skin.Once(object, tag)

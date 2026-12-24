@@ -107,7 +107,3 @@ end)
 ns.OnEvent("ADDON_LOADED", function(_, name)
     if name == BAGS then FlushBags() end
 end)
-
-if ns.OnBorderStyleChanged then
-    ns.OnBorderStyleChanged(FlushPending)
-end

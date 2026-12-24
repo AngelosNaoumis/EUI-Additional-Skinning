@@ -13,24 +13,24 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `ns.PlainNumber(value)` | Plain numeric value that is safe to compare and use in arithmetic. | `Core/Core.lua:26` |
 | `ns.IsShown(frame)` | frame:IsShown() read safely: true only for a plain shown answer. No frame, no method, a failing call or a secret answer count as not shown. | `Core/Core.lua:32` |
 | `ns.IsVisible(frame)` | frame:IsVisible() (shown with every parent) read the same way as ns.IsShown. | `Core/Core.lua:40` |
-| `ns.Clamp(value, minimum, maximum)` | The value held between minimum and maximum. | `Core/Core.lua:48` |
-| `ns.PanelColor(S, r, g, b)` | EllesmereUI's panel colour from a skin facade, or r, g, b when it is missing or not plain. The fourth result is its alpha when plain, else nil. | `Core/Core.lua:54` |
-| `ns.ValidFrame(object, allowProtected)` | True when object is a real non-forbidden UI object outside OwnFrames; protected objects pass only with allowProtected. | `Core/Core.lua:67` |
-| `ns.DB()` | - | `Core/Core.lua:80` |
-| `ns.AddOnLoaded(name)` | Returns whether a target folder has finished loading in this session. | `Core/Core.lua:86` |
-| `ns.BagBordersEnabled()` | The optional EllesmereUI Bags outer edge is on by default. | `Core/Core.lua:91` |
-| `ns.DebugMode()` | Debug tools are opt-in. | `Core/Core.lua:97` |
-| `ns.IsSwitchedOn(id)` | An unset value follows the default on state. | `Core/Core.lua:103` |
-| `ns.SkinFeature(id, key)` | A disabled component stores false, leaving unset components on. | `Core/Core.lua:109` |
-| `ns.IsEnabled(module)` | - | `Core/Core.lua:120` |
-| `ns.TargetEnabled(entry)` | Enable state is per character, keyed by the character's GUID. | `Core/Core.lua:139` |
-| `ns.TargetLoaded(entry)` | - | `Core/Core.lua:150` |
-| `ns.LoadSkin(entry)` | A queued factory stays eligible until the host facade and target are both ready. | `Core/Core.lua:177` |
-| `ns.DefineSkin(id, factory)` | Store a lazy adapter without running any target-specific code. | `Core/Core.lua:193` |
-| `ns.RegisterModule(id, label, available, install)` | - | `Core/Core.lua:201` |
-| `ns.Apply()` | - | `Core/Core.lua:250` |
-| `ns.OnEvent(event, callback)` | - | `Core/Core.lua:270` |
-| `ns.Status(entry)` | - | `Core/Core.lua:311` |
+| `ns.Clamp(value, minimum, maximum)` | The value held between minimum and maximum. | `Core/Core.lua:52` |
+| `ns.PanelColor(S, r, g, b)` | EllesmereUI's panel colour from a skin facade, or r, g, b when it is missing or not plain. The fourth result is its alpha when plain, else nil. | `Core/Core.lua:58` |
+| `ns.ValidFrame(object, allowProtected)` | True when object is a real non-forbidden UI object outside OwnFrames; protected objects pass only with allowProtected. | `Core/Core.lua:71` |
+| `ns.DB()` | - | `Core/Core.lua:84` |
+| `ns.AddOnLoaded(name)` | Returns whether a target folder has finished loading in this session. | `Core/Core.lua:90` |
+| `ns.BagBordersEnabled()` | The optional EllesmereUI Bags outer edge is on by default. | `Core/Core.lua:95` |
+| `ns.DebugMode()` | Debug tools are opt-in. | `Core/Core.lua:101` |
+| `ns.IsSwitchedOn(id)` | An unset value follows the default on state. | `Core/Core.lua:107` |
+| `ns.SkinFeature(id, key)` | A disabled component stores false, leaving unset components on. | `Core/Core.lua:113` |
+| `ns.IsEnabled(module)` | - | `Core/Core.lua:124` |
+| `ns.TargetEnabled(entry)` | Enable state is per character, keyed by the character's GUID. | `Core/Core.lua:143` |
+| `ns.TargetLoaded(entry)` | - | `Core/Core.lua:154` |
+| `ns.LoadSkin(entry)` | A queued factory stays eligible until the host facade and target are both ready. | `Core/Core.lua:181` |
+| `ns.DefineSkin(id, factory)` | Store a lazy adapter without running any target-specific code. | `Core/Core.lua:197` |
+| `ns.RegisterModule(id, label, available, install)` | - | `Core/Core.lua:205` |
+| `ns.Apply()` | - | `Core/Core.lua:254` |
+| `ns.OnEvent(event, callback)` | - | `Core/Core.lua:274` |
+| `ns.Status(entry)` | - | `Core/Core.lua:315` |
 
 ## Core/Settings.lua
 
@@ -62,17 +62,16 @@ How to use these in a skin: [SKIN-DEVELOPMENT.md](../SKIN-DEVELOPMENT.md).
 | `ns.EditBorderConfig(id, kind)` | Return a writable border config table inside EUIAdditionalSkinningDB.borders for nil/"hud" or (id, kind). | `Engine/Borders.lua:283` |
 | `ns.ResetSkinBorderConfig(id, kind)` | Clear a border override so the domain/skin inherits its global default again (or resets global defaults). | `Engine/Borders.lua:303` |
 | `ns.SetSkinBorderMode(id, mode, kind)` | - | `Engine/Borders.lua:333` |
-| `ns.InvalidateBorderStyle()` | - | `Engine/Borders.lua:355` |
-| `ns.AfterCombat(fn)` | Run fn once when combat ends. Only Skins/EllesmereUIBags.lua uses it (it has no skin session); skins use the session's C.Defer instead. | `Engine/Borders.lua:456` |
-| `ns.GetConfiguredBorderStyle(id, kind)` | The border style for a skin and domain from the Window/HUD border settings, or nil when off. | `Engine/Borders.lua:473` |
-| `ns.HasConfiguredBorder(id, kind)` | Whether a configured border style is set (ns.ApplyConfiguredBorder can draw one). | `Engine/Borders.lua:479` |
-| `ns.DrawConfiguredBorder(frame, style)` | Render the resolved configured style and record the decorative children as owned. | `Engine/Borders.lua:502` |
-| `ns.ApplyConfiguredBorder(frame, id, kind)` | Apply one edge in place. The host renderer may show its owner, so restore hidden owners. | `Engine/Borders.lua:527` |
-| `ns.SetConfiguredBorderColor(frame, r, g, b, a)` | Tint an existing edge or divider, or restore its configured color when called without a tint. | `Engine/Borders.lua:570` |
-| `ns.RefreshConfiguredBorders(targetId, onlyMode, targetKind)` | Refresh already-owned borders and seams when their host style is edited. onlyMode limits it to borders that resolve to that border source; targetKind isolates window vs hud updates. In combat one refresh of everything is held until combat ends, whatever was asked for. | `Engine/Borders.lua:638` |
-| `ns.OnBorderStyleChanged(fn)` | - | `Engine/Borders.lua:674` |
-| `ns.ApplyConfiguredDividerV(frame, iconOnRight, id, kind)` | - | `Engine/Borders.lua:680` |
-| `ns.ApplyConfiguredDividerH(frame, atTop, id, kind)` | - | `Engine/Borders.lua:684` |
+| `ns.AfterCombat(fn)` | Run fn once when combat ends. Only Skins/EllesmereUIBags.lua uses it (it has no skin session); skins use the session's C.Defer instead. | `Engine/Borders.lua:451` |
+| `ns.GetConfiguredBorderStyle(id, kind)` | The border style for a skin and domain from the Window/HUD border settings, or nil when off. | `Engine/Borders.lua:468` |
+| `ns.HasConfiguredBorder(id, kind)` | Whether a configured border style is set (ns.ApplyConfiguredBorder can draw one). | `Engine/Borders.lua:474` |
+| `ns.DrawConfiguredBorder(frame, style)` | Render the resolved configured style and record the decorative children as owned. | `Engine/Borders.lua:497` |
+| `ns.ApplyConfiguredBorder(frame, id, kind)` | Apply one edge in place. The host renderer may show its owner, so restore hidden owners. | `Engine/Borders.lua:522` |
+| `ns.SetConfiguredBorderColor(frame, r, g, b, a)` | Tint an existing edge or divider, or restore its configured color when called without a tint. | `Engine/Borders.lua:565` |
+| `ns.RefreshConfiguredBorders(targetId, onlyMode, targetKind)` | Refresh already-owned borders and seams when their host style is edited. onlyMode limits it to borders that resolve to that border source; targetKind isolates window vs hud updates. In combat one refresh of everything is held until combat ends, whatever was asked for. | `Engine/Borders.lua:633` |
+| `ns.OnBorderStyleChanged(fn)` | - | `Engine/Borders.lua:669` |
+| `ns.ApplyConfiguredDividerV(frame, iconOnRight, id, kind)` | - | `Engine/Borders.lua:675` |
+| `ns.ApplyConfiguredDividerH(frame, atTop, id, kind)` | - | `Engine/Borders.lua:679` |
 
 ## Engine/Skin.lua
 

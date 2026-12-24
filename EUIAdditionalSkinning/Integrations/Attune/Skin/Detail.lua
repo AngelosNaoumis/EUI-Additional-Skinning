@@ -262,7 +262,6 @@ end)
 
 ns.Modules.Register("detail", {
     requires = { "QuestDetail", "QuestRewards", "Select", "CreateNode", "Lang" },
-    setting = "detail",
     Enable = function()
         A.On("questDetail", OnDetail, "detail")
         A.On("questRewards", OnRewards, "detail")
