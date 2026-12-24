@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-24
+
 ### Fixed
 
 - Auctionator was skinned while EllesmereUI's auction house window was set to Classic. It now keeps
@@ -525,8 +527,9 @@ settings saved in an older shape start from their defaults.
 
 - Initial release.
 
-[Unreleased]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.2.1...HEAD
-[3.2.1]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.2.0...v3.2.1
+[Unreleased]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.2.0...v3.3.0
+[3.2.1]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.2.0...5f866a17fa70c057343f727d9b5194e8c719794b
 [3.2.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/AngelosNaoumis/EUI-Additional-Skinning/compare/v2.4.0...v3.0.0
