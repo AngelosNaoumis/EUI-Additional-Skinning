@@ -556,20 +556,19 @@ local function Excluded(frame)
 end
 
 local drainQueued = false
+local function Drain(queue)
+    for frame in pairs(queue) do
+        queue[frame] = nil
+        if AccessibleFrame(frame) then ApplyEdge(frame) end
+    end
+end
 local function DrainEdges()
     drainQueued = false
-    for frame in pairs(edgeQueue) do
-        edgeQueue[frame] = nil
-        ApplyEdge(frame)
-    end
+    Drain(edgeQueue)
 end
 
 A.OnEvent("PLAYER_REGEN_ENABLED", function()
-    if not next(heldEdges) or not NS.Live() then return end
-    for frame in pairs(heldEdges) do
-        heldEdges[frame] = nil
-        if AccessibleFrame(frame) then ApplyEdge(frame) end
-    end
+    if next(heldEdges) and NS.Live() then Drain(heldEdges) end
 end)
 
 -- defer: apply on the next frame (coalesced), once the caller has finished setting the frame up.
@@ -989,10 +988,7 @@ local function FlushEdges()
     if not NS.Live() then return end
     edgeStyleCache = nil
     EdgeStyle()
-    for frame in pairs(edgeQueue) do
-        edgeQueue[frame] = nil
-        ApplyEdge(frame)
-    end
+    Drain(edgeQueue)
     if db.focusCastBorder or db.topBarBorders or db.gcdBorders then
         local ok, err = pcall(QueueExtras)
         if not ok then lastError = tostring(err) end

@@ -300,13 +300,10 @@ function Theme.Status(state)
     return scheme[state] or scheme.unknown
 end
 
-function Theme.SetStatusScheme(key)
-    if not STATUS[key] then return false end
-    -- Always repaints: the options page (and its reset) has saved the value before calling this.
-    ns.SetSetting("statusScheme", key, "modern")
+-- After the options page or a reset saved a scheme.
+function Theme.ApplyStatusScheme()
     RepaintAll()
     Notify()
-    return true
 end
 
 ns.OnReady(function()

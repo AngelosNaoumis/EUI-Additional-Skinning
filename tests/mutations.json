@@ -259,7 +259,7 @@
     "id": "borders-combat-refresh",
     "why": "A border change made in combat is held and drawn when combat ends.",
     "file": "Engine/Borders.lua",
-    "find": "        combatQueue[RefreshAll] = true\n",
+    "find": "        combatQueue[ns.RefreshConfiguredBorders] = true\n",
     "replace": "",
     "spec": "borders",
     "expect": "a border change made in combat was lost"
@@ -268,7 +268,7 @@
     "id": "settings-reset-applies",
     "why": "Reset to Defaults applies the default of every changed setting.",
     "file": "Core/Settings.lua",
-    "find": "    for _, setting in ipairs(changed) do setting.apply(setting.default) end\n",
+    "find": "    if entry and stored then ApplyDefaults(entry, stored) end\n",
     "replace": "",
     "spec": "settings",
     "expect": "reset did not apply the defaults of the changed settings"
@@ -277,8 +277,8 @@
     "id": "attune-status-repaint",
     "why": "The status scheme repaints although the options page saved it first.",
     "file": "Integrations/Attune/Theme.lua",
-    "find": "    ns.SetSetting(\"statusScheme\", key, \"modern\")\n",
-    "replace": "    if ns.Setting(\"statusScheme\", \"modern\") == key then return true end\n",
+    "find": "function Theme.ApplyStatusScheme()\n    RepaintAll()\n",
+    "replace": "function Theme.ApplyStatusScheme()\n",
     "spec": "attune_extras",
     "expect": "a new status scheme did not repaint"
   },
@@ -295,26 +295,26 @@
     "id": "oneforall-depth-reset",
     "why": "A constructor error does not leave the wrapper depth raised.",
     "file": "Skins/OneForAll.lua",
-    "find": "if depthAt ~= now then depth, depthAt = 0, now end",
-    "replace": "depthAt = now",
+    "find": "        depth = 0\n        Flush()\n",
+    "replace": "        Flush()\n",
     "spec": "oneforall",
     "expect": "button not styled as it was built after a constructor error"
   },
   {
     "id": "oneforall-queue-depth",
-    "why": "A depth left over from an earlier frame does not hold the queue.",
+    "why": "New work queues a flush whatever the wrapper depth is.",
     "file": "Skins/OneForAll.lua",
-    "find": "if depth > 0 and depthAt == GetTime() then return end",
-    "replace": "if depth > 0 then return end",
+    "find": "        H.Queue(\"flush\", LateFlush)\n",
+    "replace": "        if depth == 0 then H.Queue(\"flush\", LateFlush) end\n",
     "spec": "oneforall",
-    "expect": "new art not queued after a constructor error"
+    "expect": "settings reorder arrow missed"
   },
   {
     "id": "gearquest-queue-after-off",
     "why": "A pass skipped while the skin is off does not block later ones.",
     "file": "Skins/GearQuestForever.lua",
-    "find": "    local function RunPass()\n        queued = false\n        Pass()\n",
-    "replace": "    local function RunPass()\n        if ns.IsEnabled(module) then queued = false end\n        Pass()\n",
+    "find": "    QueuePass = function() H.Queue(\"pass\", Pass) end\n",
+    "replace": "    local queued\n    QueuePass = function()\n        if queued then return end\n        queued = true\n        C_Timer.After(0, Guard(function() queued = false; Pass() end))\n    end\n",
     "spec": "gearquestforever",
     "expect": "no GearQuest pass after skinning was switched off and on"
   },
@@ -349,7 +349,7 @@
     "id": "bge-border-on-pass",
     "why": "Switching the HUD border on runs a pass.",
     "file": "Skins/BattlegroundEnemiesFixed.lua",
-    "find": "            if has then H.Queue(\"borderStyle\", StyleExisting) end\n",
+    "find": "            if has and not had then H.Queue(\"borderStyle\", StyleExisting) end\n",
     "replace": "",
     "spec": "battlegroundenemiesfixed",
     "expect": "divider did not appear when the HUD border was switched on"

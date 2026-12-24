@@ -242,7 +242,7 @@ local function Install(Ctx)
         for _, name in ipairs(POPUPS) do WalkIfShown(Global(name)) end
     end
 
-    local queued, QueuePass = false
+    local QueuePass
     local popupHooked = {}
     local function HookPopupList(list)
         for _, name in ipairs(list) do
@@ -265,16 +265,7 @@ local function Install(Ctx)
     end)
     -- One pass on the next frame, however many hooked methods ran in this one. GearQuest's staged
     -- builds (rank-list warm-up, focus zone) end in a single Refresh, so no longer wait is needed.
-    -- queued is cleared outside Guard, which skips the pass while the skin is off.
-    local function RunPass()
-        queued = false
-        Pass()
-    end
-    QueuePass = function()
-        if queued then return end
-        queued = true
-        C_Timer.After(0, RunPass)
-    end
+    QueuePass = function() H.Queue("pass", Pass) end
 
     local function Wanted(name)
         if type(name) ~= "string" then return false end

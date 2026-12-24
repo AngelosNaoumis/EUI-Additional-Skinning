@@ -8,9 +8,7 @@ ns.RegisterSkinSettings("Attune", {
         {key = "statusScheme", type = "dropdown", label = "Status Colors", default = "modern",
             values = {modern = "Modern", classic = "Attune Classic"}, order = {"modern", "classic"},
             tooltip = "Colors of done, ready and locked steps. Attune Classic keeps Attune's own tones.",
-            apply = function(value)
-                if P and P.Theme and P.ready then P.Theme.SetStatusScheme(value) end
-            end},
+            apply = function() if P and P.Theme and P.ready then P.Theme.ApplyStatusScheme() end end},
     }},
     {section = "WINDOW", settings = {
         {key = "windowScale", type = "slider", label = "Window Scale", default = 100, min = 70, max = 130, step = 5,

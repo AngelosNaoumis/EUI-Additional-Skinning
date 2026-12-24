@@ -632,14 +632,12 @@ local function DrawDivider(frame, axis, near, refresh, id, kind)
     return true
 end
 
-local function RefreshAll() ns.RefreshConfiguredBorders() end
-
 -- Refresh already-owned borders and seams when their host style is edited. onlyMode limits it
 -- to borders that resolve to that border source; targetKind isolates window vs hud updates.
 -- In combat one refresh of everything is held until combat ends, whatever was asked for.
 function ns.RefreshConfiguredBorders(targetId, onlyMode, targetKind)
     if InCombatLockdown and InCombatLockdown() then
-        combatQueue[RefreshAll] = true
+        combatQueue[ns.RefreshConfiguredBorders] = true
         return
     end
     styleCache = {}

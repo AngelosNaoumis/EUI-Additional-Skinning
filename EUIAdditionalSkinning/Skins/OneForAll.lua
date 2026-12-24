@@ -80,7 +80,6 @@ local function Install(Ctx)
     local unpack = unpack or table.unpack
     local nodes, fonts, colours, kept, flattened, windows, hudFrames = {}, {}, {}, {}, {}, {}, {}
     local pending, deferred, busy, depth = {}, {}, false, 0
-    local depthAt -- GetTime() of the wrapped call that raised depth (one value per rendered frame)
     local windowNames, hudNames, trusted = {}, {}, {}
     local excludedNames = {OneForAllMinimapCollectorBar=true, OneForAllMinimapCollector=true,
         OneForAllLootFeed=true, OneForAllChatHideButton=true, OneForAllDungeonMapKey=true}
@@ -646,6 +645,12 @@ local function Install(Ctx)
         for _, child in ipairs(H.Children(f)) do Walk(child, (level or 0)+1) end
         if nodes[f] and nodes[f].caption then nodes[f].caption() end
     end
+    -- Runs on the frame after new work, for what no outermost wrapped call flushed. No constructor is
+    -- running then: a depth above zero was left by an error in one of OneForAll's.
+    local function LateFlush()
+        depth = 0
+        Flush()
+    end
     Queue = function(f)
         if not H.Allowed(f) or not Owned(f) then return end
         local kind = f:GetObjectType()
@@ -653,8 +658,7 @@ local function Install(Ctx)
         if kind == "Texture" then Decorative(f); return end
         if not f.GetChildren or not f.GetRegions then return end
         pending[f] = true
-        if depth > 0 and depthAt == GetTime() then return end
-        H.Queue(module, function() Flush() end)
+        H.Queue("flush", LateFlush)
     end
     local function Layout()
         if not UI.mainWindow or not UI.LayoutTabs then return end
@@ -743,19 +747,11 @@ local function Install(Ctx)
                 if busy and H.Allowed(f) and f ~= UIParent then deferred[f] = true end
                 return original(...)
             end
-            -- An error in OneForAll's constructor skips the line that lowers depth: a count left over
-            -- from an earlier frame is dropped.
-            local now = GetTime()
-            if depthAt ~= now then depth, depthAt = 0, now end
             depth = depth + 1
             local result = Pack(original(...))
             H.Safe(after, result, ...)
             depth = depth - 1
-            if depth == 0 then
-                if delayed then
-                    if next(pending) then H.Queue(module, function() Flush() end) end
-                else Flush() end
-            end
+            if depth == 0 and not delayed then Flush() end
             return unpack(result, 1, result.n)
         end
     end
@@ -784,8 +780,7 @@ local function Install(Ctx)
     Wrap(UI, "RoundRect", function(v, owner, anchor, layer, sub, c, inset, r, g, b, a, tex)
         if IsBuffCard(owner) then
             for _, t in ipairs(v[1] and v[1].pieces or {}) do H.Fade(t) end
-            -- Its own queue key: the card's NewFS calls queue Flush under `module` right after, which
-            -- would replace it (the cards OneForAll builds at login stayed unskinned).
+            -- Its own queue key, so the flush that the card's NewFS calls queue doesn't replace it.
             if SkinBuffReminder then H.Queue("buffReminder", SkinBuffReminder) end
             return
         end

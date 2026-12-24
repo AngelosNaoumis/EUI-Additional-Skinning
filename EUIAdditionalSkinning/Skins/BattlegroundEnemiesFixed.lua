@@ -372,6 +372,7 @@ local function Install(C)
     end
 
     if ns.OnBorderStyleChanged then
+        local had = ns.HasConfiguredBorder and ns.HasConfiguredBorder("BattlegroundEnemiesFixed", "hud")
         ns.OnBorderStyleChanged(function(targetId, _, kind)
             if not ns.IsEnabled(module) then return end
             if (targetId and targetId ~= "BattlegroundEnemiesFixed") or (kind and kind ~= "hud") then return end
@@ -380,7 +381,8 @@ local function Install(C)
                 if host ~= target and host.SetShown then host:SetShown(has and true or false) end
             end
             -- Dividers and icon borders first met while the border was off are drawn by a pass.
-            if has then H.Queue("borderStyle", StyleExisting) end
+            if has and not had then H.Queue("borderStyle", StyleExisting) end
+            had = has
         end)
     end
     H.Hook(enemies, "SetupButtonForNewPlayer", function(self)

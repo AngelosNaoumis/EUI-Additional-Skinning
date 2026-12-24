@@ -29,7 +29,6 @@ dofile('tests/core_stub.lua')(ns) -- Core's helpers, which the real TOC loads fi
 function ns.RegisterModule(id,_,available,install) modules[id]={available=available,install=install} end
 function ns.DefineSkin(_,fn) fn() end
 InCombatLockdown=function()return combat end
-local now=0;GetTime=function()return now end
 C_Timer={After=function(_,fn)count.timers=count.timers+1;timers[#timers+1]=fn end}
 geterrorhandler=function()return function(err)error(err)end end
 ITEM_QUALITY_COLORS={ [0]={r=.62,g=.62,b=.62}, {r=1,g=1,b=1}, {r=.12,g=1,b=0},
@@ -887,9 +886,10 @@ enabled=true;m.refresh();flush();assert(late.euiButton)
 -- An error in one of OneForAll's constructors does not stop later ones from being styled.
 local make=CreateFrame;CreateFrame=function()error('constructor failed')end
 assert(not pcall(UI.GoldButton,root,'broken',90,24));CreateFrame=make
-now=now+1;timers={};root:CreateFontString();assert(#timers>0,'new art not queued after a constructor error');flush()
+timers={};root:CreateFontString();assert(#timers>0,'new art not queued after a constructor error');flush()
 CreateFrame=function()error('constructor failed')end;assert(not pcall(UI.GoldButton,root,'broken',90,24));CreateFrame=make
-now=now+1;local recovered=UI.GoldButton(root,'recovered',90,24);assert(recovered.euiButton,'button not styled as it was built after a constructor error')
+flush();local recovered=UI.GoldButton(root,'recovered',90,24);flush();assert(recovered.euiButton,'button not styled after a constructor error')
+assert(UI.GoldButton(root,'next',90,24).euiButton,'button not styled as it was built after a constructor error')
 flush()
 combat=true;local locked=UI.GoldButton(root,'combat',90,24);assert(not locked.euiButton)
 UI.banner:SetAlpha(0);for _,t in ipairs(shells[root])do t:SetAlpha(1)end
