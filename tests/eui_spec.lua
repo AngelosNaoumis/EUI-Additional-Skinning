@@ -17,6 +17,19 @@ EllesmereUIDB = {reskinPopupsMenus = false}
 assert(EUI.Setting('reskinPopupsMenus') == false and EUI.Setting('other') == nil, 'setting read')
 EllesmereUIDB = nil
 assert(EUI.Setting('reskinPopupsMenus') == nil, 'settings without EllesmereUIDB')
+
+-- The window look: the profile's first, else the active style slot. Stock window cards.
+assert(EUI.WindowLook() == nil and EUI.StockWindowStyle('auctionhouse') == nil, 'look or style without EllesmereUI data')
+EllesmereUIDB = {fonts = 'fonts', windowSkinStyleSlots = {active = 'classic'}}
+assert(EUI.WindowLook() == 'classic', 'the active style slot was not read')
+EllesmereUI.GetActiveProfileData = function() return {look = 'modern'} end
+EllesmereUI.ProfileWindowSkinLook = function(profile, fonts) return fonts == 'fonts' and profile.look end
+assert(EUI.WindowLook() == 'modern', "the profile's look does not win over the slot")
+for style, stock in pairs({off = true, blizzard = true, classic = true, modern = false}) do
+    EllesmereUI.GetBlizzWindowStyle = function(key) return key == 'professions' and style or nil end
+    assert((EUI.StockWindowStyle('professions') == style) == stock, 'stock answer for ' .. style)
+end
+EllesmereUIDB, EllesmereUI.GetActiveProfileData, EllesmereUI.ProfileWindowSkinLook, EllesmereUI.GetBlizzWindowStyle = nil
 assert(EUI.Icon('eui-close') == 'Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png', 'icon path')
 
 -- Without the window engine every internal answers "no" quietly.

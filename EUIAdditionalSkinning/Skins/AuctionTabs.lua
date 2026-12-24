@@ -143,16 +143,9 @@ local function DefineSkin()
 
     ns.SkinModule("AuctionTabs", {
         available = function()
-            local style = ns.EUI.Call("GetBlizzWindowStyle", "auctionhouse")
-            if style ~= "off" and style ~= "blizzard" and style ~= "classic" then
-                classic = false
-                return true
-            end
-            local profile = ns.EUI.Call("GetActiveProfileData")
-            local look = ns.EUI.Call("ProfileWindowSkinLook", profile, ns.EUI.Setting("fonts"))
-            local slots = ns.EUI.Setting("windowSkinStyleSlots")
-            classic = style == "classic" or (look or (type(slots) == "table" and slots.active)) == "classic"
-            return classic
+            local stock = ns.EUI.StockWindowStyle("auctionhouse")
+            classic = stock ~= nil and (stock == "classic" or ns.EUI.WindowLook() == "classic")
+            return not stock or classic
         end,
         events = {"AUCTION_HOUSE_SHOW"},
         event = function(C)

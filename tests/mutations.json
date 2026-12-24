@@ -319,6 +319,15 @@
     "expect": "no GearQuest pass after skinning was switched off and on"
   },
   {
+    "id": "eui-classic-window-stock",
+    "why": "A window card on Classic counts as stock art.",
+    "file": "Engine/EUI.lua",
+    "find": " or style == \"classic\" then return style end",
+    "replace": " then return style end",
+    "spec": "eui",
+    "expect": "stock answer for classic"
+  },
+  {
     "id": "gearquest-window-border-host",
     "why": "The window border frame is kept, so Off hides it and Manual reuses it.",
     "file": "Skins/GearQuestForever.lua",

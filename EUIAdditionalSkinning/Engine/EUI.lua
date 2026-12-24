@@ -35,6 +35,22 @@ function EUI.Setting(key)
     if type(db) == "table" then return db[key] end
 end
 
+-- The active window look ("classic", ...): the profile's, or the active style slot's on an
+-- EllesmereUI without ProfileWindowSkinLook.
+function EUI.WindowLook()
+    local look = EUI.Call("ProfileWindowSkinLook", EUI.Call("GetActiveProfileData"), EUI.Setting("fonts"))
+    if look then return look end
+    local slots = EUI.Setting("windowSkinStyleSlots")
+    return type(slots) == "table" and slots.active or nil
+end
+
+-- The style of a Blizzard window's card ("auctionhouse", "professions", ...) when it leaves the
+-- window on stock art ("off", "blizzard" or "classic"), else nil.
+function EUI.StockWindowStyle(key)
+    local style = EUI.Call("GetBlizzWindowStyle", key)
+    if style == "off" or style == "blizzard" or style == "classic" then return style end
+end
+
 -- An EllesmereUI icon texture path (media/icons/<name>.png).
 function EUI.Icon(name)
     return ICONS .. name .. ".png"

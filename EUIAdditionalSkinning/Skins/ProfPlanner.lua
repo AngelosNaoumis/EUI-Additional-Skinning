@@ -3,8 +3,7 @@ local ADDON, ns = ...
 local function DefineSkin()
     ns.Skin("ProfPlanner", {
         available = function()
-            local style = ns.EUI.Call("GetBlizzWindowStyle", "professions")
-            return _G.ProfPlannerFrame ~= nil and style ~= "off" and style ~= "blizzard" and style ~= "classic"
+            return _G.ProfPlannerFrame ~= nil and not ns.EUI.StockWindowStyle("professions")
         end,
         autoControls = true,
         events = {"TRADE_SKILL_SHOW"},
