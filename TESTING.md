@@ -477,11 +477,11 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.8.0 on Forever.
   - `hotpaths` covers hooks that run every frame or every second: GearQuest's guide arrow (10,000
     `SetTexCoord` calls) and Forever Dungeon Journal's run tracker (3,600 `UpdateRunTracker` calls).
   - Use it for any change to per-pass code.
-  - Last release comparison (Unreleased against 2.4.0 and 2.3.2, 11 alternating trials, Lua 5.4
+  - Last release comparison (3.0.0 against 2.4.0 and 2.3.2, 11 alternating trials, Lua 5.4
     host; seconds as fastest / median; counts identical unless noted; "-" means the release has
     no such skin):
 
-    | Workload | 2.3.2 | 2.4.0 | Unreleased |
+    | Workload | 2.3.2 | 2.4.0 | 3.0.0 |
     | --- | --- | --- | --- |
     | `bge_combat` (10,000 updates) | 0.116 / 0.120 (40,000 colour writes) | 0.123 / 0.128 | 0.128 / 0.132 |
     | `auctionator` refresh x200 | 0.493 / 0.523 | 0.476 / 0.501 | 0.492 / 0.579 (noisy) |

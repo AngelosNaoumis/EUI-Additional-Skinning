@@ -29,3 +29,7 @@ At installation, follow the auctionhouse window card. Keep stock artwork under C
 share the excess across enabled extension and Auctionator tabs by reducing
 padding with PanelTemplates_TabResize. Leave Blizzard tabs and library order
 alone. Other disabled or stock windows get no changes. Reload after switching looks.
+
+## History
+
+- 3.3.0: added.

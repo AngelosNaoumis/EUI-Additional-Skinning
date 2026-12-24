@@ -64,6 +64,6 @@ Hooks only: two `Refresh` methods and three launchers. No scan outside its own f
 ## History
 
 - 2.0.0: added.
-- Unreleased: floating window, settings window, Train All confirmation and dropdown menus; icon
+- 2.4.0: floating window, settings window, Train All confirmation and dropdown menus; icon
   toggles without a box, a fixed Filter button and plain menu rows.
-- Unreleased: the minus toggle of expanded recipe headers keeps its shape, like the plus.
+- 3.2.1: the minus toggle of expanded recipe headers keeps its shape, like the plus.

@@ -11,7 +11,7 @@ Extends **EllesmereUI** styling to supported third-party addons and adds optiona
 | [Angler's Field Guide](docs/skins/AnglersFieldGuide.md) | Journal and export windows, readable spellbook text, grey-edged buttons, bordered catch toast. |
 | [Attune](docs/skins/Attune.md) | Main window, list, chain graph, zoom bar, search, and "Attune: Next" window. |
 | [RestedXP and Disenchantry](docs/skins/AuctionTabs.md) | Auction house tabs and panel controls, with separate switches. |
-| [RestedXP Guides](docs/skins/RXPGuides.md) | Guide window, step list and current step panels. |
+| [RestedXP Guides](docs/skins/RXPGuides.md) | Guide window, step list and current step panels (classic guide layout). |
 | [Profession Planner](docs/skins/ProfPlanner.md) | Profession toggle, planner window, controls and tabs. |
 | [Auctionator](docs/skins/Auctionator.md) | Auction house tabs, panels, headers, rows, bag icons, and sell controls. |
 | [BattlegroundEnemiesFixed](docs/skins/BattlegroundEnemiesFixed.md) | Enemy unit-frame borders, Health/Power dividers, trinket/objective/CC/DR icon borders; native roles and castbars kept. |
@@ -105,6 +105,7 @@ Licensed under **GPL-2.0** ([LICENSE](LICENSE); earlier MIT-licensed portions ke
 
 - **EllesmereUI** provides the look and public skinning API; **Naowh Forever** is by Naowh.
 - **GearQuest Forever** (`Integrations/GearQuest/*`, `Media/GearQuest`) and **Attune** (`Integrations/Attune/*`) include ports from **BeautifulSkins** by HeartOfD2 (MIT).
+- The **RestedXP**, **Disenchantry** and **Profession Planner** skins were contributed by gigio-santin.
 - The **Damage Meter Card** (`Integrations/DamageMeter/*`) is ported from the author's own Daylight UI plugin (AUI).
 - The **Zygor Guides Viewer** skin takes its ideas and `goal.tga` from **Zygor Bridge** by riotinprogress (MIT). Its arrow sheets are from **Waypoint Tracker** by sanjaygbhat (MIT, resized) and **Questward** by Odigo (public domain); the Fluent navigation icon is by Microsoft (MIT).
 - The **Font Awesome Free** icons (`Media/Zygor/fontawesome-*.tga`) are by Fonticons, Inc. under **CC BY 4.0**, not the GPL.

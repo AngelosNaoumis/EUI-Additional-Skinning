@@ -57,4 +57,4 @@ Angler's Field Guide has no Hunter-style target panel; no frame name is invented
 
 ## History
 
-- Unreleased: initial skin.
+- 2.3.2: initial skin.

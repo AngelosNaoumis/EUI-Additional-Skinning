@@ -2,7 +2,7 @@
 
 EllesmereUI skins for Angler's Field Guide, Attune, Auctionator, BattlegroundEnemiesFixed, BugSack,
 Deadly Boss Mods, Forever Dungeon Journal, GearQuest Forever, Hunter's Field Guide, OneForAll,
-What's Training?, Whisper Messenger, Zygor Guides Viewer and Naowh Forever, plus EllesmereUI Bags borders and a Damage Meter Card, in one addon
+Profession Planner, RestedXP Guides, RestedXP's and Disenchantry's auction house tabs, What's Training?, Whisper Messenger, Zygor Guides Viewer and Naowh Forever, plus EllesmereUI Bags borders and a Damage Meter Card, in one addon
 (WoW Forever, interface 16001). The list is `Core/Catalog.lua`. Cosmetic only, so
 **runtime cost is the first priority**.
 

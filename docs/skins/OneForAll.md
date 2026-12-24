@@ -62,5 +62,5 @@ Tab construction was inspected in the installed OneForAll 6.7.1 source. Against 
 ## History
 
 - 2.0.0: added.
-- Unreleased: more named popups; the Auction House tab and page; independent `"hud"` border styling across OneForAll's HUD elements (`RunTracker`, `LootRolls`, `TrackerMarks`, `InfoBar`, `BuffReminder` cards, `FlightTimer`, `MiniDungeonMap`, `BagsFull`, `NearbyAlert`).
-- Unreleased: new work always queues a flush for the next frame, which also clears a call depth left by an error in one of OneForAll's constructors.
+- 2.4.0: more named popups; the Auction House tab and page; independent `"hud"` border styling across OneForAll's HUD elements (`RunTracker`, `LootRolls`, `TrackerMarks`, `InfoBar`, `BuffReminder` cards, `FlightTimer`, `MiniDungeonMap`, `BagsFull`, `NearbyAlert`).
+- 3.2.1: new work always queues a flush for the next frame, which also clears a call depth left by an error in one of OneForAll's constructors.

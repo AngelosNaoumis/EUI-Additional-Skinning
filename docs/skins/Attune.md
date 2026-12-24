@@ -53,5 +53,6 @@ See `Integrations/Attune/Adapters/AttuneCompat.lua` for the full contract of Att
 ## History
 
 - 2.0.0: initial scoped skin.
-- Unreleased: replaced with a 1:1 port of `BeautifulSkins_Attune` (MIT, HeartOfD2).
-- Unreleased: status colours repaint when picked or reset; an expanded search group (up to 150 rows) shows no "+N more" row.
+- 2.4.0: replaced with a 1:1 port of `BeautifulSkins_Attune` (MIT, HeartOfD2).
+- 3.2.1: status colours repaint when picked or reset; an expanded search group (up to 150 rows) shows no "+N more" row.
+- 3.3.0: checked with Attune 16001-52; the chain header's level follows Attune's label frames.

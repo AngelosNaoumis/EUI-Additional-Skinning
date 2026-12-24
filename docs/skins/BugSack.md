@@ -92,4 +92,4 @@ after, heap 564 KB before, 354 KB after.
 - 2.0.0: added.
 - 3.2.0: rewritten for BugSack v12.1.12's layout (send button and search box in the title
   bar, Highlight between Previous and Next).
-- Unreleased: the Send bugs dialog is styled; the send button shows a press tint.
+- 3.2.0: the Send bugs dialog is styled; the send button shows a press tint.

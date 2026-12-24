@@ -49,4 +49,4 @@ moved once, tracked in a weak table. The quest list and detail repaint once when
 ## History
 
 - 2.0.0: added.
-- Unreleased: the run tracker and its rows keep one HUD border host each (`styled[frame]`) through border changes.
+- 3.2.1: the run tracker and its rows keep one HUD border host each (`styled[frame]`) through border changes.

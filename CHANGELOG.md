@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.3.0] - 2026-12-24
 
+### Added
+
+- RestedXP and Disenchantry: their auction house tabs and panel controls, each with its own switch.
+  Tabs that would run past the window's edge are narrowed to fit.
+- RestedXP Guides: the guide window, step list and current step panels (classic guide layout).
+- Profession Planner: the profession window's toggle button, the planner window, its controls and tabs.
+
+  These follow EllesmereUI's look for Blizzard's matching window and stay stock where it is stock.
+  Contributed by gigio-santin ([pull request 1](https://github.com/AngelosNaoumis/EUI-Additional-Skinning/pull/1)).
+
 ### Fixed
 
 - Auctionator was skinned while EllesmereUI's auction house window was set to Classic. It now keeps

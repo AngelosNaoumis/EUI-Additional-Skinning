@@ -87,5 +87,5 @@ re-anchored only when Whisper Messenger places it.
 ## History
 
 - 2.4.0: added.
-- Unreleased: the glyph is centred and sized like EllesmereUI's icons; Whisper Messenger's whisper
+- 3.2.1: the glyph is centred and sized like EllesmereUI's icons; Whisper Messenger's whisper
   pop-up shows beside the button while the original is hidden; Shift-click marks all read.

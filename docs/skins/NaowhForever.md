@@ -33,7 +33,9 @@ alone (a chat line says so). No border on on-screen alerts or the minimap layer 
 
 Reference sources checked on Forever with Naowh Forever 1.8.0 and EllesmereUI 10.0.7. The wrapped
 factories and the pet XP bar fields were checked again, unchanged, against the 2.0.1 source
-(EllesmereUI 10.1.3); its new Raid Reminders frames are not checked in game yet.
+(EllesmereUI 10.1.3); its new Raid Reminders frames are not checked in game yet. Against 2.9.0
+(EllesmereUI 10.2.3) every factory, frame and pet XP bar field the skin uses still exists, and the
+settings window was checked in a WoW UI simulator, not in the game.
 
 ## Frame map
 
@@ -133,3 +135,4 @@ the facade through the catalog, the player-only GCD event, and the declarative t
 
 - 2.0.0: added; settings in `EUIAdditionalSkinningDB.naowh` and EUI's options; GCD event filtered
   to the player.
+- 3.3.0: checked with Naowh Forever 2.9.0; `ns.ThemeTint` wrapped for the settings window and Home.
