@@ -219,5 +219,5 @@ function K.Panel(frame)
         a = K.PANEL_ALPHA
     end
     frame.fill:SetColorTexture(r, g, b, a)
-    if ns.ApplyConfiguredBorder then ns.ApplyConfiguredBorder(frame, "hud", "hud") end
+    ns.ApplyConfiguredBorder(frame, "hud", "hud")
 end

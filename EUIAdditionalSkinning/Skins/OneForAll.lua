@@ -921,7 +921,7 @@ local function Install(Ctx)
         if not (Ready() and f and f.GetObjectType and ns.ApplyConfiguredBorder) then return end
         local host = hudBorderHosts[f]
         if not host then
-            host = ns.CreateLayerHost and ns.CreateLayerHost(sibling and UIParent or f, 6)
+            host = ns.CreateLayerHost(sibling and UIParent or f, 6)
                 or CreateFrame("Frame", nil, sibling and UIParent or f)
             if host.SetAllPoints then host:SetAllPoints(f) end
             if host.EnableMouse then host:EnableMouse(false) end
@@ -933,7 +933,7 @@ local function Install(Ctx)
                 -- host follows them through a plain post-hook. It only shows or hides our own
                 -- host, which is safe in combat too.
                 f:HookScript("OnShow", function()
-                    if ns.IsEnabled(module) and ns.HasConfiguredBorder and ns.HasConfiguredBorder("OneForAll", "hud") then
+                    if ns.IsEnabled(module) and ns.HasConfiguredBorder("OneForAll", "hud") then
                         host:Show()
                     end
                 end)
@@ -943,7 +943,7 @@ local function Install(Ctx)
             ns.OwnFrames[host] = true
             hudBorderHosts[f] = host
         end
-        if ns.HasConfiguredBorder and ns.HasConfiguredBorder("OneForAll", "hud") then
+        if ns.HasConfiguredBorder("OneForAll", "hud") then
             if sibling and f.IsShown then host:SetShown(f:IsShown() and true or false) elseif host.Show then host:Show() end
             ns.ApplyConfiguredBorder(host, "OneForAll", "hud")
         elseif host.Hide then

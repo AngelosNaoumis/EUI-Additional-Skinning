@@ -326,9 +326,9 @@ local edgeStyleCache
 
 function EdgeStyle()
     if edgeStyleCache then return edgeStyleCache end
-    local style = A.GetConfiguredBorderStyle and A.GetConfiguredBorderStyle("NaowhForever", "hud")
+    local style = A.GetConfiguredBorderStyle("NaowhForever", "hud")
     if not style then
-        if A.HasConfiguredBorder and not A.HasConfiguredBorder("NaowhForever", "hud") then
+        if not A.HasConfiguredBorder("NaowhForever", "hud") then
             style = {size = 0, texture = SOLID, r = 0, g = 0, b = 0, a = 0}
         elseif A.GetWindowBorderStyle then
             style = A.GetWindowBorderStyle()
@@ -864,8 +864,8 @@ local function SyncTabSwitch(bar)
     local entry = tabSwitches[bar]
     if not (entry and AccessibleFrame(bar) and Skinned()) then return end
     SuppressTabEdges(bar)
-    local has = A.HasConfiguredBorder and A.HasConfiguredBorder("NaowhForever", "window")
-    if has and A.ApplyConfiguredBorder then
+    local has = A.HasConfiguredBorder("NaowhForever", "window")
+    if has then
         local host = entry.host
         if not host then
             host = CreateFrame("Frame", nil, bar)
@@ -884,7 +884,7 @@ local function SyncTabSwitch(bar)
             local btn = buttons[index]
             if A.IsShown(btn) then
                 shownCount = shownCount + 1
-                if shownCount > 1 and A.ApplyConfiguredDividerV then
+                if shownCount > 1 then
                     local sep = entry.seps[shownCount - 1]
                     if not sep then
                         sep = CreateFrame("Frame", nil, bar)
@@ -894,7 +894,7 @@ local function SyncTabSwitch(bar)
                     end
                     sep:ClearAllPoints()
                     sep:SetAllPoints(btn)
-                    if A.PlaceBelowBorder then A.PlaceBelowBorder(sep, host, math.max(1, level - 1)) end
+                    A.PlaceBelowBorder(sep, host, math.max(1, level - 1))
                     sep:Show()
                     A.ApplyConfiguredDividerV(sep, true, "NaowhForever", "window")
                 end
@@ -1279,10 +1279,10 @@ local function Debug(all)
     Print(("frames seen %d, passed over: inside another window %d, too small %d, before the skin arrived %d")
         :format(stats.watched, stats.notTop, stats.small, stats.waiting))
     local style = EdgeStyle()
-    local hudSetting = A.SkinBorderSetting and A.SkinBorderSetting("NaowhForever", "hud") or "default"
+    local hudSetting = A.SkinBorderSetting("NaowhForever", "hud") or "default"
     local sourceLabel = hudSetting == "manual" and "manual"
         or hudSetting == "blizzWin" and "EllesmereUI Windows"
-        or ("default (" .. (A.ResolvedBorderMode and A.ResolvedBorderMode("NaowhForever", "hud") == "manual"
+        or ("default (" .. (A.ResolvedBorderMode("NaowhForever", "hud") == "manual"
             and "manual" or "EllesmereUI Windows") .. ")")
     Print(("edges: %s, style %s, size %s%s, on %d item buttons, HUD elements and bars (HUD hook %s)"):format(
         sourceLabel,
@@ -1343,13 +1343,13 @@ local function WatchBorders()
         if not (A.IsEnabled() and db and NS.Live()) then return end
         if targetId and targetId ~= "NaowhForever" then return end
         if not kind or kind == "window" then
-            if not onlyMode or (A.ResolvedBorderMode and A.ResolvedBorderMode("NaowhForever", "window") == onlyMode) then
+            if not onlyMode or (A.ResolvedBorderMode("NaowhForever", "window") == onlyMode) then
                 if nativeBackdrops and nativeBackdrops.SyncBorders then nativeBackdrops.SyncBorders() end
                 SyncTabSwitches()
             end
         end
         if kind and kind ~= "hud" then return end
-        if onlyMode and A.ResolvedBorderMode and A.ResolvedBorderMode("NaowhForever", "hud") ~= onlyMode then return end
+        if onlyMode and A.ResolvedBorderMode("NaowhForever", "hud") ~= onlyMode then return end
         edgeStyleCache = nil
         local style = EdgeStyle()
         if db.useColors and ns and painted then

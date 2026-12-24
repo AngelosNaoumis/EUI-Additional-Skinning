@@ -48,10 +48,10 @@ function NS.CreateWindowBackdrops(active, createHost)
     local function MatchWindowBorder(frame, state, force)
         local edge = state.edge
         if not (edge and edge.line and edge.shadow) then return end
-        local mode = A.ResolvedBorderMode and A.ResolvedBorderMode("NaowhForever", "window") or "blizzWin"
+        local mode = A.ResolvedBorderMode("NaowhForever", "window")
         if not force and state.borderMode == mode then return end
         state.borderMode = nil
-        local nativeHost = A.NativeWindowBorder and A.NativeWindowBorder(frame)
+        local nativeHost = A.NativeWindowBorder(frame)
         if nativeHost then A.OwnFrames[nativeHost] = true end
         if mode == "off" then
             if nativeHost and nativeHost.Hide then nativeHost:Hide() end
@@ -62,7 +62,7 @@ function NS.CreateWindowBackdrops(active, createHost)
         end
         if mode == "manual" then
             if nativeHost and nativeHost.Hide then nativeHost:Hide() end
-            if A.HasConfiguredBorder and not A.HasConfiguredBorder("NaowhForever", "window") then
+            if not A.HasConfiguredBorder("NaowhForever", "window") then
                 if state.manualBorderHost and state.manualBorderHost.Hide then state.manualBorderHost:Hide() end
                 FadeNativeEdge(state, edge)
                 return
@@ -70,7 +70,7 @@ function NS.CreateWindowBackdrops(active, createHost)
             if A.ApplyConfiguredBorder then
                 local host = state.manualBorderHost
                 if not host then
-                    host = A.CreateLayerHost and A.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
+                    host = A.CreateLayerHost(frame, 6)
                     if host.SetAllPoints then host:SetAllPoints(frame) end
                     A.OwnFrames[host] = true
                     state.manualBorderHost = host

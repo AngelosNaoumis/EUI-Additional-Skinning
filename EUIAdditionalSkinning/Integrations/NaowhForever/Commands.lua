@@ -26,9 +26,9 @@ local function OnOff(value)
 end
 
 local function ModeLabel(kind)
-    local setting = A.SkinBorderSetting and A.SkinBorderSetting("NaowhForever", kind) or "default"
+    local setting = A.SkinBorderSetting("NaowhForever", kind) or "default"
     if setting == "default" then
-        local resolved = A.ResolvedBorderMode and A.ResolvedBorderMode("NaowhForever", kind) or "blizzWin"
+        local resolved = A.ResolvedBorderMode("NaowhForever", kind)
         local text = resolved == "manual" and "manual" or resolved == "off" and "off" or "EllesmereUI Windows"
         return "default (" .. text .. ")"
     end
@@ -54,11 +54,11 @@ end
 
 local function ApplyEdgeDomain(domain, mode, size)
     if mode == "default" or mode == "blizzWin" or mode == "off" then
-        if A.SetSkinBorderMode then A.SetSkinBorderMode("NaowhForever", mode, domain) end
+        A.SetSkinBorderMode("NaowhForever", mode, domain)
         return
     end
-    if A.SetSkinBorderMode then A.SetSkinBorderMode("NaowhForever", "manual", domain) end
-    local cfg = A.EditBorderConfig and A.EditBorderConfig("NaowhForever", domain)
+    A.SetSkinBorderMode("NaowhForever", "manual", domain)
+    local cfg = A.EditBorderConfig("NaowhForever", domain)
     if cfg then
         cfg.texture = "solid"
         cfg.thickness = A.BORDER_LABEL_OF_STEP[size] or "thin"
@@ -68,7 +68,7 @@ local function ApplyEdgeDomain(domain, mode, size)
 end
 
 local function RefreshNaowhBorders(domain)
-    if A.RefreshConfiguredBorders then A.RefreshConfiguredBorders("NaowhForever", nil, domain) end
+    A.RefreshConfiguredBorders("NaowhForever", nil, domain)
 end
 
 local function Edge(argument)

@@ -29,7 +29,7 @@ function ns.RegisterSharedMediaFonts()
     if not (lsm and type(lsm.Register) == "function") then return 0 end
     local registered = 0
     for _, font in ipairs(FONTS) do
-        local skip = font.skipIfLoaded and ns.AddOnLoaded and ns.AddOnLoaded(font.skipIfLoaded)
+        local skip = font.skipIfLoaded and ns.AddOnLoaded(font.skipIfLoaded)
         if not skip then
             lsm:Register("font", font.name, FONT_PATH .. font.file)
             registered = registered + 1

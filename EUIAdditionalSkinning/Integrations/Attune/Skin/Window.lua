@@ -94,7 +94,7 @@ local function Build(parts)
     local S = ns.S
     if S and type(S.Shell) == "function" and pcall(S.Shell, host, {noTopBar = true}) then
         hasNativeBorder = true
-        borderHost = root.NativeWindowBorder and root.NativeWindowBorder(host)
+        borderHost = root.NativeWindowBorder(host)
         if borderHost then root.OwnFrames[borderHost] = true end
     end
     w.borderHost = borderHost

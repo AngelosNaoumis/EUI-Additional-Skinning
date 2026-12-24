@@ -247,8 +247,8 @@ end
 local function Restore()
     frame.fill:ClearAllPoints()
     frame.fill:SetAllPoints()
-    local style = ns.GetConfiguredBorderStyle and ns.GetConfiguredBorderStyle("hud", "hud")
-    if style and ns.DrawConfiguredBorder then ns.DrawConfiguredBorder(frame, style) end
+    local style = ns.GetConfiguredBorderStyle("hud", "hud")
+    if style then ns.DrawConfiguredBorder(frame, style) end
 end
 
 function Sync()

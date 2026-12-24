@@ -90,9 +90,9 @@ function ns.ResetSkinSettings(id)
     end
     if entry and type(entry.reset) == "function" then entry.reset() end
     if entry and stored then ApplyDefaults(entry, stored) end
-    if ns.ResetSkinBorderConfig then ns.ResetSkinBorderConfig(id) end
-    if ns.RefreshButtonStyle then ns.RefreshButtonStyle(id) end
-    if ns.RefreshConfiguredBorders then ns.RefreshConfiguredBorders(id) end
+    ns.ResetSkinBorderConfig(id)
+    ns.RefreshButtonStyle(id)
+    ns.RefreshConfiguredBorders(id)
 end
 
 -------------------------------------------------------------------------------

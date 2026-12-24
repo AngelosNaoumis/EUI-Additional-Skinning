@@ -498,7 +498,7 @@ local function EnsureButtonContrast(btn, S, id)
             if not paint then
                 local painting
                 paint = function()
-                    if painting or not ns.IsEnabled() or (id and ns.IsSwitchedOn and not ns.IsSwitchedOn(id))
+                    if painting or not ns.IsEnabled() or (id and not ns.IsSwitchedOn(id))
                         or (S.IsEnabled and not S.IsEnabled()) or (label.IsForbidden and label:IsForbidden())
                         or (btn.IsForbidden and btn:IsForbidden()) or (btn.IsProtected and btn:IsProtected())
                         or (InCombatLockdown and InCombatLockdown()) then return end
@@ -557,19 +557,19 @@ local function SyncShellBorder(frame, entry)
     if InCombatLockdown and InCombatLockdown() then return end
     if (frame.IsForbidden and frame:IsForbidden()) or (frame.IsProtected and frame:IsProtected()) then return end
     local domain = (entry.opts and entry.opts.borderKind) or "window"
-    local nativeBorder = ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
+    local nativeBorder = ns.NativeWindowBorder(frame)
     if nativeBorder then ns.OwnFrames[nativeBorder] = true end
-    local mode = ns.ResolvedBorderMode and ns.ResolvedBorderMode(entry.id, domain) or "blizzWin"
+    local mode = ns.ResolvedBorderMode(entry.id, domain)
     if mode == "off" then
         if nativeBorder and nativeBorder.Hide then nativeBorder:Hide() end
         if entry.manualHost and entry.manualHost.Hide then entry.manualHost:Hide() end
         return
     end
-    if mode == "manual" and ns.ApplyConfiguredBorder then
+    if mode == "manual" then
         if nativeBorder and nativeBorder.Hide then nativeBorder:Hide() end
         local host = entry.manualHost
         if not host and CreateFrame then
-            host = ns.CreateLayerHost and ns.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
+            host = ns.CreateLayerHost(frame, 6)
             if host.SetAllPoints then host:SetAllPoints(frame) end
             ns.OwnFrames[host] = true
             entry.manualHost = host
@@ -623,7 +623,7 @@ function ns.StyledFacade(S, id)
             if type(btn) == "table" and btn.GetObjectType then
                 buttonOwners[btn] = id
                 PaintButton(btn)
-                if borderlessButtons[btn] and ns.SetNativeButtonBorderAlpha then
+                if borderlessButtons[btn] then
                     ns.SetNativeButtonBorderAlpha(btn, 0)
                 end
                 EnsureButtonContrast(btn, S, id)

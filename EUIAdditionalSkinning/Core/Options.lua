@@ -141,7 +141,7 @@ local SKIN_BORDER_MODES = {default = "Default", blizzWin = "EllesmereUI Windows"
 local SKIN_BORDER_ORDER = {"default", "blizzWin", "manual", "off"}
 
 local function BorderChanged(targetId, kind)
-    if ns.RefreshConfiguredBorders then ns.RefreshConfiguredBorders(targetId, nil, kind) end
+    ns.RefreshConfiguredBorders(targetId, nil, kind)
 end
 
 -- The manual border rows (Core/Settings.lua) in this page's row format, hidden unless the

@@ -7,7 +7,7 @@ local Config = NS.Config
 local function DB() return Config:Get() end
 local function Changed(what)
     A.SettingChanged(true, what)
-    if A.RefreshConfiguredBorders then A.RefreshConfiguredBorders("NaowhForever") end
+    A.RefreshConfiguredBorders("NaowhForever")
 end
 
 local function Toggle(text, key, tooltip, get, set)

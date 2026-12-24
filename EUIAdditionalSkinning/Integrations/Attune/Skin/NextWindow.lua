@@ -14,18 +14,18 @@ local TITLE_SIZE = 13
 local HIGHLIGHT = 0.18
 
 local function HudBorderOff()
-    return root.ResolvedBorderMode and root.ResolvedBorderMode("Attune", "hud") == "off"
+    return root.ResolvedBorderMode("Attune", "hud") == "off"
 end
 
 local function HasHudBorder()
-    return root.HasConfiguredBorder and root.HasConfiguredBorder("Attune", "hud")
+    return root.HasConfiguredBorder("Attune", "hud")
 end
 
 local function SyncHudBorder(frame)
     if not ours then return end
-    if HasHudBorder() and root.ApplyConfiguredBorder then
+    if HasHudBorder() then
         if not ours.borderHost then
-            local host = root.CreateLayerHost and root.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
+            local host = root.CreateLayerHost(frame, 6)
             if host.SetAllPoints then host:SetAllPoints(frame) end
             if host.EnableMouse then host:EnableMouse(false) end
             if host.SetFrameLevel then host:SetFrameLevel((frame:GetFrameLevel() or 1) + 6) end
@@ -97,7 +97,7 @@ local function Style()
     o.back:Show()
     o.bar:SetShown(not p.frame.minimized)
     SyncHudBorder(p.frame)
-    if not borderWatched and root.OnBorderStyleChanged then
+    if not borderWatched then
         borderWatched = true
         root.OnBorderStyleChanged(function(targetId, _, kind)
             if (not targetId or targetId == "Attune") and (not kind or kind == "hud") then

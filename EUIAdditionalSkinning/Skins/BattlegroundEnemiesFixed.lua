@@ -95,7 +95,7 @@ local function Install(C)
     local function SyncDividerLayer(host, power, outer)
         if not host then return end
         local desired = math.min((power.GetFrameLevel and power:GetFrameLevel() or 1) + 1, 8998)
-        if outer and ns.PlaceBelowBorder then
+        if outer then
             ns.PlaceBelowBorder(host, outer, desired)
         else
             Level(host, power, 1)
@@ -372,11 +372,11 @@ local function Install(C)
     end
 
     if ns.OnBorderStyleChanged then
-        local had = ns.HasConfiguredBorder and ns.HasConfiguredBorder("BattlegroundEnemiesFixed", "hud")
+        local had = ns.HasConfiguredBorder("BattlegroundEnemiesFixed", "hud")
         ns.OnBorderStyleChanged(function(targetId, _, kind)
             if not ns.IsEnabled(module) then return end
             if (targetId and targetId ~= "BattlegroundEnemiesFixed") or (kind and kind ~= "hud") then return end
-            local has = ns.HasConfiguredBorder and ns.HasConfiguredBorder("BattlegroundEnemiesFixed", "hud")
+            local has = ns.HasConfiguredBorder("BattlegroundEnemiesFixed", "hud")
             for target, host in pairs(bordered) do
                 if host ~= target and host.SetShown then host:SetShown(has and true or false) end
             end

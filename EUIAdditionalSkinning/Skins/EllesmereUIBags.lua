@@ -27,8 +27,8 @@ end
 ApplyHost = function(frame)
     pending[frame] = nil
     local nativeBorder = ns.EUI.HasWindowBorders() and ns.EUI.CanDrawAtlasBorder()
-    local nativeHost = nativeBorder and ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
-    local mode = ns.ResolvedBorderMode and ns.ResolvedBorderMode(BAGS, "window") or "blizzWin"
+    local nativeHost = nativeBorder and ns.NativeWindowBorder(frame)
+    local mode = ns.ResolvedBorderMode(BAGS, "window")
     if mode == "off" or not (Enabled() and (nativeBorder or ns.HasConfiguredBorder(BAGS, "window"))) then
         if hosts[frame] then hosts[frame]:Hide() end
         if nativeHost and nativeHost.Hide then nativeHost:Hide() end
@@ -38,7 +38,7 @@ ApplyHost = function(frame)
     if not ns.ValidFrame(frame) or not (frame.IsVisible and frame:IsVisible()) then return end
     if InCombatLockdown and InCombatLockdown() then
         pending[frame] = true
-        if ns.AfterCombat then ns.AfterCombat(FlushPending) end
+        ns.AfterCombat(FlushPending)
         return
     end
 
@@ -47,7 +47,7 @@ ApplyHost = function(frame)
     if nativeBorder and not manual then
         if hosts[frame] then hosts[frame]:Hide() end
         ns.EUI.AtlasBorder(frame)
-        local borderHost = ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
+        local borderHost = ns.NativeWindowBorder(frame)
         if borderHost then
             ns.OwnFrames[borderHost] = true
             if borderHost.Show then borderHost:Show() end

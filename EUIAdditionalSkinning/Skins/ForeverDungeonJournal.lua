@@ -119,16 +119,16 @@ local function RunTracker(Ctx, journal, onFirstPaint)
 
     -- styled[frame] becomes the frame's one border host, or true while it has none.
     local function ApplyHudPanel(frame)
-        local off = ns.ResolvedBorderMode and ns.ResolvedBorderMode("ForeverDungeonJournal", "hud") == "off"
+        local off = ns.ResolvedBorderMode("ForeverDungeonJournal", "hud") == "off"
         local host = styled[frame]
         if type(host) ~= "table" then host = nil end
         if off then
             S.Panel(frame, {noBorder = true})
             if host then host:Hide() end
-        elseif ns.HasConfiguredBorder and ns.HasConfiguredBorder("ForeverDungeonJournal", "hud") then
+        elseif ns.HasConfiguredBorder("ForeverDungeonJournal", "hud") then
             S.Panel(frame, {noBorder = true})
             if not host then
-                host = ns.CreateLayerHost and ns.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
+                host = ns.CreateLayerHost(frame, 6)
                 if host.SetAllPoints then host:SetAllPoints(frame) end
                 ns.OwnFrames[host] = true
             end
@@ -483,7 +483,7 @@ local function Install(Ctx)
         local favourites = root and root.favouritesWindow or _G.ForeverDungeonJournalFavourites
         local r, g, b = S.GetAccentColor()
         if f == filter then
-            if ns.BindPopupOwner then ns.BindPopupOwner(S, module, f) end
+            ns.BindPopupOwner(S, module, f)
             H.Font(f.title, r, g, b); H.Font(f.statsHeader, r, g, b)
             H.Font(f.statsHint, Grey("hint"))
             if H.Allowed(f.minBox) then nativeEditBox(f.minBox, {padInput = false}) end

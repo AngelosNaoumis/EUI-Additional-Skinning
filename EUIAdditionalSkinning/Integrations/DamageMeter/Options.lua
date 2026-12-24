@@ -16,7 +16,7 @@ local CORNERS = {placed = "As Placed", topLeft = "Top Left", topRight = "Top Rig
     bottomLeft = "Bottom Left", bottomRight = "Bottom Right"}
 
 local function Refresh()
-    if ns.RefreshOptions then ns.RefreshOptions() end
+    ns.RefreshOptions()
 end
 
 local function Changed()

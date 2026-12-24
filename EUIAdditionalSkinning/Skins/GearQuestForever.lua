@@ -147,8 +147,8 @@ local function Install(Ctx)
         local flat = Skin.Flat(frame, C.panel, C.panelAlpha)
         local function ApplyLogBorder()
             if not (frame and H.Allowed(frame)) then return end
-            local mode = ns.ResolvedBorderMode and ns.ResolvedBorderMode(ID, "window") or "blizzWin"
-            local nativeHost = ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
+            local mode = ns.ResolvedBorderMode(ID, "window")
+            local nativeHost = ns.NativeWindowBorder(frame)
             if mode == "off" then
                 if frame.gqManualHost and frame.gqManualHost.Hide then frame.gqManualHost:Hide() end
                 if nativeHost and nativeHost.Hide then nativeHost:Hide() end
@@ -156,11 +156,11 @@ local function Install(Ctx)
                 for i = 1, 4 do flat.edges[i]:Hide() end
                 return
             end
-            if mode == "manual" and ns.ApplyConfiguredBorder then
+            if mode == "manual" then
                 if nativeHost and nativeHost.Hide then nativeHost:Hide() end
                 if frame.gqFallbackHost and frame.gqFallbackHost.Hide then frame.gqFallbackHost:Hide() end
                 if frame.gqManualHost == nil then
-                    local host = ns.CreateLayerHost and ns.CreateLayerHost(frame, 6) or CreateFrame("Frame", nil, frame)
+                    local host = ns.CreateLayerHost(frame, 6)
                     if host.SetAllPoints then host:SetAllPoints(frame) end
                     ns.OwnFrames[host] = true
                     frame.gqManualHost = host
@@ -175,7 +175,7 @@ local function Install(Ctx)
             if frame.gqManualHost and frame.gqManualHost.Hide then frame.gqManualHost:Hide() end
             if nativeHost and nativeHost.Show then nativeHost:Show() end
             if ns.EUI.HasWindowBorders() and ns.EUI.AtlasBorder(frame) then
-                local host = ns.NativeWindowBorder and ns.NativeWindowBorder(frame)
+                local host = ns.NativeWindowBorder(frame)
                 if host then ns.OwnFrames[host] = true end
                 for i = 1, 4 do flat.edges[i]:Hide() end
             elseif frame.gqFallbackHost then
@@ -194,7 +194,7 @@ local function Install(Ctx)
                             r:SetAlpha(0)
                         end
                     end
-                    local host = ns.NativeWindowBorder and ns.NativeWindowBorder(borderHost)
+                    local host = ns.NativeWindowBorder(borderHost)
                     if host then ns.OwnFrames[host] = true end
                     for i = 1, 4 do flat.edges[i]:Hide() end
                 else
@@ -298,7 +298,7 @@ local function Install(Ctx)
 
     local function SyncTrackerBorder()
         if not (deco and deco.border) then return end
-        if ns.HasConfiguredBorder and ns.HasConfiguredBorder(ID, "hud") and ns.ApplyConfiguredBorder then
+        if ns.HasConfiguredBorder(ID, "hud") then
             deco.border:Show()
             ns.ApplyConfiguredBorder(deco.border, ID, "hud")
         else

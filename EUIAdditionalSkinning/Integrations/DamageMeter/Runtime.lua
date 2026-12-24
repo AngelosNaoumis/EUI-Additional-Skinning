@@ -354,4 +354,4 @@ end
 ns.OnEvent("PLAYER_LOGIN", function()
     if R.On() then R.Apply() end
 end)
-if ns.OnBorderStyleChanged then ns.OnBorderStyleChanged(function() R.Restyle() end) end
+ns.OnBorderStyleChanged(function() R.Restyle() end)

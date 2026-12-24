@@ -207,11 +207,11 @@ function ns.AddArtHelpers(H, S, module)
     function H.FloatingPanel(frame, kind)
         if not H.Allowed(frame) then return end
         local domain = kind or "window"
-        local off = ns.ResolvedBorderMode and ns.ResolvedBorderMode(skinId, domain) == "off"
+        local off = ns.ResolvedBorderMode(skinId, domain) == "off"
         if off then
             S.Panel(frame, {noBorder = true})
-            if ns.ApplyConfiguredBorder then ns.ApplyConfiguredBorder(frame, skinId, domain) end
-        elseif ns.HasConfiguredBorder and ns.HasConfiguredBorder(skinId, domain) then
+            ns.ApplyConfiguredBorder(frame, skinId, domain)
+        elseif ns.HasConfiguredBorder(skinId, domain) then
             S.Panel(frame, {noBorder = true})
             ns.ApplyConfiguredBorder(frame, skinId, domain)
         else

@@ -317,7 +317,7 @@ local VARIANTS = {
 local buttons = setmetatable({}, { __mode = "k" })
 
 local function IsMenuStyle()
-    return root.ButtonStyle and root.ButtonStyle("Attune") == "gamemenu"
+    return root.ButtonStyle("Attune") == "gamemenu"
         and ns.S and type(ns.S.Button) == "function"
 end
 

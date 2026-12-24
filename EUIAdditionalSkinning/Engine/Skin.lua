@@ -160,7 +160,7 @@ local function BuildWindowSkin(id, C, spec)
     end
 
     function C.MenuOwner(owner)
-        if ns.BindPopupOwner then ns.BindPopupOwner(S, C.module, owner) end
+        ns.BindPopupOwner(S, C.module, owner)
     end
 
     function C.Panel(f, why)
