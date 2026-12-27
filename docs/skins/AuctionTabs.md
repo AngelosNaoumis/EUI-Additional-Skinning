@@ -25,10 +25,10 @@ purchase button once, including hidden controls. Restore each currency texture
 anchored outside the input after EditBox fades the template. Check the open
 menu, currency icons, Include losses and populated results in game.
 
-At installation, follow the auctionhouse window card. Keep stock artwork under Classic. If the library row extends beyond the window,
+At installation, follow the auctionhouse window card. Keep stock artwork under Classic and Blizzard. If the library row extends beyond the window,
 share the excess across enabled extension and Auctionator tabs by reducing
 padding with PanelTemplates_TabResize. Leave Blizzard tabs and library order
-alone. Other disabled or stock windows get no changes. Reload after switching looks.
+alone. An individually disabled auction house in the EUI look stays untouched. Reload after switching looks.
 
 ## History
 

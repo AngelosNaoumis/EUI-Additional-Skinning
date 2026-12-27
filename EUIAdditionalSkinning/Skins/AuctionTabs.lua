@@ -112,8 +112,8 @@ local function DefineSkin()
         if lastWidth < last:GetWidth() then last:SetWidth(lastWidth) end
     end
 
-    -- Classic keeps the library's anchors, order, hit areas and native artwork.
-    local classic
+    -- Classic and Blizzard keep the library's anchors, order, hit areas and native artwork.
+    local layoutOnly
     local function Spare(H, tab, row, rxp, disenchant)
         if tab ~= rxp and tab ~= disenchant and not (row and InRow(row, tab)) then return 0 end
         if not H.Allowed(tab) or not tab:IsShown() then return 0 end
@@ -123,7 +123,7 @@ local function DefineSkin()
         return math.max(0, tab:GetWidth() - math.ceil(width) - 16)
     end
 
-    local function FitClassic(H, host, tabs, row, rxp, disenchant)
+    local function FitNative(H, host, tabs, row, rxp, disenchant)
         if not _G.PanelTemplates_TabResize or not tabs or not (rxp or disenchant) or not H.Allowed(tabs[#tabs]) then return end
         local edge, right = host:GetRight(), tabs[#tabs]:GetRight()
         if not edge or not right or right <= edge then return end
@@ -144,8 +144,9 @@ local function DefineSkin()
     ns.SkinModule("AuctionTabs", {
         available = function()
             local stock = ns.EUI.StockWindowStyle("auctionhouse")
-            classic = stock ~= nil and (stock == "classic" or ns.EUI.WindowLook() == "classic")
-            return not stock or classic
+            local look = stock and ns.EUI.WindowLook()
+            layoutOnly = stock == "classic" or stock == "blizzard" or look == "classic" or look == "blizzard"
+            return not stock or layoutOnly
         end,
         events = {"AUCTION_HOUSE_SHOW"},
         event = function(C)
@@ -162,7 +163,7 @@ local function DefineSkin()
             local previous = host.Tabs[#host.Tabs]
             -- Only move ahead of library order once Auctionator is anchored independently.
             local detached = false
-            if not classic and row and C.H.Allowed(row[1]) then
+            if not layoutOnly and row and C.H.Allowed(row[1]) then
                 C.H.Hook(row[1], "SetPoint", C.refresh)
                 local _, relative = row[1]:GetPoint(1)
                 detached = relative == previous
@@ -172,8 +173,8 @@ local function DefineSkin()
             local disenchant = ns.SkinFeature("AuctionTabs", "disenchant") and _G["LibAHFrame-1.0-Disenchantry"]
             local lib = _G.LibStub and _G.LibStub("LibAHTab-1-0", true)
             local tabs = lib and lib.internalState and lib.internalState.Tabs
-            if classic then
-                FitClassic(C.H, host, tabs, row, rxp, disenchant)
+            if layoutOnly then
+                FitNative(C.H, host, tabs, row, rxp, disenchant)
                 return
             end
             if tabs then
