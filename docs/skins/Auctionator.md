@@ -136,3 +136,16 @@ refresh on the Lua 5.4 host.
   (`81ba5d0`); number inputs use EUI's font (`9e6cd0b`, font only); Auctionator settings inputs
   are styled without the walk's padding, which moved their hit rectangle (`04215f6`).
 - 3.3.0: stays stock while EllesmereUI's auction house window is set to Classic.
+
+## Shopping and Selling tab labels
+
+Shopping's ListsTab and RecentsTab and Selling's CurrentPricesTab,
+PriceHistoryTab and YourHistoryTab already receive the EUI tab treatment
+when their parent is visited. Claim these buttons during the child walk
+so the generic button contrast overlay cannot draw another caption.
+Keep the original FontString available for text synchronization. Fade it
+only when the tab has a matching visible replacement. The stock window
+path stays unchanged.
+
+To verify, switch between both Shopping views and all three Selling price
+views, then reopen the auction house and check selected and idle captions.

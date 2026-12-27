@@ -66,6 +66,8 @@ end
 local function fontString(text, r, g, b)
     local fs = {text = text, color = {r or 1, g or 1, b or 1}}
     function fs:GetObjectType() return 'FontString' end
+    function fs:GetAlpha() return self.alpha or 1 end
+    function fs:SetAlpha(value) self.alpha = value end
     function fs:GetText() return self.text end
     function fs:GetTextColor() return table.unpack(self.color) end
     function fs:SetTextColor(...) self.color = {...} end
@@ -126,6 +128,10 @@ function S.Shell(f) f.shell = true end
 function S.Panel(f, opts) f.panel = true; f.panelOptions = opts end
 function S.Inset(f) f.inset = true end
 function S.Tab(f, opts)
+    if not f.tab and f.Text then
+        f.copy = fontString(f.Text:GetText())
+        table.insert(f.regions, f.copy)
+    end
     if not f.tab then f.plate = f:CreateTexture(nil, 'BACKGROUND') end
     f.tab = true; if opts and opts.darkActive then f.darkActive = true end
 end
@@ -245,6 +251,8 @@ listing.l, listing.r, listing.HeaderContainer.l, listing.HeaderContainer.r = 100
 local prices = frame('Frame', selling); prices:SetPoint('BOTTOMLEFT', selling, 'BOTTOMLEFT', 20, 0)
 for index, key in ipairs({'CurrentPricesTab', 'PriceHistoryTab', 'YourHistoryTab'}) do
     prices[key] = frame('Button', prices); prices[key].id = index
+    prices[key].Text = fontString(key)
+    table.insert(prices[key].regions, prices[key].Text)
 end
 prices.selectedTab = 1; prices.CurrentPricesTab.l = 105
 local column = frame('Button', listing.HeaderContainer); column.label = fontString('Buyout Price', 1, 0.82, 0)
@@ -294,6 +302,10 @@ shopping.SearchOptions.SearchString = frame('EditBox', shopping.SearchOptions); 
 shopping.ContainerTabs = frame('Frame', shopping)
 shopping.ContainerTabs.ListsTab = frame('Button', shopping.ContainerTabs); shopping.ContainerTabs.ListsTab.t = 58
 shopping.ContainerTabs.RecentsTab = frame('Button', shopping.ContainerTabs)
+local recent = shopping.ContainerTabs.RecentsTab
+recent.Text = fontString('Recent Searches')
+table.insert(recent.regions, recent.Text)
+shopping.ContainerTabs.ListsTab.label = fontString('Shopping Lists')
 
 modules.Auctionator.install(S, modules.Auctionator); flush()
 -- Auctionator tabs align with the host row. At first the native Auctions tab owns selection.
@@ -408,6 +420,12 @@ assert(nativeSlot.nativeItemButton and not nativeSlot.euiQualityTop and not nati
 assert(#bag.Icon.masks == 0 and bag.Icon.points[1][2] == 2 and bag.euiQualityTop.alpha == 1 and plain.euiQualityTop.alpha == 0)
 bag.Icon:AddMaskTexture({}); bag.Icon:SetAllPoints(bag); bag.Icon:SetTexture('next-item')
 assert(#bag.Icon.masks == 0 and bag.Icon.points[1][2] == 2 and bag.Icon.square >= 2, 'pooled icon not re-squared')
+assert(not recent.button and not shopping.ContainerTabs.ListsTab.button, 'Shopping tabs also styled as buttons')
+assert(recent.copy:GetAlpha() == 1 and recent.Text:GetAlpha() == 0, 'one visible Recent Searches')
+recent.Text:SetTextColor(1,1,1,1)
+recent.Text:SetAlpha(1)
+assert(recent.Text:GetAlpha() == 0, 'selection restored stock label')
+assert(shopping.ContainerTabs.ListsTab.label:GetAlpha() == 1, 'preserve sole label')
 -- Shopping buttons: three equal widths, 4px apart, inside the lists column.
 assert(shopping.NewListButton.w == 106 and shopping.ImportButton.w == 106 and shopping.ExportButton.w == 106)
 assert(shopping.NewListButton.points[1][2] == shopping.ListsContainer and #shopping.ExportButton.points == 1)
@@ -422,6 +440,10 @@ assert(AuctionatorShoppingTabItemFrame.shell and popupInset.inset and not popupI
 -- Bordered EUI controls inside the modern auction house, not the soft variant.
 assert(not gold.soft and not sale.Quantity.soft, 'soft borderless inputs inside the modern auction house')
 assert(prices.CurrentPricesTab.plate.alpha == 0 and not prices.CurrentPricesTab.darkActive)
+for _, key in ipairs({'CurrentPricesTab', 'PriceHistoryTab', 'YourHistoryTab'}) do
+    assert(not prices[key].button, 'Selling tab also styled as button: ' .. key)
+    assert(prices[key].Text:GetAlpha() == 0 and prices[key].copy:GetAlpha() == 1, key)
+end
 assert(prices.CurrentPricesTab.selected and prices.PriceHistoryTab.selected == false)
 -- Warm refreshes: no new UI objects and no repeated resizing.
 local before = created
