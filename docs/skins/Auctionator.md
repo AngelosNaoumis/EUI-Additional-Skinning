@@ -144,7 +144,7 @@ PriceHistoryTab and YourHistoryTab already receive the EUI tab treatment
 when their parent is visited. Claim these buttons during the child walk
 so the generic button contrast overlay cannot draw another caption.
 Keep the original FontString available for text synchronization. Fade it
-only when the tab has a matching visible replacement. The stock window
+only when the tab has a matching visible replacement. Shopping also registers through OnLoad, which must check the auction house style before adding a persistent root. The stock window
 path stays unchanged.
 
 To verify, switch between both Shopping views and all three Selling price

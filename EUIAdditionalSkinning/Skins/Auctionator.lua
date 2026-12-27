@@ -36,6 +36,8 @@ ns.Skin("Auctionator", {
         end
         local function Remember(f, mode)
             if not f or not f.GetObjectType then return end
+            -- Shopping also registers from OnLoad, independently of Roots.
+            if mode == "content" and Stock() then return end
             C.AddRoot(f, mode == "content" and ContentMode() or mode)
             refresh()
         end

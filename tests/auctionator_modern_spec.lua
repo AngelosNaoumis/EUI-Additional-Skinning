@@ -307,6 +307,7 @@ recent.Text = fontString('Recent Searches')
 table.insert(recent.regions, recent.Text)
 shopping.ContainerTabs.ListsTab.label = fontString('Shopping Lists')
 
+AuctionatorShoppingTabFrameMixin = {OnLoad = function() end}
 modules.Auctionator.install(S, modules.Auctionator); flush()
 -- Auctionator tabs align with the host row. At first the native Auctions tab owns selection.
 assert(shoppingTab.tab and sellingTab.tab and shoppingTab.h == 22)
@@ -470,9 +471,22 @@ assert(not lateTab.tab and not lateInset.inset and zone.alpha == 0.8,
 EllesmereUI.GetBlizzWindowStyle = function() return 'blizzard' end; modules.Auctionator.refresh(); flush()
 assert(not lateTab.tab, 'skinned under the Blizzard window style')
 EllesmereUI.GetBlizzWindowStyle = function() return 'classic' end; modules.Auctionator.refresh(); flush()
+local function LoadShopping()
+    local panel = frame('Frame', host)
+    local search = frame('Button', panel); search.label = fontString('Search')
+    local tabs = frame('Frame', panel)
+    tabs.ListsTab, tabs.RecentsTab = frame('Button', tabs), frame('Button', tabs)
+    AuctionatorShoppingTabFrameMixin.OnLoad(panel)
+    flush()
+    return search, tabs
+end
+local nativeSearch, nativeTabs = LoadShopping()
+assert(not nativeSearch.button and not nativeTabs.RecentsTab.tab, 'Shopping OnLoad bypassed Classic')
 assert(not lateTab.tab and not lateInset.inset, 'skinned under the Classic window style')
 selling.shown = true
 EllesmereUI.GetBlizzWindowStyle = function() return 'modern' end; modules.Auctionator.refresh(); flush()
+local customSearch, customTabs = LoadShopping()
+assert(customSearch.button and customTabs.RecentsTab.tab, 'modern Shopping constructor skipped')
 assert(lateTab.tab and lateInset.inset, 'EUI auction house style did not skin')
 selling.shown = false; modules.Auctionator.refresh(); flush()
 EllesmereUI = nil
