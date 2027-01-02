@@ -8,6 +8,7 @@ local Palette = ns.Palette
 local ID = "ZygorGuidesViewerForever"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local CLOSE = "fontawesome-xmark"
+local REPORTS = {"dumpFrameBasic", "dumpFrameReport"}
 local PLAIN = {noTopBar = true} -- Zygor's headers hold tabs: no title bar stripe
 
 -- Square, with a one-pixel edge, in place of Zygor's rounded art. One table, so a warm pass
@@ -59,6 +60,7 @@ function ns.ZygorWindows(C, zygor, dressClose)
     local colors = {} -- in Zygor's format, changed in place so its references stay valid
     for name in pairs(SHADES) do colors[name] = {0, 0, 0, 1} end
     local text = {0, 0, 0, 1}
+    local shelled = setmetatable({}, {__mode = "k"}) -- window -> true
     local closes = setmetatable({}, {__mode = "k"}) -- report window -> its close button, or false
 
     local function On() return ns.SkinFeature(ID, "windows") end
@@ -89,10 +91,14 @@ function ns.ZygorWindows(C, zygor, dressClose)
         end
     end
 
+    -- Shell and close button; false when there is nothing to do. The viewer's redraws run this pass,
+    -- so a dressed window is left alone while it is hidden (its OnShow queues a pass).
     local function Window(frame, close)
-        if not H.Allowed(frame) then return end
+        if not H.Allowed(frame) or (shelled[frame] and not ns.IsVisible(frame)) then return false end
+        shelled[frame] = true
         H.Shell(frame, C.refresh, PLAIN)
         if close then dressClose(close, CLOSE) end
+        return true
     end
 
     -- The report windows keep no field for their close button: the button in their top right corner.
@@ -108,8 +114,7 @@ function ns.ZygorWindows(C, zygor, dressClose)
 
     local function GuideMenu(z)
         local window = Path(z, "GuideMenu", "MainFrame")
-        if not window then return end
-        Window(window, Path(window, "Header", "CloseButton"))
+        if not (window and Window(window, Path(window, "Header", "CloseButton"))) then return end
         Recolor(Path(window, "FullColumnFeatured", "Dropdown", "frame"), colors.field)
         Recolor(Path(z, "GuideMenu", "MissingPopup", "Frame"), colors.pane)
     end
@@ -121,21 +126,19 @@ function ns.ZygorWindows(C, zygor, dressClose)
 
     local function GoldGuide(z)
         local window = Path(z, "Goldguide", "MainFrame")
-        if not window then return end
-        Window(window, Path(window, "HeaderFrame", "close"))
+        if not (window and Window(window, Path(window, "HeaderFrame", "close"))) then return end
         Recolor(Path(window, "MenuFrame", "decor1"), colors.edge)
         Recolor(Path(window, "MenuFrame", "decor2"), colors.pane)
     end
 
     local function AuctionTools(z)
         local window = Path(z, "Gold", "Appraiser", "MainFrame")
-        if not window then return end
-        Window(window, Path(window, "HeaderFrame", "close"))
+        if not (window and Window(window, Path(window, "HeaderFrame", "close"))) then return end
         Recolor(window.ContentFrame, colors.pane)
     end
 
     local function Reports(z)
-        for _, key in ipairs({"dumpFrameBasic", "dumpFrameReport"}) do
+        for _, key in ipairs(REPORTS) do
             local window = Path(z, "BugReport", key)
             if H.Allowed(window) then Window(window, CornerButton(window)) end
         end

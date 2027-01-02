@@ -16,7 +16,7 @@ Warnings, alerts and DBM's own settings are untouched.
 
 ## Timer bars
 
-The installed DBM 12.1.23 source was inspected, and again on 12.1.28 (nothing the skin uses
+The installed DBM 12.1.23 source was inspected, and again on 12.1.28 and 12.1.31 (nothing the skin uses
 changed). Timer objects are created or taken from DBM's own
 pool by `DBT:CreateBar`; their named status bar and two optional icons remain attached to that
 pooled object while `barPrototype:ApplyStyle` changes size and layout. The skin post-hooks the
@@ -64,5 +64,5 @@ compatibility. Changes request a reload, like the other skin toggles.
 
 ## History
 
-- Unreleased: windows, info frame, range list and radar.
+- 3.4.0: windows, info frame, range list and radar.
 - 2.3.0: added timer-bar hulls and optional icon/bar dividers.

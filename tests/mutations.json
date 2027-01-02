@@ -632,5 +632,14 @@
     "replace": "",
     "spec": "zygorguidesviewerforever",
     "expect": "a switched-off window was styled"
+  },
+  {
+    "id": "zygor-windows-hidden",
+    "why": "A dressed Zygor window costs nothing while it is hidden (every viewer redraw runs the pass).",
+    "file": "Integrations/Zygor/Windows.lua",
+    "find": " or (shelled[frame] and not ns.IsVisible(frame))",
+    "replace": "",
+    "spec": "zygorguidesviewerforever",
+    "expect": "a hidden window was dressed again"
   }
 ]

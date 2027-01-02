@@ -75,3 +75,4 @@ focus, BGE spacing changes, cast start/stop remaining native, test mode, `/reloa
 - 2.3.0: added with operation-level combat deferral and immediate combat-safe visual updates.
 - 2.4.0: the `SpecClassPriority` border sits above its icons, one pixel inside the surface.
 - 3.2.1: dividers and icon borders appear when the HUD border is switched on; a replaced icon's border follows its container.
+- 3.4.0: checked with the GitHub source of 12.1.7.4; every name the skin uses is unchanged.

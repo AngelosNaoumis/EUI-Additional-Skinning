@@ -133,6 +133,12 @@ assert(ZGV.Goldguide.MainFrame.skin.Shell and ZGV.Goldguide.MainFrame.MenuFrame.
 menu.FullColumnFeatured.Dropdown.frame:SetBackdropColor(1, 1, 1, 1)
 ZGV.GuideMenu:ApplySkin()
 assert(menu.FullColumnFeatured.Dropdown.frame.backdropColor[1] ~= 1, 'a repaint by Zygor undid our colour')
+-- The viewer's redraws run the pass: a hidden window is left alone until it shows again.
+local drop = menu.FullColumnFeatured.Dropdown.frame
+menu:Hide(); drop:SetBackdropColor(1, 1, 1, 1); T.Refresh(ID)
+assert(drop.backdropColor[1] == 1, 'a hidden window was dressed again')
+menu:Show(); T.Flush()
+assert(drop.backdropColor[1] ~= 1, 'a window shown again was not dressed')
 local dump = T.Frame('Frame'); ZGV.BugReport.dumpFrameBasic = dump
 local ok = Button(dump); ok:SetPoint('BOTTOM'); local corner = Button(dump); corner:SetPoint('TOPRIGHT', dump, 'TOPRIGHT', -5, -5)
 ZGV:ShowDump()

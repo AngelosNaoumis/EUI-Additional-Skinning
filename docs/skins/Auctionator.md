@@ -136,6 +136,7 @@ refresh on the Lua 5.4 host.
   (`81ba5d0`); number inputs use EUI's font (`9e6cd0b`, font only); Auctionator settings inputs
   are styled without the walk's padding, which moved their hit rectangle (`04215f6`).
 - 3.3.0: stays stock while EllesmereUI's auction house window is set to Classic.
+- 3.4.0: inner tab names no longer doubled; the Shopping tab checks the auction house style too.
 
 ## Shopping and Selling tab labels
 

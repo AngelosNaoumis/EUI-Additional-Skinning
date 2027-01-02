@@ -500,7 +500,9 @@ The source review used EllesmereUI 10.0.7 and Naowh Forever 1.8.0 on Forever.
   - Last release comparison (3.3.0 against five older releases, alternating trials: 11 for `auctionator`,
     21 for the rest; Lua 5.4 host; seconds as fastest / median; "-" means the release has no such
     skin). 3.3.0 matches 3.2.0 in every workload, with identical counts. The RestedXP, auction tab and
-    Profession Planner skins have no workload yet.
+    Profession Planner skins have no workload yet. 3.4.0 against 3.3.0 (`benchmark.py`, all eight
+    workloads): the same counts and memory, times within run-to-run noise. The new Deadly Boss Mods,
+    Zygor and Naowh Forever layout code has no workload yet.
 
     | Workload | 2.3.2 | 2.4.0 | 3.0.0 | 3.1.0 | 3.2.0 | 3.3.0 |
     | --- | --- | --- | --- | --- | --- | --- |

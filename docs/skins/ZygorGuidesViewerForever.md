@@ -131,4 +131,4 @@ The full notices are in `LICENSE`.
 
 - First version: viewer, arrow, action buttons, map and auction house button options.
 - Hide Quest Tracker: checkbox on the toolbar and TRACKER setting, off by default.
-- Other windows: guide menu, settings, Gear Finder, gold, auction and report windows, popups, menus.
+- 3.4.0: other windows: guide menu, settings, Gear Finder, gold, auction and report windows, popups, menus.

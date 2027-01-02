@@ -33,3 +33,4 @@ alone. An individually disabled auction house in the EUI look stays untouched. R
 ## History
 
 - 3.3.0: added.
+- 3.4.0: overflowing tabs are fitted under the Blizzard look too.

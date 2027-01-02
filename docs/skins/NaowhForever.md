@@ -143,3 +143,5 @@ the facade through the catalog, the player-only GCD event, and the declarative t
 - 2.0.0: added; settings in `EUIAdditionalSkinningDB.naowh` and EUI's options; GCD event filtered
   to the player.
 - 3.3.0: checked with Naowh Forever 2.9.0; `ns.ThemeTint` wrapped for the settings window and Home.
+- 3.4.0: checked with Naowh Forever 3.7.0 (source read: every factory, frame and pet XP bar field the
+  skin uses still exists; not in game); pet level, Beasts rows and journal quest counts.
