@@ -367,7 +367,7 @@ ns.Skin("Auctionator", {
         end
 
         -- Inner tabs: dark-active, or flat (no plate) where they sit above the main tab row.
-        local innerTabs = {}
+        local innerTabs = setmetatable({}, {__mode = "k"})
         local function InnerTab(tab, selected, flat)
             if Modern() and S.Tab and H.Allowed(tab) and H.Once(tab, "inner") then
                 innerTabs[tab] = true

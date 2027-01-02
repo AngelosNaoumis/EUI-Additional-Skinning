@@ -305,7 +305,10 @@ shopping.ContainerTabs.RecentsTab = frame('Button', shopping.ContainerTabs)
 local recent = shopping.ContainerTabs.RecentsTab
 recent.Text = fontString('Recent Searches')
 table.insert(recent.regions, recent.Text)
-shopping.ContainerTabs.ListsTab.label = fontString('Shopping Lists')
+-- No replacement is drawn for this one: its only label must stay visible.
+local lists = shopping.ContainerTabs.ListsTab
+lists.label = fontString('Shopping Lists')
+table.insert(lists.regions, lists.label)
 
 AuctionatorShoppingTabFrameMixin = {OnLoad = function() end}
 modules.Auctionator.install(S, modules.Auctionator); flush()
@@ -471,6 +474,7 @@ assert(not lateTab.tab and not lateInset.inset and zone.alpha == 0.8,
 EllesmereUI.GetBlizzWindowStyle = function() return 'blizzard' end; modules.Auctionator.refresh(); flush()
 assert(not lateTab.tab, 'skinned under the Blizzard window style')
 EllesmereUI.GetBlizzWindowStyle = function() return 'classic' end; modules.Auctionator.refresh(); flush()
+assert(not lateTab.tab and not lateInset.inset, 'skinned under the Classic window style')
 local function LoadShopping()
     local panel = frame('Frame', host)
     local search = frame('Button', panel); search.label = fontString('Search')
@@ -482,7 +486,6 @@ local function LoadShopping()
 end
 local nativeSearch, nativeTabs = LoadShopping()
 assert(not nativeSearch.button and not nativeTabs.RecentsTab.tab, 'Shopping OnLoad bypassed Classic')
-assert(not lateTab.tab and not lateInset.inset, 'skinned under the Classic window style')
 selling.shown = true
 EllesmereUI.GetBlizzWindowStyle = function() return 'modern' end; modules.Auctionator.refresh(); flush()
 local customSearch, customTabs = LoadShopping()

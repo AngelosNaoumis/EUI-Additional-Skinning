@@ -328,6 +328,60 @@
     "expect": "skinned under the Classic window style"
   },
   {
+    "id": "auctionator-inner-tab-claim",
+    "why": "Auctionator's inner tabs are not styled again as buttons.",
+    "file": "Skins/Auctionator.lua",
+    "find": "if innerTabs[f] or headers[f] then",
+    "replace": "if headers[f] then",
+    "spec": "auctionator_modern",
+    "expect": "Shopping tabs also styled as buttons"
+  },
+  {
+    "id": "auctionator-inner-tab-label",
+    "why": "An inner tab shows one label, not the original under EUI's copy.",
+    "file": "Skins/Auctionator.lua",
+    "find": "            HideOriginalLabel(tab)\n",
+    "replace": "",
+    "spec": "auctionator_modern",
+    "expect": "one visible Recent Searches"
+  },
+  {
+    "id": "auctionator-inner-tab-sole-label",
+    "why": "An inner tab without a replacement label keeps its own.",
+    "file": "Skins/Auctionator.lua",
+    "find": "if label ~= original and label:GetObjectType()",
+    "replace": "if label:GetObjectType()",
+    "spec": "auctionator_modern",
+    "expect": "preserve sole label"
+  },
+  {
+    "id": "auctionator-shopping-onload-stock",
+    "why": "Shopping's OnLoad respects the stock auction house card.",
+    "file": "Skins/Auctionator.lua",
+    "find": "            if mode == \"content\" and Stock() then return end\n",
+    "replace": "",
+    "spec": "auctionator_modern",
+    "expect": "Shopping OnLoad bypassed Classic"
+  },
+  {
+    "id": "auctiontabs-blizzard-look",
+    "why": "Overflowing auction tabs are fitted under the Blizzard look.",
+    "file": "Skins/AuctionTabs.lua",
+    "find": " or look == \"blizzard\"",
+    "replace": "",
+    "spec": "classic_windows",
+    "expect": "Blizzard look skipped the tab width adjustment"
+  },
+  {
+    "id": "auctiontabs-blizzard-card",
+    "why": "Overflowing auction tabs are fitted under a Blizzard auction house card.",
+    "file": "Skins/AuctionTabs.lua",
+    "find": " or stock == \"blizzard\"",
+    "replace": "",
+    "spec": "classic_windows",
+    "expect": "Blizzard card skipped the tab width adjustment"
+  },
+  {
     "id": "eui-classic-window-stock",
     "why": "A window card on Classic counts as stock art.",
     "file": "Engine/EUI.lua",

@@ -67,6 +67,8 @@ styles.auctionhouse = 'off'
 profile.windowSkinLook = 'eui'
 styles.professions = 'eui'
 assert(prof.available() and not auction.available(), 'independent window cards')
+styles.auctionhouse = 'blizzard'
+assert(auction.available(), 'Blizzard card skipped the tab width adjustment')
 styles.auctionhouse, styles.professions = 'modern', 'off'
 assert(auction.available() and not prof.available(), 'accept modern and respect disabled professions')
 profile.windowSkinLook = 'forever'
