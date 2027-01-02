@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Auctionator: the Shopping tab's Shopping Lists and Recent Searches, and the Selling tab's Current
+  Prices, Price History and Your History, showed their names twice, one over the other.
+- Auctionator: the Shopping tab could still be skinned while EllesmereUI's auction house window was
+  set to Off, Blizzard or Classic. It now keeps Blizzard's look there.
+- RestedXP and Disenchantry: with EllesmereUI's Blizzard look, auction house tabs that would run past
+  the window's edge are now narrowed to fit, as with Classic.
+
+  Contributed by gigio-santin ([pull request 2](https://github.com/AngelosNaoumis/EUI-Additional-Skinning/pull/2)).
+
 ## [3.3.0] - 2026-12-24
 
 ### Added
