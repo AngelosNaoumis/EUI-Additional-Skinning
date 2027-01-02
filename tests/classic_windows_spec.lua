@@ -51,6 +51,19 @@ T.Refresh('AuctionTabs')
 assert(resized == 3, 'no cumulative shrink')
 assert(not prof.active and not planner.skin.Shell and not toggle.skin.Button, 'leave the native planner intact')
 assert(not rxp.active and not guide.BottomFrame.backdrop, 'leave the Classic guide intact')
+profile.windowSkinLook = 'blizzard'
+for _, card in ipairs({'off', 'blizzard'}) do
+    styles.auctionhouse = card
+    assert(auction.available(), 'Blizzard look skipped the tab width adjustment')
+    first:SetWidth(100); shop:SetWidth(100); last:SetWidth(100)
+    last.right, resized = 770, 0
+    T.Refresh('AuctionTabs')
+    assert(last.right <= host.right and last:GetWidth() >= 88, 'fit Blizzard row')
+    assert(not first.skin.Tab and not last.skin.Tab and not first.points, 'keep Blizzard artwork and order')
+    T.Refresh('AuctionTabs')
+    assert(resized == 3 and other:GetWidth() == 100, 'stable Blizzard widths')
+end
+styles.auctionhouse = 'off'
 profile.windowSkinLook = 'eui'
 styles.professions = 'eui'
 assert(prof.available() and not auction.available(), 'independent window cards')

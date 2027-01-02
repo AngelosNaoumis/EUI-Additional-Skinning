@@ -36,6 +36,8 @@ ns.Skin("Auctionator", {
         end
         local function Remember(f, mode)
             if not f or not f.GetObjectType then return end
+            -- Shopping also registers from OnLoad, independently of Roots.
+            if mode == "content" and Stock() then return end
             C.AddRoot(f, mode == "content" and ContentMode() or mode)
             refresh()
         end
@@ -347,9 +349,28 @@ ns.Skin("Auctionator", {
                 end
             end
         end
+        -- PanelTemplates can recolor the original label after EUI adds its own.
+        local function HideOriginalLabel(tab)
+            if not (Modern() and H.Allowed(tab) and S.Tab) then return end
+            local original = tab.Text or (tab.GetFontString and tab:GetFontString())
+            if not original or not original.GetText then return end
+            local text = original:GetText()
+            if not text or text == "" or not H.Once(tab, "innerLabel") then return end
+            for _, label in ipairs(H.Regions(tab)) do
+                if label ~= original and label:GetObjectType() == "FontString"
+                    and label:GetText() == text and label:GetAlpha() > 0
+                    and (not label.IsShown or label:IsShown()) then
+                    H.Fade(original)
+                    return
+                end
+            end
+        end
+
         -- Inner tabs: dark-active, or flat (no plate) where they sit above the main tab row.
+        local innerTabs = {}
         local function InnerTab(tab, selected, flat)
             if Modern() and S.Tab and H.Allowed(tab) and H.Once(tab, "inner") then
+                innerTabs[tab] = true
                 if flat then
                     S.Tab(tab)
                     for _, region in ipairs(H.Regions(tab)) do
@@ -358,6 +379,7 @@ ns.Skin("Auctionator", {
                 else S.Tab(tab) end
             end
             H.Tab(tab, selected or false)
+            HideOriginalLabel(tab)
             if tab.ActiveMarker then H.Fade(tab.ActiveMarker) end
             H.Script(tab, "OnClick", refresh)
         end
@@ -573,7 +595,8 @@ ns.Skin("Auctionator", {
             -- Settings inputs: the walk's padded EditBox moves the input's hit rectangle away from
             -- where Auctionator's settings canvas put it, so they get the plain one.
             if kind == "EditBox" and IsConfig(f) then S.EditBox(f); return true end
-            if headers[f] then return true end
+            -- Tab already owns its label. The generic button pass would draw a second overlay.
+            if innerTabs[f] or headers[f] then return true end
             if f.HeaderContainer then StyleList(f, f.HeaderContainer) end
             if f.cells then Row(f); return true end
             if f.isAuctionatorRadio and H.Allowed(f.RadioButton) then Radio(f.RadioButton) end
