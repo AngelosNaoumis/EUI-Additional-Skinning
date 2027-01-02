@@ -10,7 +10,7 @@ settings and standard window headers have black title strips sized to their cont
 The Market, Junk List, Shopping List, Instance Tracker and Training Planner also have black footer strips.
 The Modern backdrop still follows the color selected in EllesmereUI.
 
-`Integrations/NaowhForever/` | tests: `naowh_spec`, `naowh_petxp_spec`
+`Integrations/NaowhForever/` | tests: `naowh_spec`, `naowh_petxp_spec`, `naowh_layout_spec`
 
 ## Window coverage
 
@@ -55,9 +55,14 @@ settings window was checked in a WoW UI simulator, not in the game.
 | Focus cast bar, top bar, GCD tracker | `NaowhForeverFocusCastBar`, `NaowhForeverTopBar`, `NaowhForeverGcdTracker` |
 | EllesmereUI Bags | `EUI_MainBagFrame`, `EUI_ReagentBagFrame`, `EUI_BankFrame` |
 | Pet XP bar | `XPBarLook.Pet(bar, width, share)` post-hooked after `NaowhForever_QoL` loads; only the live `NaowhForeverXPBar`, never the settings preview. Its `bar.pet` / `bar.petBack` lines are faded with alpha. Colours from `XPBarColor` (`xpBarPetColor`, `xpBarBgColor`, `xpBarBorderColor`). (`PetXP.lua`) |
+| Training Planner, Beasts rows | `Training.BeastsView.Draw` post-hooked after `NaowhForever_Training` loads; rows in `Training.View.body` (`.icon`, `.name`, `.sub`): both lines meet at the icon's middle. (`Layout.lua`) |
+| Dungeon Journal home cards | `Journal.Home.Build` post-hooked after `NaowhForever_DungeonJournal` loads; cards (`.dungeon`, `.quests`, `.bis`): the quest count stands on the best-in-slot count's bottom line. (`Layout.lua`) |
 
 ## Decisions
 
+- **Layout corrections move text only.** The Beasts rows' two lines and the journal cards' quest
+  count are anchored again once per frame, after Naowh made them; nothing is resized. The quest
+  count followed the middle of the best-in-slot text, whose height is zero on cards without one.
 - **Wrapping, not post-hooking,** for the factories that return a frame or value: the one
   exception to the addon's post-hook rule. Naowh's modules read these from the namespace at call
   time, so wrapping them reaches frames constructed after activation.
@@ -93,6 +98,8 @@ settings window was checked in a WoW UI simulator, not in the game.
   text size 6-30 (default 12). **Show on mouseover** (default on) keeps it at alpha 0 until the mouse is over the XP bar
   (a motion-only layer that passes the mouse on, when the client has `SetPropagateMouseMotion`) or
   the pet bar. It shows only while Naowh shows the pet line (Hunter Pet XP on, a pet below max level).
+  **Show pet level** (on by default) writes the pet's level at the left in the percent's font, and
+  leaves it out when the bar is too narrow for both.
 - **Character / Inspect segmented stats switch (`Parts.Tabs`):** On Blizzard's Character/Inspect panes (e.g., `Beast | All Stats`), per-button borders are suppressed in favor of a single outer `"window"` border around the switch bar with a matching vertical divider (`ApplyConfiguredDividerV` / `PlaceBelowBorder`) down the seam between buttons.
 
 ## Performance

@@ -36,19 +36,23 @@ local function Ours(bar)
     return found
 end
 
+-- The percent is made first, the level after it.
 local function Regions(holder)
-    local lines, fill, text = {}, nil, nil
+    local lines, fill, text, level = {}, nil, nil, nil
     for _, region in ipairs({holder:GetRegions()}) do
-        if region:GetObjectType() == 'FontString' then text = region
+        if region:GetObjectType() == 'FontString' then
+            if text then level = region else text = region end
         elseif region:GetDrawLayer() == 'OVERLAY' then lines[#lines + 1] = region
         elseif region:GetDrawLayer() == 'ARTWORK' then fill = region end
     end
-    return lines, fill, text
+    return lines, fill, text, level
 end
 
 local borders
+local petLevel = 42
 local function Start(db)
     local T = dofile('tests/support.lua')
+    UnitLevel = function(unit) return unit == 'pet' and petLevel or 60 end
     T.enabled.NaowhForever = true
     borders = {}
     EUIAdditionalSkinningDB = nil -- each case starts from the defaults
@@ -76,7 +80,7 @@ end
 local T, A, naowh = Start()
 local D = A.Naowh.Config.DEFAULTS
 assert(D.petBar == true and D.petBarHover == true and D.petBarWidth == 200 and D.petBarHeight == 24
-    and D.petBarFontSize == 12 and D.petBarMatchWidth == nil, 'pet bar defaults changed')
+    and D.petBarFontSize == 12 and D.petBarLevel == true and D.petBarMatchWidth == nil, 'pet bar defaults changed')
 
 -- 1. With the HUD border: EllesmereUI's border on the pet bar, its top edge laid on the XP bar's.
 T, A, naowh = Start({petBarHover = false, petBarWidth = 400})
@@ -229,5 +233,30 @@ bar = Bar(T, 'NaowhForeverXPBar')
 naowh.XPBarLook.Pet(bar, 400, 0.5)
 assert(naowh.XPBarLook.Pet == look, 'hooked while switched off')
 assert(#Ours(bar) == 0 and bar.pet:GetAlpha() == 1, 'the pet bar changed Naowh while switched off')
+
+-- 5. The pet's level at the bar's left: in the percent's font, followed when it changes, and left
+-- out without a level, when it would crowd the percent, or when switched off.
+T, A, naowh = Start({petBarHover = false, petBarWidth = 300})
+bar = Bar(T, 'NaowhForeverXPBar')
+naowh.XPBarLook.Pet(bar, 400, 0.5)
+local level
+lines, fill, text, level = Regions(Ours(bar)[1])
+assert(level and level:IsShown() and level.text == 'Level 42', 'the pet level is not shown')
+assert(level.points[1][1] == 'LEFT' and level.font == text.font and level.size == text.size, 'the pet level is not in the percent font at the left')
+petLevel = 43
+T.Fire('UNIT_LEVEL', 'pet')
+assert(level.text == 'Level 43', 'the pet level did not follow a level-up')
+petLevel = 0
+naowh.XPBarLook.Pet(bar, 400, 0.5)
+assert(not level:IsShown(), 'a pet without a level shows one')
+petLevel = 43
+T, A, naowh = Start({petBarHover = false, petBarWidth = 120})
+bar = Bar(T, 'NaowhForeverXPBar')
+naowh.XPBarLook.Pet(bar, 400, 0.5)
+assert(not select(4, Regions(Ours(bar)[1])):IsShown(), 'the pet level crowds the percent on a narrow bar')
+T, A, naowh = Start({petBarHover = false, petBarWidth = 300, petBarLevel = false})
+bar = Bar(T, 'NaowhForeverXPBar')
+naowh.XPBarLook.Pet(bar, 400, 0.5)
+assert(not select(4, Regions(Ours(bar)[1])):IsShown(), 'the pet level shows while switched off')
 
 print('naowh_petxp_spec ok')

@@ -1,7 +1,7 @@
 local ADDON, A = ...
 -- Naowh Forever's Hunter Pet XP, moved out of the XP bar: a bar of its own, centred under the XP
--- bar, with the pet's XP percent inside. Its edges show on the left, right and bottom (its top edge
--- lies on the XP bar's bottom edge). Its width, height and text size are settings, and it can show
+-- bar, with the pet's XP percent inside and, when there is room, its level at the left. Its edges
+-- show on the left, right and bottom (its top edge lies on the XP bar's bottom edge). Its width, height and text size are settings, and it can show
 -- only while the mouse is over the XP bar or the pet bar.
 --
 -- Naowh draws the pet's experience in XPBarLook.Pet(bar, width, share), on every XP bar update.
@@ -18,6 +18,7 @@ local BAR = "NaowhForeverXPBar"
 local HIDDEN_BELOW = 0.5 -- a fill narrower than this is hidden (Naowh does the same)
 local EDGES = {"left", "right", "bottom"}
 local TENTHS = 1000 -- share -> tenths of a percent
+local LEVEL_INSET = 6 -- the level text's gap to the bar's edge, and at least twice that to the percent
 local FALLBACK_FONT, FALLBACK_FLAGS = "Fonts\\FRIZQT__.TTF", "OUTLINE" -- when the XP bar has no inside font
 -- The pet bar sits one strata below the XP bar, so the part of it under the XP bar (its top edge)
 -- is covered by the XP bar and its border.
@@ -73,6 +74,9 @@ local function Build(bar, db)
     end
     parts.text = holder:CreateFontString(nil, "OVERLAY")
     parts.text:SetPoint("CENTER")
+    parts.level = holder:CreateFontString(nil, "OVERLAY")
+    parts.level:SetPoint("LEFT", LEVEL_INSET, 0)
+    parts.level:Hide()
     if db.petBarHover then
         MotionOnly(holder)
         Track(parts, holder)
@@ -201,12 +205,30 @@ local function Text(parts, bar, size, share)
     if parts.fontPath ~= path or parts.fontSize ~= size or parts.fontFlags ~= flags then
         parts.fontPath, parts.fontSize, parts.fontFlags = path, size, flags
         text:SetFont(path, size, flags)
+        parts.level:SetFont(path, size, flags)
     end
     local tenths = math.floor(share * TENTHS + 0.5)
     if parts.tenths ~= tenths then
         parts.tenths = tenths
         text:SetFormattedText("%.1f%%", tenths / 10)
     end
+end
+
+-- The pet's level at the bar's left, shown only while it does not crowd the percent in the middle.
+local function Level(parts, db)
+    local text = parts.level
+    local level = db.petBarLevel and UnitLevel("pet")
+    if not A.PlainNumber(level) or level < 1 then
+        if text:IsShown() then text:Hide() end
+        return
+    end
+    if parts.levelValue ~= level then
+        parts.levelValue = level
+        text:SetFormattedText(UNIT_LEVEL_TEMPLATE or "Level %d", level)
+    end
+    local room = (db.petBarWidth - parts.text:GetStringWidth()) / 2 - 3 * LEVEL_INSET
+    local fits = text:GetStringWidth() <= room
+    if text:IsShown() ~= fits then text:SetShown(fits) end
 end
 
 -- Post-hook of XPBarLook.Pet(bar, width, share). share is nil when the pet line is off, there is no
@@ -231,6 +253,7 @@ local function OnPet(bar, _, share)
     Layout(parts, bar, width, db.petBarHeight, edge, joined)
     if joined then RaiseBorder(parts.holder) end
     Text(parts, bar, db.petBarFontSize, share)
+    Level(parts, db)
     local fill = FillSpan(width, edge, joined) * share
     if fill >= HIDDEN_BELOW then
         if parts.fillWidth ~= fill then
@@ -254,6 +277,13 @@ local function Install()
     hooksecurefunc(look, "Pet", function(...)
         local ok, err = pcall(OnPet, ...)
         if not ok then NS:Report(err) end
+    end)
+    -- Naowh listens for the pet's experience only; the level is read again when it changes.
+    local events = CreateFrame("Frame")
+    events:RegisterUnitEvent("UNIT_LEVEL", "pet")
+    events:SetScript("OnEvent", function()
+        local parts, db = state[_G[BAR] or events], Settings()
+        if parts and db and NS.Live() then Level(parts, db) end
     end)
 end
 

@@ -1,4 +1,4 @@
--- Zygor Guides Viewer: idle without Zygor; style keys (clear backdrops, accent, blank logo, goal.tga bar, step backdrop copy), font, arrow colours (EUI or Zygor's), shell fill and opacity, HUD border (redrawn on style change), icons with accent hover and share sync, tab underline, refonts, goal rows (tones, flash, other states), progress crop, arrow text and sheet design, action overlays (crop, border, highlight) with the secure bar untouched, map and auction house buttons hidden on request, the quest tracker checkbox (EllesmereUI suppression or Blizzard's frame, with the viewer, held in combat), looks repaint, new style tables, warm passes.
+-- Zygor Guides Viewer: its other windows (shells, shades, repaints, switch); idle without Zygor; style keys (clear backdrops, accent, blank logo, goal.tga bar, step backdrop copy), font, arrow colours (EUI or Zygor's), shell fill and opacity, HUD border (redrawn on style change), icons with accent hover and share sync, tab underline, refonts, goal rows (tones, flash, other states), progress crop, arrow text and sheet design, action overlays (crop, border, highlight) with the secure bar untouched, map and auction house buttons hidden on request, the quest tracker checkbox (EllesmereUI suppression or Blizzard's frame, with the viewer, held in combat), looks repaint, new style tables, warm passes.
 local T = dofile('tests/support.lua')
 local ns = T.Load('Skins/ZygorGuidesViewerForever.lua')
 local ID = 'ZygorGuidesViewerForever'
@@ -92,8 +92,51 @@ function ZGV.MapCoords:SetupMapButtons() self.MapButtonFrame = T.Frame('Frame', 
 ZGV.Gold = {Appraiser = {}}
 function ZGV.Gold.Appraiser:MakeOptionsButton() self.AuctionButtonFrame = self.AuctionButtonFrame or T.Frame('Frame') end
 
+-- Zygor's other windows, already built at login, and one popup.
+local repaints = {}
+local function Window(owner, key, field)
+    local window = T.Frame('Frame'); window.backdropColor = {1, 1, 1, 1}
+    owner[field or 'MainFrame'] = window
+    function owner:ApplySkin() repaints[key] = (repaints[key] or 0) + 1 end
+    return window
+end
+ZGV.GuideMenu, ZGV.ItemScore, ZGV.Goldguide = {}, {GearFinder = {}}, {}
+ZGV.BugReport = {StepFeedback = {}, ShowReportDialog = function() end}
+function ZGV:ShowDump() end
+local menu = Window(ZGV.GuideMenu, 'menu')
+menu.Header = T.Frame('Frame', menu); menu.Header.CloseButton = Button(menu.Header)
+menu.FullColumnFeatured = {Dropdown = {frame = T.Frame('Frame', menu)}}
+local gear = Window(ZGV.ItemScore.GearFinder, 'gear'); gear.close = Button(gear)
+local popup = {ApplySkin = function() repaints.popup = (repaints.popup or 0) + 1 end}
+ZGV.PopupHandler = {popups = {popup}}
+
 T.Install(ID)
 local accent = T.accent
+
+-- The other windows: EllesmereUI's shell, our style keys, each repainted once, close buttons ours.
+assert(menu.skin.Shell and menu.skin.Shell.noTopBar and gear.skin.Shell, 'guide menu or Gear Finder has no shell')
+assert(rawget(style, 'GuideMenuBackdropColor') == style.Transparent and rawget(style, 'GearFinderBackdropColor') == style.Transparent,
+    'a window background key not cleared')
+local pr, pg, pb = ns.Palette.Shade(T.S, 'raised')
+assert(style.GuideMenuMenuBackgroundColor[1] == pr and style.FloatMenuBackdropColor == style.GuideMenuMenuBackgroundColor
+    and style.SearchEditBackdropColor[1] == ns.Palette.Shade(T.S, 'inset') and style.FloatMenuBackdrop.edgeSize == 1,
+    'panes, fields or menus not in EllesmereUI shades')
+assert(repaints.menu == 1 and repaints.gear == 1 and repaints.popup == 1, 'a built window or popup was not repainted once')
+assert(menu.FullColumnFeatured.Dropdown.frame.backdropColor[1] == style.SearchEditBackdropColor[1], 'a colour Zygor writes in code stayed')
+assert(menu.Header.CloseButton.normal.path:find('fontawesome-xmark', 1, true) and gear.close.normal.path:find('fontawesome-xmark', 1, true),
+    'a window close button is not ours')
+-- Built later: dressed right after Zygor's repaint, and the report windows when shown.
+Window(ZGV.Goldguide, 'late')
+ZGV.Goldguide.MainFrame.MenuFrame = {decor1 = T.Frame('Frame'), decor2 = T.Frame('Frame')}
+T.Refresh(ID)
+assert(ZGV.Goldguide.MainFrame.skin.Shell and ZGV.Goldguide.MainFrame.MenuFrame.decor2.backdropColor[1] == pr, 'the gold guide is not styled')
+menu.FullColumnFeatured.Dropdown.frame:SetBackdropColor(1, 1, 1, 1)
+ZGV.GuideMenu:ApplySkin()
+assert(menu.FullColumnFeatured.Dropdown.frame.backdropColor[1] ~= 1, 'a repaint by Zygor undid our colour')
+local dump = T.Frame('Frame'); ZGV.BugReport.dumpFrameBasic = dump
+local ok = Button(dump); ok:SetPoint('BOTTOM'); local corner = Button(dump); corner:SetPoint('TOPRIGHT', dump, 'TOPRIGHT', -5, -5)
+ZGV:ShowDump()
+assert(dump.skin.Shell and corner.normal.path and not ok.normal.path, 'the report window or its close button is not styled')
 
 -- Zygor's style table, before its first draw.
 for _, key in ipairs({'WindowBackdropColor', 'SystemBarBackdropColor', 'TabsContainerBackdropActive', 'ActionBarBackdropColor',
@@ -291,4 +334,15 @@ for _, region in ipairs(arrowFrame.arrow.regions) do if region.path and region.p
 -- 90 degrees on a 64-frame sheet is frame 16: column 0, row 2 of 8.
 assert(design and design.crop[1] == 0 and design.crop[3] == 0.25 and design.vertex[3] == 0.6
     and arrowFrame.arrow.arr.alpha == 0 and design.width == 40, 'arrow design not drawn')
-print('PASS: Zygor Guides Viewer: idle without Zygor, style keys, font, arrow colours and design, shell and HUD border, icons, tabs, goal rows, progress, action overlays, hidden map/AH buttons, quest tracker checkbox, looks, new style tables, warm passes')
+
+-- Other windows switched off: Zygor's keys and frames stay, the viewer is still ours.
+T = dofile('tests/support.lua')
+EUIAdditionalSkinningDB = {skinFeatures = {[ID] = {windows = false}}}
+ns = T.Load('Skins/ZygorGuidesViewerForever.lua')
+local plain = {Transparent = {0, 0, 0, 0}}
+ZGV.CurrentSkinStyle, ZGV.Frame, ZGV.ActionBar, ZGV.Tabs, ZGV.Pointer = plain, nil, nil, nil, nil
+local untouched = Window(ZGV.GuideMenu, 'off')
+T.Install(ID)
+assert(rawget(plain, 'WindowBackdropColor') == plain.Transparent, 'the viewer is off with the other windows')
+assert(rawget(plain, 'GuideMenuBackdropColor') == nil and not untouched.skin.Shell, 'a switched-off window was styled')
+print('PASS: Zygor Guides Viewer: idle without Zygor, style keys, font, arrow colours and design, shell and HUD border, icons, tabs, goal rows, progress, action overlays, hidden map/AH buttons, quest tracker checkbox, looks, new style tables, warm passes, other windows')

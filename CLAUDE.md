@@ -148,7 +148,8 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
 - The Game Menu button style (`ns.EUI.ApplyGameMenuBorder`): `_applyBlizzardConfiguredBorder`, the `popupMenuButton*`
   settings, and `Engine/Borders.lua` `ns.SetNativeButtonPartsShown` (`Engine/Controls.lua`).
 - Naowh Forever internals: the factories `Runtime.lua` wraps (ARCHITECTURE.md "Naowh Forever"), and for the
-  pet XP bar (`PetXP.lua`) `XPBarLook.Pet`, `XPBarColor`, `NaowhForeverXPBar` and its `pet`/`petBack` textures and `pct` font string.
+  pet XP bar (`PetXP.lua`) `XPBarLook.Pet`, `XPBarColor`, `NaowhForeverXPBar` and its `pet`/`petBack` textures and `pct` font string; for `Layout.lua`
+  `Training.BeastsView.Draw`, `Training.View.body` and `Journal.Home.Build`.
 - EllesmereUI Damage Meters internals for the Damage Meter Card (`ns.EUI.SetDamageMetersHidden`,
   `DamageMeterSettings`, `DamageMeterBarTexture`): `_ModuleNS.EllesmereUIDamageMeters` `ToggleDMWindows`
   and `_toggleHidden`, `EDM.DB()` and `_dmInternals.GetBarTexturePath`; without them the hide option is
@@ -170,7 +171,12 @@ local t = C_Timer.NewTicker(1, Poll) -- lint-allow: polling until 2026-12-31 by 
   `ProgressBar`, `Pointer.ArrowSkins`, `ActionBar.ButtonOverlayPool`/`ReanchorButtons`,
   `MapCoords.SetupMapButtons`/`MapButtonFrame`, `Gold.Appraiser.MakeOptionsButton`/`AuctionButtonFrame`,
   `DoUpdateFrame`, the `SKIN_UPDATED` and `ZGV_FRAME_VISIBILITY` messages and `Frame.Border.Toolbar.GuideShareButton`
-  (the Hide Quest Tracker checkbox's anchor) (frame map in its doc).
+  (the Hide Quest Tracker checkbox's anchor), and for its other windows (`Integrations/Zygor/Windows.lua`)
+  `GuideMenu`, `ItemScore.GearFinder`, `Goldguide`, `Gold.Appraiser`, `BugReport` and `PopupHandler.popups`
+  (frame map in its doc).
+- Deadly Boss Mods' windows (`Integrations/DeadlyBossMods/Windows.lua`) are found by name (`DBM_GUI_OptionsFrame`
+  and its `ShowTab`, `DisplayFrame`, `DisplayButton`; `DBMRaidChecksFrame`, `DBMNotesEditor`, `DBMUpdateReminder`,
+  `DBMInfoFrame`, `DBMRangeCheck`, `DBMRangeCheckRadar`); a missing one keeps DBM's look.
 - EllesmereUI Quest Tracker's `_EQT_SetSuppressed(key, on)` (`ns.EUI.SetQuestTrackerSuppressed`), for Zygor's Hide Quest
   Tracker; without it the skin hides Blizzard's `ObjectiveTrackerFrame` itself.
 - `Engine/Dev.lua` (`/eas dump`, `probe`, `perf`) ships in the package; the commands work only with Debug

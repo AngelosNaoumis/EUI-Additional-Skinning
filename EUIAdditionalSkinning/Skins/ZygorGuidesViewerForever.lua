@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 -- Zygor Guides Viewer (Forever): the guide viewer (its "tracker"), the arrow and the action
--- buttons in EllesmereUI's look. Ideas and media from Zygor Bridge (Daylight UI plugin),
+-- buttons in EllesmereUI's look (its other windows: Integrations/Zygor/Windows.lua). Ideas and media from Zygor Bridge (Daylight UI plugin),
 -- Copyright (c) 2026 riotinprogress, MIT License (notice in LICENSE). Notes and frame map:
 -- docs/skins/ZygorGuidesViewerForever.md.
 local ID = "ZygorGuidesViewerForever"
@@ -29,6 +29,7 @@ local highlights = setmetatable({}, {__mode = "k"}) -- action overlay highlight 
 local hiddenByUs = setmetatable({}, {__mode = "k"}) -- Zygor button frame -> true while we hide it
 local quest = {} -- the quest tracker option: our checkbox (check), what we hide (hidden, "eui" or "blizzard")
 local looksGeneration = 1 -- bumped when our colours or font change: what depends on them is redone
+local windows = {} -- the other windows (Integrations/Zygor/Windows.lua): patch, repaint, dress
 local arrowColorsFor -- the looks generation and colour mode the arrow colours were last set for
 
 -- 2. Settings -----------------------------------------------------------------------------
@@ -154,7 +155,7 @@ local function PatchStyle(z)
     changed = Set(style, "ProgressBarTextureFileOffset", FULL_COORDS) or changed
     local step = StepBackdrop(style)
     if step then changed = Set(style, "StepBackdrop", step) or changed end
-    return changed
+    return windows.patch(style, Set) or changed
 end
 
 -- Step lines set their font from ZGV.Font on every redraw.
@@ -197,6 +198,7 @@ local function Patch(z, repaint)
     PatchArrowColors(z)
     local viewer = z.Frame
     if repaint and changed and viewer and type(viewer.ApplySkin) == "function" then viewer:ApplySkin() end
+    if changed and z.CurrentSkinStyle then windows.repaint(z) end
 end
 
 -- 5. Fonts and icons ----------------------------------------------------------------------
@@ -685,6 +687,7 @@ local function Pass()
     if not z then return end
     Patch(z, true)
     Tracker(z)
+    windows.dress(z)
     Arrows(z)
     ActionButtons(z)
     MapButton(z)
@@ -695,6 +698,7 @@ end
 local function Install(ctx)
     C, S, H = ctx, ctx.S, ctx.H
     local z = Zygor()
+    windows.patch, windows.repaint, windows.dress = ns.ZygorWindows(ctx, z, DressIcon)
     -- Before Zygor draws its first steps and makes its arrow.
     Patch(z, z.CurrentSkinStyle ~= nil)
     local function Message(_, message)

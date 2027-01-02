@@ -292,6 +292,7 @@ function Frame:IsMouseOver() return self.mouseOver == true end
 function Frame:IsMovable() return self.movable ~= false end
 function Frame:SetClipsChildren(v) self.clipsChildren = v end
 function Frame:SetScrollChild(f) self.scrollChild = f end
+function Frame:GetScrollChild() return self.scrollChild end
 function Frame:SetVerticalScroll(v) self.vScroll = v end
 function Frame:GetVerticalScroll() return self.vScroll or 0 end
 function Frame:SetHighlightColor(...) self.highlightColor = {...} end

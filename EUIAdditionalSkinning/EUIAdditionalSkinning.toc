@@ -29,6 +29,7 @@ Integrations\NaowhForever\WindowControls.lua
 Integrations\NaowhForever\Commands.lua
 Integrations\NaowhForever\Runtime.lua
 Integrations\NaowhForever\PetXP.lua
+Integrations\NaowhForever\Layout.lua
 Integrations\NaowhForever\Options.lua
 Core\Options.lua
 Integrations\Attune\Core.lua
@@ -64,9 +65,11 @@ Engine\FieldGuides.lua
 Skins\AnglersFieldGuide.lua
 Skins\HuntersFieldGuide.lua
 Skins\BattlegroundEnemiesFixed.lua
+Integrations\DeadlyBossMods\Windows.lua
 Skins\DeadlyBossMods.lua
 Skins\WhisperMessenger.lua
 Skins\EllesmereUIBags.lua
+Integrations\Zygor\Windows.lua
 Skins\ZygorGuidesViewerForever.lua
 Integrations\DamageMeter\Kit.lua
 Integrations\DamageMeter\Data.lua

@@ -87,7 +87,7 @@ WOW_GLOBALS = set('''AbbreviateNumbers BreakUpLargeNumbers BugSackFrame CLASS_IC
     GetCurrentKeyBoardFocus GetCursorPosition GetFileIDFromPath GetInventoryItemID GetLocale GetMouseFoci GetMouseFocus
     GetNumGroupMembers GetTime ITEM_QUALITY_COLORS InCombatLockdown IsControlKeyDown IsInGroup IsInRaid
     IsShiftKeyDown LOCALIZED_CLASS_NAMES_MALE LibStub MenuUtil NORMAL_FONT_COLOR PixelUtil
-    RAID_CLASS_COLORS STANDARD_TEXT_FONT SetPortraitTexture SlashCmdList ToggleDropDownMenu
+    RAID_CLASS_COLORS STANDARD_TEXT_FONT SetPortraitTexture SlashCmdList ToggleDropDownMenu UNIT_LEVEL_TEMPLATE
     UIDropDownMenu_AddButton UIDropDownMenu_CreateInfo UIDropDownMenu_Initialize UIParent
     UnitAffectingCombat UnitCanAttack UnitClass UnitClassification UnitCreatureType
     UnitDetailedThreatSituation UnitExists UnitFactionGroup UnitGUID UnitHealth UnitHealthMax

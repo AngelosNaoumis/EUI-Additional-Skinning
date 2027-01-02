@@ -48,7 +48,9 @@ local SECTIONS = {
         Slider("Pet bar width", "petBarWidth", Config.PET_WIDTH_MAX, "The pet bar's width.", Config.PET_WIDTH_MIN),
         Slider("Pet bar height", "petBarHeight", Config.PET_HEIGHT_MAX, "The pet bar's height.", Config.PET_HEIGHT_MIN),
         Slider("Pet XP text size", "petBarFontSize", Config.PET_FONT_MAX,
-            "The size of the pet's XP percent.", Config.PET_FONT_MIN),
+            "The size of the pet's XP percent and level.", Config.PET_FONT_MIN),
+        Toggle("Show pet level", "petBarLevel",
+            "Show the pet's level at the left of the pet bar. It hides when the bar is too narrow for it."),
     }},
 }
 

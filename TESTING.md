@@ -89,6 +89,8 @@ every run that each entry still matches its file.
 | `tests/limits_spec.lua` | Headroom | Every skin handler at or under 50 upvalues |
 | `tests/auctionator_*_spec.lua` | Skin specs | Auctionator; they keep their own fakes |
 | `tests/<addon>_spec.lua` (AnglersFieldGuide, Attune, BugSack, ForeverDungeonJournal, GearQuestForever, HuntersFieldGuide, WhatsTraining, ZygorGuidesViewerForever, OneForAll x2) | Skin specs | One per skin; OneForAll has two (source-shaped and Forever API); the source-shaped one also covers HUD borders (info bar host, protected tracker marks beside it and following their visibility, HUD Border Off) |
+| `tests/deadlybossmods_windows_spec.lua` | Skin spec | DBM's options window, raid checks, dialogs held through combat, info and range frames, switches |
+| `tests/naowh_layout_spec.lua` | Naowh Forever | Training Planner Beasts rows and Dungeon Journal quest counts |
 | `tests/test_*.py` | Tool tests | `read_dump.py` round trip; the docs' Lua examples; scripts compile and `new_skin.py` output passes the suite |
 
 ## `tests/support.lua`
@@ -397,6 +399,24 @@ previous build, in and out of combat (a target dummy is enough):
 - [ ] Hide Map Button: `ZygorWorldMapMenu` gone on the world map, back when switched off.
   Hide Auction House Button: Zygor's Gold button gone on the auction house, back when off.
 - [ ] Skin off, or Zygor disabled: no errors and Zygor looks as before.
+- [ ] Guide menu (Home, Featured, Options), Gear Finder, gold guide, auction tools, step feedback and
+  bug report: EllesmereUI's shell and border, readable text, our close button; no rounded corners left over.
+- [ ] Zygor settings page: buttons, edit boxes, dropdowns and sliders readable and usable. Popups,
+  toasts and dropdown menus are square in EllesmereUI's shades.
+
+## Deadly Boss Mods windows (in game)
+
+- [ ] `/dbm`: shell, list rows with an accent highlight, plus and minus buttons intact, tabs follow
+  the page, colour swatches keep their colour, search marker stays gold; collapse and resize work.
+- [ ] Raid checks, update reminder, notes editor: shell, close button, tabs. Opened in combat they
+  are styled when combat ends.
+- [ ] `/range` and a boss's info frame: panel and HUD border, text and dots readable, in combat too.
+
+## Naowh Forever layout and pet level (in game)
+
+- [ ] Training Planner, Beasts: the two lines sit beside the middle of the icon.
+- [ ] Dungeon Journal home: quest counts on all cards stand on one line.
+- [ ] Pet XP bar: the level shows at the left, follows a level-up, and is gone on a narrow bar.
 - [ ] With EllesmereUI older than 10.0: the login line and `/eas` say it is too old and no skin
   loads. With a skin API older than 4 (`EllesmereUI.RegisterSkin` facade): one chat line, `/eas`
   says it is too old, and each skin shows "not loaded".

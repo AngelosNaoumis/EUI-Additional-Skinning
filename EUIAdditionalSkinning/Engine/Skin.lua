@@ -34,6 +34,8 @@ local function MarkNew(frame, before, ...)
     return ...
 end
 
+-- Wrap a facade so. Window skins get it from ns.Skin; an ns.SkinModule that walks windows passes it
+-- as spec.style.
 local function TrackDecorations(S)
     local proxy = {}
     for _, name in ipairs(DECORATING) do
@@ -52,6 +54,8 @@ local function TrackDecorations(S)
     end
     return setmetatable(proxy, {__index = S})
 end
+
+ns.TrackDecorations = TrackDecorations
 
 local function WrapFacade(S, module, spec)
     if spec.softBorders then S = ns.CreateSoftSkin(S, module) end

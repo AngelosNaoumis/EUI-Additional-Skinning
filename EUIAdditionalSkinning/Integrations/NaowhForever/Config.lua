@@ -74,6 +74,7 @@ Config.DEFAULTS = {
     petBarWidth = 200,
     petBarHeight = 24,
     petBarFontSize = 12,
+    petBarLevel = true,
 }
 
 Config.PET_WIDTH_MIN, Config.PET_WIDTH_MAX = 50, 1000

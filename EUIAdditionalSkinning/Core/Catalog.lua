@@ -35,12 +35,16 @@ ns.skinCatalog = {
         {key = "auras", label = "Buff/debuff borders", tooltip = "Borders on crowd-control, class/spec and DR icons."},
         {key = "icons", label = "Additional icon borders", tooltip = "Borders on trinkets, combat state and objective icons."},
     }},
-    {id = "DeadlyBossMods", label = "Deadly Boss Mods", targets = {"DBM-StatusBarTimers", "DBM-Core"}, hudBorder = true, features = {
+    {id = "DeadlyBossMods", label = "Deadly Boss Mods", targets = {"DBM-StatusBarTimers", "DBM-Core"}, buttons = true, windowBorder = true, hudBorder = true, features = {
         {key = "bars", label = "Unified timer border", tooltip = "Draw the configured border around each DBM timer bar and its visible icons."},
         {key = "icons", label = "Icon/bar dividers", tooltip = "Draw matching dividers between visible DBM timer icons and the status bar."},
+        {key = "windows", label = "Windows", tooltip = "Skin DBM's options, raid check, update reminder and notes windows."},
+        {key = "frames", label = "Info and range frames", tooltip = "Give DBM's info frame, range list and range radar a panel and the HUD border."},
     }},
     {id = "WhisperMessenger", label = "Whisper Messenger", targets = {"WhisperMessenger"}, noBorders = true},
-    {id = "ZygorGuidesViewerForever", label = "Zygor Guides Viewer", targets = {"ZygorGuidesViewerForever"}, hudBorder = true},
+    {id = "ZygorGuidesViewerForever", label = "Zygor Guides Viewer", targets = {"ZygorGuidesViewerForever"}, windowBorder = true, hudBorder = true, features = {
+        {key = "windows", label = "Other windows", tooltip = "Skin Zygor's guide menu, settings, Gear Finder, gold and report windows, popups and menus."},
+    }},
 }
 
 ns.skinCatalogByID = {}

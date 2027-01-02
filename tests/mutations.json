@@ -497,5 +497,140 @@
     "replace": "",
     "spec": "whatstraining",
     "expect": "minus toggle cropped as an icon"
+  },
+  {
+    "id": "naowh-petxp-level-room",
+    "why": "The pet level is left out when it would crowd the percent.",
+    "file": "Integrations/NaowhForever/PetXP.lua",
+    "find": "    local fits = text:GetStringWidth() <= room\n",
+    "replace": "    local fits = true\n",
+    "spec": "naowh_petxp",
+    "expect": "the pet level crowds the percent on a narrow bar"
+  },
+  {
+    "id": "naowh-petxp-level-event",
+    "why": "The pet level follows a level-up.",
+    "file": "Integrations/NaowhForever/PetXP.lua",
+    "find": "    events:RegisterUnitEvent(\"UNIT_LEVEL\", \"pet\")\n",
+    "replace": "",
+    "spec": "naowh_petxp",
+    "expect": "the pet level did not follow a level-up"
+  },
+  {
+    "id": "naowh-layout-beasts",
+    "why": "Beasts rows meet at the icon's middle.",
+    "file": "Integrations/NaowhForever/Layout.lua",
+    "find": "\"BOTTOMLEFT\", icon, \"RIGHT\", NAME_GAP, MIDDLE_GAP",
+    "replace": "\"TOPLEFT\", icon, \"TOPRIGHT\", NAME_GAP, 0",
+    "spec": "naowh_layout",
+    "expect": "a Beasts name does not end above the icon middle"
+  },
+  {
+    "id": "naowh-layout-journal",
+    "why": "Journal quest counts share the best-in-slot count's bottom line.",
+    "file": "Integrations/NaowhForever/Layout.lua",
+    "find": "\"BOTTOMRIGHT\", card.bis, \"BOTTOMLEFT\"",
+    "replace": "\"RIGHT\", card.bis, \"LEFT\"",
+    "spec": "naowh_layout",
+    "expect": "a journal quest count is not on the best-in-slot bottom line"
+  },
+  {
+    "id": "naowh-layout-live",
+    "why": "Naowh's layout is left alone while its styling is off.",
+    "file": "Integrations/NaowhForever/Layout.lua",
+    "find": "        if not NS.Live() then return end\n        local ok",
+    "replace": "        local ok",
+    "spec": "naowh_layout",
+    "expect": "a row was moved while Naowh styling is off"
+  },
+  {
+    "id": "dbm-windows-swatch",
+    "why": "A DBM colour swatch keeps its colour.",
+    "file": "Integrations/DeadlyBossMods/Windows.lua",
+    "find": "        if button.pickerGeneration or button.r and button.g and button.b then return true end -- a colour swatch\n",
+    "replace": "",
+    "spec": "deadlybossmods_windows",
+    "expect": "a colour swatch lost its colour to a button fill"
+  },
+  {
+    "id": "dbm-windows-fold",
+    "why": "The fold button of a DBM list row gets no button fill.",
+    "file": "Integrations/DeadlyBossMods/Windows.lua",
+    "find": "        if parent and parent.toggle == button then return true end\n",
+    "replace": "",
+    "spec": "deadlybossmods_windows",
+    "expect": "a list row or its fold button got a button fill"
+  },
+  {
+    "id": "dbm-windows-hidden-pages",
+    "why": "DBM's hidden option pages stay out of the walk.",
+    "file": "Integrations/DeadlyBossMods/Windows.lua",
+    "find": "    return frame.mytype == \"panel\" and not ns.IsShown(frame)\n",
+    "replace": "    return false\n",
+    "spec": "deadlybossmods_windows",
+    "expect": "a hidden option page was walked"
+  },
+  {
+    "id": "dbm-windows-combat",
+    "why": "DBM's windows are styled out of combat only.",
+    "file": "Integrations/DeadlyBossMods/Windows.lua",
+    "find": "return C.Defer(\"windows\", Dress)",
+    "replace": "return Dress()",
+    "spec": "deadlybossmods_windows",
+    "expect": "SetBackdrop in combat"
+  },
+  {
+    "id": "dbm-windows-switch",
+    "why": "DBM's windows can be switched off on their own.",
+    "file": "Integrations/DeadlyBossMods/Windows.lua",
+    "find": "        if not ns.SkinFeature(ID, \"windows\") then return end\n",
+    "replace": "",
+    "spec": "deadlybossmods_windows",
+    "expect": "a switched-off DBM part was styled"
+  },
+  {
+    "id": "dbm-box-once",
+    "why": "DBM's info frame is dressed once.",
+    "file": "Integrations/DeadlyBossMods/Windows.lua",
+    "find": "if not boxes[frame or false] and H.Allowed(frame) then",
+    "replace": "if H.Allowed(frame) then",
+    "spec": "deadlybossmods_windows",
+    "expect": "the info frame was dressed twice"
+  },
+  {
+    "id": "zygor-windows-clear",
+    "why": "Zygor's window backgrounds are clear so the shell shows.",
+    "file": "Integrations/Zygor/Windows.lua",
+    "find": "changed = set(style, key, style.Transparent) or changed",
+    "replace": "changed = changed",
+    "spec": "zygorguidesviewerforever",
+    "expect": "a window background key not cleared"
+  },
+  {
+    "id": "zygor-windows-repaint",
+    "why": "Zygor windows built before the style change are repainted.",
+    "file": "Skins/ZygorGuidesViewerForever.lua",
+    "find": "    if changed and z.CurrentSkinStyle then windows.repaint(z) end\n",
+    "replace": "",
+    "spec": "zygorguidesviewerforever",
+    "expect": "a built window or popup was not repainted once"
+  },
+  {
+    "id": "zygor-windows-after-repaint",
+    "why": "Our colours go back on after each repaint by Zygor.",
+    "file": "Integrations/Zygor/Windows.lua",
+    "find": "            H.Hook(entry[1], \"ApplySkin\", function() dress(zygor) end)\n",
+    "replace": "",
+    "spec": "zygorguidesviewerforever",
+    "expect": "a repaint by Zygor undid our colour"
+  },
+  {
+    "id": "zygor-windows-switch",
+    "why": "Zygor's other windows can be switched off on their own.",
+    "file": "Integrations/Zygor/Windows.lua",
+    "find": "        if not On() then return false end\n",
+    "replace": "",
+    "spec": "zygorguidesviewerforever",
+    "expect": "a switched-off window was styled"
   }
 ]

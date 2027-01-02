@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+-- Timer bars, and the session the windows run on. Notes: docs/skins/DeadlyBossMods.md.
 local ID = "DeadlyBossMods"
 local NATIVE_EDGES = {"Top", "Bottom", "Left", "Right"}
 local MAX_LEVEL = 9000
@@ -52,7 +53,7 @@ local function PlaceSeam(data, side, icon, seamLevel)
         local frame = AddLayer(data.hull, 0)
         seam = {frame = frame}
         data[side] = seam
-        ns.ApplyConfiguredDividerV(frame, side == "rightSeam", ID)
+        ns.ApplyConfiguredDividerV(frame, side == "rightSeam", ID, "hud")
     end
     if ns.PlaceBelowBorder then
         ns.PlaceBelowBorder(seam.frame, data.hull, seamLevel)
@@ -70,6 +71,7 @@ end
 -- Installs the hooks once and returns the full pass (every existing timer).
 local function Attach(C)
     local H, timers = C.H, _G.DBT
+    local Windows, Boxes, RedrawBoxes = ns.DBMWindows(C)
     local frames = setmetatable({}, {__mode = "k"})
     local observed = setmetatable({}, {__mode = "k"})
     -- Bumped when the border style changes, so each hull is drawn again once (not on every ApplyStyle).
@@ -147,11 +149,14 @@ local function Attach(C)
             if not ns.IsEnabled(C.module) then return end
             if (targetId and targetId ~= ID) or (kind and kind ~= "hud") then return end
             styleGeneration = styleGeneration + 1
+            RedrawBoxes()
             C.refresh()
         end)
     end
 
     return function()
+        Windows()
+        Boxes()
         if not timers.GetBarIterator then return end
         local iterator, state, first = timers:GetBarIterator()
         if iterator then
@@ -160,13 +165,17 @@ local function Attach(C)
     end
 end
 
--- DBM's timer bars are not protected and appear in combat, so passes run in combat too.
+-- DBM's timer bars are not protected and appear in combat, so passes run in combat too; the
+-- windows wait for combat to end (Integrations/DeadlyBossMods/Windows.lua).
 local function DefineSkin()
     local sweep
     ns.SkinModule(ID, {
         label = "Deadly Boss Mods",
         available = Ready,
         runInCombat = true,
+        style = ns.TrackDecorations,
+        events = {"ADDON_LOADED"},
+        event = ns.DBMWindowsEvent,
         install = function(C) sweep = Attach(C) end,
         refresh = function() if sweep then sweep() end end,
     })

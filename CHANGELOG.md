@@ -7,8 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Deadly Boss Mods: the options window, raid checks, update reminder and notes editor in
+  EllesmereUI's look, and a panel with the HUD border on the info frame, range list and range radar.
+  Two new switches: Windows, and Info and range frames.
+- Zygor Guides Viewer: the guide menu with its settings, Gear Finder, gold guide, auction tools,
+  report windows, popups, toasts and menus. New switch: Other windows.
+- Naowh Forever: the pet XP bar shows the pet's level at its left when there is room (Show pet level).
+
 ### Fixed
 
+- Naowh Forever: the text in the Training Planner's Beasts list sat too low beside its icon, and the
+  quest counts on the Dungeon Journal's cards were out of line with each other.
 - Auctionator: the Shopping tab's Shopping Lists and Recent Searches, and the Selling tab's Current
   Prices, Price History and Your History, showed their names twice, one over the other.
 - Auctionator: the Shopping tab could still be skinned while EllesmereUI's auction house window was

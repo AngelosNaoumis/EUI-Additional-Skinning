@@ -61,6 +61,9 @@ Both entry points use `ns.StartSkinSession` (on `ns.RegisterModule`), so every s
 queue, combat hold, `C.Defer`, looks handling and `/eas perf` timing. `ns.Skin` keeps its root and
 visitor adapters so a scoped skin can repaint an owned subtree immediately without changing
 ordinary window behavior. No skin calls `ns.RegisterModule` directly.
+A skin that also dresses its target's other windows keeps them in `Integrations/<Addon>/Windows.lua`
+(Deadly Boss Mods, Zygor Guides Viewer), loaded before the skin and run on its session. An
+`ns.SkinModule` that walks windows passes `style = ns.TrackDecorations`, as `ns.Skin` does itself.
 Specialized factory and timer integrations own their drawing rules. Their generic subscriptions
 use the shared dispatcher, and Naowh's player-specific unit event stays filtered by the client.
 
@@ -97,7 +100,10 @@ the modules load.
   off or EllesmereUI Bags is absent, and combat work waits in `ns.AfterCombat` (used by nothing else).
 - **Pet XP bar:** `PetXP.lua` post-hooks `XPBarLook.Pet` (exported by `NaowhForever_QoL`) once it
   loads, fades Naowh's pet line on the live `NaowhForeverXPBar` and draws its own bar below it
-  (in `ns.OwnFrames`). Behind `NS.Live()` and its own `petBar` setting.
+  (in `ns.OwnFrames`). Behind `NS.Live()` and its own `petBar` setting. The pet's level
+  (`petBarLevel`) is read again on `UNIT_LEVEL`.
+- **Layout corrections:** `Layout.lua` post-hooks the Training Planner's `BeastsView.Draw` and the
+  Dungeon Journal's `Home.Build` and re-anchors text on the rows and cards they made, once each.
 - **Gate:** `NS.Live()` checks the addon master and Naowh row. The granted facade's
   `IsEnabled()` also gates the third-party skin. EllesmereUI Bags uses its own gate.
 - **Borders:** `Engine/Borders.lua` provides independent Window (`mode`) and HUD (`hudMode`/`hud`) global defaults plus per-domain per-skin overrides (`skins[id]` for windows, `hudSkins[id]` for HUD elements) inside `EUIAdditionalSkinningDB.borders`, following **EllesmereUI Windows** by default (or independent **Manual** settings), decoupled from Action Bar 1.
